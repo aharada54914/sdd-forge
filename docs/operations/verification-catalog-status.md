@@ -25,7 +25,7 @@
 | `sql-tsql` | no | 1 | 0 | 1 | 0 |
 | `test` | no | 44 | 3 | 41 | 0 |
 | `test-windows-heavy` | no | 17 | 0 | 17 | 0 |
-| `v2-guardrails` | yes | 1 | 1 | 0 | 0 |
+| `v2-guardrails` | yes | 2 | 2 | 0 | 0 |
 | `version-gates` | no | 37 | 0 | 37 | 0 |
 | `version-gates-windows-bump` | no | 1 | 0 | 1 | 0 |
 | `windows-powershell` | no | 1 | 0 | 1 | 0 |

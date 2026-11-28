@@ -2110,6 +2110,13 @@
       "ci_jobs": [
         "v2-guardrails"
       ]
+    },
+    {
+      "path": "tests/node26-ts7-optimization.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "v2-guardrails"
+      ]
     }
   ],
   "profiles": {

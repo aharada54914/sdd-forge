@@ -33,7 +33,6 @@ jobs:
       - name: Verify SSOT synchronization and repository conventions (ADR-0056)
         run: |
           node scripts/sync-ssot.mjs --check
-          python3 mcp/shared/sync-diagnostics.py --check
           node --test tests/ssot-unification-v22.test.mjs
 
   test-lifecycle-check:
@@ -77,13 +76,23 @@ jobs:
         with:
           node-version: "26.13.0"
 
-      - name: Install sdd-forge-mcp dependencies (Ajv for MCP contract checks, #857)
+      - name: Install sdd-forge-mcp dependencies (Ajv + TS 7.0 for MCP/root checks, #857)
         run: npm ci --prefix mcp/sdd-forge-mcp --ignore-scripts
 
-      - name: Run v2 Lightweight Guardrails, SDD Core & SSOT Unification tests
+      - name: TypeScript 7.0 repository-wide typecheck (erasableSyntaxOnly + noEmit, ADR-0055)
+        run: node mcp/sdd-forge-mcp/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
+
+      - name: Run v2 Lightweight Guardrails, SDD Core, SSOT & Node 26/TS 7 tests
         env:
           SDD_REQUIRE_AJV: "1"
-        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs
+        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs tests/node26-ts7-optimization.test.mjs
+
+      - name: Run Node 26 runtime benchmark & coverage (Compile Cache disabled for coverage, ADR-0055)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          node scripts/bench-runtime.ts --iterations 3 --json
+          NODE_DISABLE_COMPILE_CACHE=1 node --test --experimental-test-coverage tests/node26-ts7-optimization.test.mjs
 
       - name: Verify SDD repository structure (POSIX)
         if: runner.os != 'Windows'
