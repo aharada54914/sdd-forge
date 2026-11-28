@@ -15,10 +15,11 @@
     "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/inspector": "2.14.0",
     "@types/node": "^26.6.6",
     "ajv": "^8.20.0",
