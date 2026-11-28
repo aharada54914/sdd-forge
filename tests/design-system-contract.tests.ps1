@@ -1,9 +1,157 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $schemaPath = Join-Path $repositoryRoot "contracts/design-system.contract.v1.schema.json"
-$tokensPath = Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/sdd-bootstrap-interviewer/templates/design-tokens.template.json"
+$tokensPath = Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/design-sync-loop/templates/design-tokens.template.json"
+
+# V-08: Detect v2 layout (sdd-core-spec + sdd-gate, no retired sdd-bootstrap-interviewer / sdd-lite)
+# and route to the current v2 design-system contract checks while retaining the legacy v1 branch below.
+$isLegacyV1Layout = (Test-Path -LiteralPath (Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/sdd-bootstrap-interviewer/templates/design.template.md")) -and
+    (Test-Path -LiteralPath (Join-Path $repositoryRoot "plugins/sdd-lite/templates/design-lite.md"))
+
+if (-not $isLegacyV1Layout) {
+    $v2Pass = 0
+    $v2Fail = 0
+    function Assert-V2Check([string]$label, [scriptblock]$body) {
+        try {
+            & $body
+            $script:v2Pass++
+            Write-Host "PASS: $label"
+        } catch {
+            $script:v2Fail++
+            Write-Host "FAIL: $label -- $($_.Exception.Message)"
+        }
+    }
+
+    Assert-V2Check "V2-DS-001 token contract schema and template metadata" {
+        $schema = Get-Content -Raw -Encoding Utf8 $schemaPath | ConvertFrom-Json
+        $tokens = Get-Content -Raw -Encoding Utf8 $tokensPath | ConvertFrom-Json
+        if ($schema.'$id' -ne 'https://sdd-forge.dev/contracts/design-system.contract.v1.schema.json') { throw "schema `$id mismatch" }
+        if ($schema.properties.meta.properties.schema.const -cne 'design-system-contract/v1') { throw "schema const mismatch" }
+        if ($tokens.meta.schema -cne 'design-system-contract/v1') { throw "tokens meta.schema mismatch" }
+        if ($tokens.meta.version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw "tokens meta.version invalid" }
+        if (@('design-sync-loop','ui-ux-pro-max','manual','figma-dtcg-import') -notcontains $tokens.meta.generated_by) { throw "tokens meta.generated_by invalid" }
+        if ($tokens.meta.profile -ne 'custom') { throw "tokens meta.profile invalid" }
+    }
+
+    Assert-V2Check "V2-DS-002 DTCG token groups, types, and values" {
+        $tokens = Get-Content -Raw -Encoding Utf8 $tokensPath | ConvertFrom-Json
+        foreach ($group in @('color','typography','spacing')) {
+            if ($null -eq $tokens.$group) { throw "token group $group missing" }
+        }
+        if ($tokens.color.primary.'$type' -ne 'color') { throw "color.primary `$type invalid" }
+        if ($tokens.color.primary.'$value' -notmatch '^#[0-9a-fA-F]{6}$') { throw "color.primary `$value invalid" }
+    }
+
+    Assert-V2Check "V2-DS-003 design-system and ui-patterns templates" {
+        $dsPath = Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/design-sync-loop/templates/design-system.template.md"
+        $uipPath = Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/design-sync-loop/templates/ui-patterns.template.md"
+        $ds = Get-Content -Raw -Encoding Utf8 $dsPath
+        $uip = Get-Content -Raw -Encoding Utf8 $uipPath
+        $em = [string][char]0x2014
+        foreach ($section in @("## Layer 1 $em Tokens (machine-extracted)", "## Layer 2 $em Do / Don't (component conventions)", "## Layer 3 $em Review checklist (human-curated)", '## Change Process')) {
+            if ($ds -notmatch [regex]::Escape($section)) { throw "design-system template missing $section" }
+        }
+        if ($ds -notmatch 'WCAG 2\.2 AA') { throw "design-system template missing WCAG 2.2 AA" }
+        foreach ($section in @('## Actions', '## Dialogs', '## Icons', '## Flow', '## States', '## Cognitive Load')) {
+            if ($uip -notmatch [regex]::Escape($section)) { throw "ui-patterns template missing $section" }
+        }
+    }
+
+    Assert-V2Check "V2-DS-004 visual verification and evaluator wiring" {
+        $dsl = Get-Content -Raw -Encoding Utf8 (Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/design-sync-loop/SKILL.md")
+        $vvl = Get-Content -Raw -Encoding Utf8 (Join-Path $repositoryRoot "plugins/sdd-implementation/skills/visual-verify-loop/SKILL.md")
+        $gate = Get-Content -Raw -Encoding Utf8 (Join-Path $repositoryRoot "plugins/sdd-quality-loop/skills/sdd-gate/SKILL.md")
+        $core = Get-Content -Raw -Encoding Utf8 (Join-Path $repositoryRoot "plugins/sdd-bootstrap/skills/sdd-core-spec/SKILL.md")
+        foreach ($needle in @('design-tokens.json', 'Figma DTCG JSON', 'ui-ux-pro-max')) {
+            if ($dsl -notmatch [regex]::Escape($needle)) { throw "design-sync-loop missing $needle" }
+        }
+        foreach ($needle in @('design-system/{design-tokens.json,ui-patterns.md}', 'sdd-gate')) {
+            if ($vvl -notmatch [regex]::Escape($needle)) { throw "visual-verify-loop missing $needle" }
+        }
+        foreach ($scriptRel in @("plugins/sdd-quality-loop/scripts/check-design-system.ps1", "plugins/sdd-quality-loop/scripts/check-design-system.sh")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $scriptRel) -PathType Leaf)) { throw "missing $scriptRel" }
+        }
+        if ($gate -notmatch '\*\*G5\*\*' -or $gate -notmatch 'design-system/') { throw "sdd-gate missing G5 design-system check" }
+        if ($core -notmatch 'design-system/') { throw "sdd-core-spec missing design-system reference" }
+    }
+
+    Write-Host "PASS: $v2Pass"
+    Write-Host "FAIL: $v2Fail"
+    if ($v2Fail -gt 0) { exit 1 }
+    exit 0
+}
+
+& node (Join-Path $PSScriptRoot "lib/bootstrap-core-contracts.mjs") design-system ([System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName)
+if ($LASTEXITCODE -ne 0) { throw "not ok: Core design-system contract" }
+
+$Script:TestPass = 0
+$Script:TestFail = 0
+function Test-Pass([string]$label) {
+    $Script:TestPass++
+    Write-Host "PASS: $label"
+}
+function Test-Fail([string]$label) {
+    $Script:TestFail++
+    Write-Host "FAIL: $label"
+}
+
+& node (Join-Path $PSScriptRoot "lib/bootstrap-core-contracts.mjs") consent-initial
+if ($LASTEXITCODE -eq 0) {
+    Test-Pass "TEST-001 first upload in a scope is gated on an explicit consent decision (AC-001 branch 1)"
+} else {
+    Test-Fail "TEST-001 first upload in a scope is gated on an explicit consent decision (AC-001 branch 1)"
+}
+
+$pythonCommand = Get-Command python3 -ErrorAction SilentlyContinue
+if (-not $pythonCommand) { $pythonCommand = Get-Command python -ErrorAction Stop }
+& $pythonCommand -B (Join-Path $PSScriptRoot 'design-sync-policy.tests.py') PolicyTests.test_subsequent_uploads_reuse_current_grant
+if ($LASTEXITCODE -eq 0) {
+    Test-Pass "TEST-002 subsequent uploads in the same scope proceed without re-prompting (AC-001 branch 2)"
+} else {
+    Test-Fail "TEST-002 subsequent uploads in the same scope proceed without re-prompting (AC-001 branch 2)"
+}
+
+& $pythonCommand -B (Join-Path $PSScriptRoot 'design-sync-policy.tests.py') PolicyTests.test_different_feature_or_session_requires_consent
+if ($LASTEXITCODE -eq 0) {
+    Test-Pass "TEST-003 a different scope does not inherit the consent (AC-001 branch 3)"
+} else {
+    Test-Fail "TEST-003 a different scope does not inherit the consent (AC-001 branch 3)"
+}
+
+function Test-ConsentPolicy([string]$method, [string]$label) {
+    & $pythonCommand -B (Join-Path $PSScriptRoot 'design-sync-policy.tests.py') "PolicyTests.$method"
+    if ($LASTEXITCODE -eq 0) { Test-Pass $label } else { Test-Fail $label }
+}
+Test-ConsentPolicy 'test_disclosure_payload' 'TEST-005 disclosure element (a): payload is specification-derived, may be confidential (AC-003)'
+Test-ConsentPolicy 'test_disclosure_destination' 'TEST-006 disclosure element (b): destination is claude.ai/design, external, the selected project (AC-003)'
+Test-ConsentPolicy 'test_disclosure_retention' 'TEST-007 disclosure element (c): content sent there may be retained, outside repo control (AC-003)'
+Test-ConsentPolicy 'test_disclosure_repeated_uploads' 'TEST-008 disclosure states scope and that later uploads proceed without asking again (AC-004)'
+Test-ConsentPolicy 'test_disclosure_regenerated_mockups' 'TEST-048 disclosure element (d): coverage includes future regenerations, this session (AC-029)'
+Test-ConsentPolicy 'test_disclosure_operator_authority' 'TEST-050 disclosure element (f): operator asserts authority to send content externally (AC-029)'
+
+& node (Join-Path $PSScriptRoot "lib/bootstrap-core-contracts.mjs") consent-prompt
+if ($LASTEXITCODE -eq 0) {
+    Test-Pass "TEST-028 consent-resolution outcome 1: must be requested (AC-019)"
+} else {
+    Test-Fail "TEST-028 consent-resolution outcome 1: must be requested (AC-019)"
+}
+
+& node (Join-Path $PSScriptRoot "lib/bootstrap-core-contracts.mjs") consent-off
+if ($LASTEXITCODE -eq 0) {
+    Test-Pass "TEST-030 consent-resolution outcome 3: not permitted -> manual fallback, no upload (AC-019)"
+} else {
+    Test-Fail "TEST-030 consent-resolution outcome 3: not permitted -> manual fallback, no upload (AC-019)"
+}
+
+Test-ConsentPolicy 'test_decline_stops_current_upload' "TEST-041 a decline blocks that upload -- no upload occurs (AC-026)"
+Test-ConsentPolicy 'test_retry_after_decline_prompts_again' "TEST-042 the next upload attempt within the same scope prompts again (AC-026)"
+Test-ConsentPolicy 'test_decline_is_distinct_from_prohibition' "TEST-043 a decline is distinguished from AC-019's persistent not-permitted outcome (AC-026)"
+Test-ConsentPolicy 'test_consent_binds_selected_project' "TEST-044 the consent names the destination project as part of its coverage (AC-027)"
+Test-ConsentPolicy 'test_destination_change_checks_its_own_grant' "TEST-045 a different destination project does not inherit the consent, is gated again (AC-027)"
+Test-ConsentPolicy 'test_operator_can_withdraw_during_session' "TEST-046 a mid-session withdrawal path is stated (AC-028)"
+Test-ConsentPolicy 'test_withdrawn_consent_needs_fresh_grant' "TEST-047 after withdrawal, the next upload within that scope is gated again (AC-028)"
 
 # DS-001 both JSON files must parse (PS5.1-safe: ConvertFrom-Json, no Test-Json)
 $schema = Get-Content -Raw -Encoding Utf8 $schemaPath | ConvertFrom-Json

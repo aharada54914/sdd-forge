@@ -126,14 +126,14 @@
   "source_sync_commit": "b455b27976034ac53a77bdce6e8fed54694bc4d5",
   "source_sync_note": "source_sync_commit is the committed predecessor used for this comparison. source_sha256 identifies the reviewed implementation bytes, including the changes on top of that commit. Recheck the action mapping and traces before updating a source digest.",
   "source_sha256": {
-    "plugins/sdd-domain/scripts/validate-concept-test.py": "cf7ab8946995a525a4bc4894a454fc4218b9472ddf5e37731e63158f5dd71c85",
+    "plugins/sdd-domain/scripts/validate-concept-test.py": "7458afa9cf45dbfdaa4eda9d85304a389c79db0987a255ab944cbc427d5fa7c3",
     "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "0c0f75a2c14db6e345a1e02833ad17f0028d3b3e1a34f628c0991fd7456d1f06",
     "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "e5ea79c8603530352eecfe93955adc45db65bd2e8ca3c8bea90fcb6a82aed3a5",
-    "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "750d15caa6fbcee418773c4af4b487ba6b57463b8a8774189d822052d8d4f3be",
+    "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "7a4cc96c051b510d0b9a7e8d0ff8389bf80d5c821c292decd18e94b0e6eb3cee",
     "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs": "9777cfbd181110c08f523e667ccb88ea8b2bc38ec71ef86058a0fe94aa625f77",
     "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "70174fa132161b514f5201341f0f94a59c29039a84d49f8b7bb9c1a21de32bcd",
     "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs": "85be92ee193937f1491cdcfd071e564aee6bb9cd6370e7de305c5d1972580733",
     "plugins/sdd-quality-loop/skills/sdd-gate/SKILL.md": "5765d9272d916979b25c3d460e741a82c64e166cc2e7b175dff45fd9df3ddc70",
-    "plugins/sdd-ship/skills/ship/SKILL.md": "77d763d79fa5b3c2a1ba4af38c17387103b85ad4fb88d7f88c5ab76e617327be"
+    "plugins/sdd-ship/skills/ship/SKILL.md": "0f99ac8b5fc583c97d19956a30e5fceb56ac17b4fbfb28a432632704640736f2"
   }
 }
