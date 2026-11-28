@@ -20,6 +20,7 @@ import {
   normalizeGuardrailsConfig,
   normalizeNewlines,
   normalizeRelPath,
+  normalizeTaskFields,
   parseSimpleYaml,
   sanitizeRelPath,
   sha256Text,
@@ -1664,6 +1665,115 @@ export function buildReviewPerspectiveMatrix({
   return matrix;
 }
 
+export interface SpecCheckEvaluation {
+  rawVerdict: 'PASS' | 'PASS_WITH_NOTES' | 'NEEDS_FIX' | null;
+  recordedHash: string | null;
+  freshness: 'not-run' | 'invalid' | 'unconfirmed' | 'current' | 'stale';
+  displayVerdict: string;
+  confirmed: boolean;
+}
+
+export function computeSpecReviewInputsHash(io: ReadonlyIo, { feature }: { feature: string }): string {
+  assertValidFeatureName(feature);
+  const featureDirRel = `specs/${feature}`;
+  const files = ['requirements.md', 'design.md', 'tasks.md'].map((name) => {
+    const raw = io.readText(`${featureDirRel}/${name}`);
+    if (raw === null) return { name, present: false, sha256: null };
+    let normalized = normalizeNewlines(raw);
+    if (name === 'tasks.md') {
+      normalized = normalizeTaskFields(normalized, { approval: true });
+    }
+    return { name, present: true, sha256: sha256Text(normalized.trim()) };
+  });
+  return sha256Text(JSON.stringify({ schema: 'sdd-spec-review-inputs/v1', feature, files }));
+}
+
+export function evaluateSpecCheckReport(
+  specCheckRaw: string | null | undefined,
+  currentInputsHash: string,
+): SpecCheckEvaluation {
+  if (specCheckRaw === null || specCheckRaw === undefined) {
+    return {
+      rawVerdict: null,
+      recordedHash: null,
+      freshness: 'not-run',
+      displayVerdict: 'Not Run',
+      confirmed: false,
+    };
+  }
+  const header = stripFencedCodeBlocks(String(specCheckRaw)).split(/^##[ \t]/m, 1)[0] ?? '';
+  const verdictMatches = [...header.matchAll(/^[ \t]*(?:-[ \t]+)?\*\*Verdict\*\*:[ \t]*([^\r\n]*)$/gm)];
+  const rawVerdictStr = verdictMatches.length === 1 ? verdictMatches[0]![1]!.trim() : null;
+  const rawVerdict: 'PASS' | 'PASS_WITH_NOTES' | 'NEEDS_FIX' | null =
+    rawVerdictStr === 'PASS' || rawVerdictStr === 'PASS_WITH_NOTES' || rawVerdictStr === 'NEEDS_FIX'
+      ? rawVerdictStr
+      : null;
+
+  const hashMatches = [
+    ...header.matchAll(/^[ \t]*(?:-[ \t]+)?(?:\*\*)?Review-Inputs-SHA256(?:\*\*)?:[ \t]*([^\r\n]*)$/gm),
+  ];
+  let recordedHash: string | null = null;
+  let hashInvalid = false;
+  if (hashMatches.length === 1) {
+    const candidate = hashMatches[0]![1]!.trim().replace(/^[`]+|[`]+$/g, '');
+    if (/^[0-9a-fA-F]{64}$/.test(candidate)) {
+      recordedHash = candidate.toLowerCase();
+    } else {
+      hashInvalid = true;
+    }
+  } else if (hashMatches.length > 1) {
+    hashInvalid = true;
+  }
+
+  if (!rawVerdict || hashInvalid) {
+    return {
+      rawVerdict,
+      recordedHash,
+      freshness: 'invalid',
+      displayVerdict: 'Recorded',
+      confirmed: false,
+    };
+  }
+
+  if (rawVerdict === 'PASS' || rawVerdict === 'PASS_WITH_NOTES') {
+    if (recordedHash === null) {
+      return {
+        rawVerdict,
+        recordedHash: null,
+        freshness: 'unconfirmed',
+        displayVerdict: `Recorded ${rawVerdict} (freshness unconfirmed)`,
+        confirmed: false,
+      };
+    }
+    if (recordedHash === currentInputsHash) {
+      return {
+        rawVerdict,
+        recordedHash,
+        freshness: 'current',
+        displayVerdict: rawVerdict,
+        confirmed: true,
+      };
+    }
+    return {
+      rawVerdict,
+      recordedHash,
+      freshness: 'stale',
+      displayVerdict: `Stale (previous ${rawVerdict})`,
+      confirmed: false,
+    };
+  }
+
+  const freshness: 'unconfirmed' | 'current' | 'stale' =
+    recordedHash === null ? 'unconfirmed' : recordedHash === currentInputsHash ? 'current' : 'stale';
+  return {
+    rawVerdict,
+    recordedHash,
+    freshness,
+    displayVerdict: freshness === 'stale' ? 'Stale (previous NEEDS_FIX)' : 'NEEDS_FIX',
+    confirmed: false,
+  };
+}
+
 export function buildDecisionViewDataCore(
   io: ReadonlyIo,
   { feature, config = null }: { feature: string; config?: GuardrailsConfig | null },
@@ -1732,11 +1842,10 @@ export function buildDecisionViewDataCore(
   const domains = detectDomains(`${reqText}\n${designText}\n${tasksText}`);
 
   const specCheckRel = `reports/spec-check/${feature}.md`;
-  let specCheckVerdict = 'Not Run';
+  const specReviewInputsHash = computeSpecReviewInputsHash(io, { feature });
   const specCheckRaw = io.readText(specCheckRel);
-  if (specCheckRaw !== null) {
-    specCheckVerdict = (specCheckRaw.match(/\*\*Verdict\*\*:\s*([A-Z_]+)/) || [])[1] || 'Recorded';
-  }
+  const specCheckEvaluation = evaluateSpecCheckReport(specCheckRaw, specReviewInputsHash);
+  const specCheckVerdict = specCheckEvaluation.displayVerdict;
 
   const gateResults: Array<{ taskId: string; verdict: string; specDrift: string; sensorsPassed: boolean }> = [];
   for (const entry of io.listDir('reports/quality-gate')) {

@@ -68,6 +68,10 @@ export declare function extractAmendmentEntriesWithLines(text: string, sourceFil
 export declare function extractAmendmentEntries(text: string): string[];
 export declare function isApprovedValue(value: unknown): boolean;
 export declare function canonicalSpecContractText(text: string, fileName?: string): string;
+export declare function normalizeTaskFields(
+  text: string,
+  options?: { approval?: boolean; evidence?: boolean },
+): string;
 export declare function isSafeSpecEditOnly(
   oldContent: string,
   newContent: string,
