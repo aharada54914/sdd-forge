@@ -162,16 +162,24 @@ function featureFromFileName(root: SddRoot, relFilePath: string, taskId: string)
   return undefined;
 }
 
+/** The feature a report's folder names (`reports/quality-gate/<feature>/...`), if it is a spec directory. */
+function featureFromFolder(root: SddRoot, relFilePath: string): string | undefined {
+  const parts = relFilePath.split("/");
+  const folder = parts.length >= 2 ? parts[parts.length - 2] : undefined;
+  return folder !== undefined && SPEC_SLUG.test(folder) && guardedDirExists(root, `specs/${folder}`) ? folder : undefined;
+}
+
 /**
  * Task ids are unique only within a feature, so a quality-gate report counts
- * for `feature` unless its file name or its first `Feature:` line names
+ * for `feature` unless its folder, its file name or its first `Feature:` line names
  * another one. Reports written before the identity block was required, with
- * neither, still count.
+ * none of them, still count.
  */
 function isReportForFeature(root: SddRoot, relFilePath: string, contents: string, taskId: string, feature: string): boolean {
+  const folder = featureFromFolder(root, relFilePath);
   const named = featureFromFileName(root, relFilePath, taskId);
   const declared = declaredFeature(contents);
-  return (named === undefined || named === feature) && (declared === undefined || declared === feature);
+  return [folder, named, declared].every(found => found === undefined || found === feature);
 }
 
 function isQualityGatePassContent(relFilePath: string, contents: string): boolean {

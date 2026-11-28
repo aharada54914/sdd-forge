@@ -35221,10 +35221,16 @@ function featureFromFileName(root, relFilePath, taskId) {
   }
   return void 0;
 }
+function featureFromFolder(root, relFilePath) {
+  const parts = relFilePath.split("/");
+  const folder = parts.length >= 2 ? parts[parts.length - 2] : void 0;
+  return folder !== void 0 && SPEC_SLUG.test(folder) && guardedDirExists(root, `specs/${folder}`) ? folder : void 0;
+}
 function isReportForFeature(root, relFilePath, contents, taskId, feature) {
+  const folder = featureFromFolder(root, relFilePath);
   const named = featureFromFileName(root, relFilePath, taskId);
   const declared = declaredFeature(contents);
-  return (named === void 0 || named === feature) && (declared === void 0 || declared === feature);
+  return [folder, named, declared].every((found) => found === void 0 || found === feature);
 }
 function isQualityGatePassContent(relFilePath, contents) {
   if (relFilePath.endsWith(".execution.json")) return false;
