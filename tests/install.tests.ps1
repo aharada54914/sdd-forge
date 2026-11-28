@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('all', 'core', 'mcp', 'clients', 'context')]
     [string]$Lane = 'all'
 )
@@ -549,7 +549,7 @@ try {
     } catch { $caught = $_ }
     finally { $env:PATH = $hookOriginalPath }
     if ($caught -or -not (Test-Path -LiteralPath (Join-Path $hookInstall 'plugins/sdd-quality-loop/.claude-plugin/plugin.json')) -or
-        -not ($hookWarnings | Where-Object { $_.Message -clike '*Node.js >= 20.0.0 is recommended*' })) {
+        -not ($hookWarnings | Where-Object { $_.Message -clike '*Node.js >= 26.13.0 is recommended*' })) {
         throw "Claude hooks: unusable Node did not warn-and-install: $caught"
     }
     Write-Host 'ok: Claude hooks: unusable Node warns and still installs (v2 soft guard)'
@@ -1421,15 +1421,18 @@ finally {
     if (Test-Path $mcpOldNodeRoot) { Remove-Item -Path $mcpOldNodeRoot -Recurse -Force }
 }
 
-# Scenario (w1): enforce the exact supported MCP runtime floor (Node 20.0.0 LTS,
+# Scenario (w1): enforce the exact supported MCP runtime floor (Node 26.13.0,
 # install.ps1 Test-NodeVersionOk). Older releases and malformed output fail closed.
 $nodeBoundaryCases = @(
     @{ Version = "v18.20.4"; Accept = $false },
     @{ Version = "v19.9.0"; Accept = $false },
-    @{ Version = "v20.0.0"; Accept = $true },
-    @{ Version = "v22.19.0"; Accept = $true },
+    @{ Version = "v20.0.0"; Accept = $false },
+    @{ Version = "v22.19.0"; Accept = $false },
+    @{ Version = "v24.10.0"; Accept = $false },
+    @{ Version = "v26.12.9"; Accept = $false },
+    @{ Version = "v26.13.0"; Accept = $true },
     @{ Version = "v26.14.0"; Accept = $true },
-    @{ Version = "v20.0.0-rc.1"; Accept = $false },
+    @{ Version = "v26.13.0-rc.1"; Accept = $false },
     @{ Version = "v999999999999999999999.0.0"; Accept = $false },
     @{ Version = "not-a-version"; Accept = $false }
 )
