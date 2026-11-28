@@ -604,6 +604,24 @@ def purge_cache(cache, *, revoke=(), now=None, shared_gid=None):
     )
 
 
+# Explicit source status combination matrix (Wave 3 / #7 Research Acquisition).
+ALLOWED_VERIFICATION_BY_RETRIEVAL = {
+    "retrieved": ("unverified", "verified", "contradicted", "stale"),
+    "failed": ("unverified",),
+    "blocked": ("unverified",),
+    "not-attempted": ("unverified",),
+}
+
+
+def validate_source_status_combination(retrieval_status, verification_status, extraction):
+    """Validate that retrieval_status, verification_status, and extraction form a legal state."""
+    allowed = ALLOWED_VERIFICATION_BY_RETRIEVAL.get(retrieval_status)
+    require(allowed is not None, "retrieval-status-invalid")
+    require(verification_status in allowed, "status-combination-invalid")
+    if verification_status == "verified":
+        require(retrieval_status == "retrieved" and extraction is not None, "verified-requires-extraction")
+
+
 def source_record(metadata, source_id, title, permission_basis=None):
     source = dict(
         source_id=source_id,

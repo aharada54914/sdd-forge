@@ -87,6 +87,89 @@
         "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs"
       ],
       "expected_violated_invariant": "OneWriter"
+    },
+    "ReviewReservation": {
+      "source": "plugins/sdd-quality-loop/scripts/initialize-review-identity.py",
+      "invariant": "OneAccepted",
+      "invariants": [
+        "OneAccepted",
+        "NonceSingleUse",
+        "SequenceConsistent"
+      ],
+      "actions": {
+        "Acquire": "initialize-review-identity.py / issue-live-host-nonce.py: acquire ledger lock",
+        "Check": "verify ledger has no prior reservation and nonce unused",
+        "Publish": "append chained record, increment sequence, record used nonce",
+        "Release": "release ledger lock"
+      },
+      "sources": [
+        "plugins/sdd-quality-loop/scripts/initialize-review-identity.py",
+        "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py",
+        "plugins/sdd-review-loop/scripts/launch-impl-review.py"
+      ],
+      "expected_violated_invariant": "OneAccepted"
+    },
+    "CloudDeployment": {
+      "source": "plugins/sdd-quality-loop/scripts/cloud_contracts.py",
+      "invariant": "ApplyRequiresFreshPreviewAndApproval",
+      "actions": {
+        "Route": "cloud_contracts.ALLOWED_TRANSITIONS: None -> ROUTED",
+        "Plan": "cloud_contracts.ALLOWED_TRANSITIONS: ROUTED -> PLANNED",
+        "LocalValidate": "cloud_contracts.ALLOWED_TRANSITIONS: PLANNED -> LOCAL_VALIDATED",
+        "AuthorizePrepare": "cloud_contracts.ALLOWED_TRANSITIONS: LOCAL_VALIDATED -> PREPARE_AUTHORIZED",
+        "GeneratePreview": "cloud_contracts.ALLOWED_TRANSITIONS: PREPARE_AUTHORIZED -> PREVIEW_READY",
+        "AuthorizeApply": "cloud_contracts.validate_state_transition: PREVIEW_READY -> APPLY_AUTHORIZED with fresh preview, approval, and lock",
+        "Execute": "cloud_contracts.validate_state_transition: APPLY_AUTHORIZED -> EXECUTING",
+        "Observe": "cloud_contracts.ALLOWED_TRANSITIONS: EXECUTING -> OBSERVED",
+        "Verify": "cloud_contracts.ALLOWED_TRANSITIONS: OBSERVED -> VERIFIED",
+        "CompleteEvidence": "cloud_contracts.ALLOWED_TRANSITIONS: VERIFIED -> EVIDENCE_COMPLETE"
+      },
+      "sources": [
+        "plugins/sdd-quality-loop/scripts/cloud_contracts.py",
+        "plugins/sdd-quality-loop/scripts/cloud_authorization.py",
+        "plugins/sdd-quality-loop/scripts/cloud_verification.py"
+      ],
+      "expected_violated_invariant": "ApplyRequiresFreshPreviewAndApproval"
+    },
+    "SessionModelSelection": {
+      "source": "plugins/sdd-implementation/scripts/session-models.py",
+      "invariant": "CancelledNeverConfirmsWithoutRefresh",
+      "invariants": [
+        "ConfirmedRequiresMainAndSync",
+        "CancelledNeverConfirmsWithoutRefresh",
+        "CancelledHasNoActiveSync"
+      ],
+      "actions": {
+        "SetMain": "session-models.py set_choice(main): updates main and resets status to pending",
+        "SetRole": "session-models.py set_choice(role): updates role and resets status to pending",
+        "Confirm": "session-models.py confirm(): validates transition and persists preferences + session atomically",
+        "ConfirmRollback": "session-models.py confirm(): restores preferences.json if session write fails",
+        "Cancel": "session-models.py cancel(): transitions to cancelled",
+        "Refresh": "session-models.py begin(refresh=True): reopens cancelled session as pending"
+      },
+      "sources": [
+        "plugins/sdd-implementation/scripts/session-models.py"
+      ],
+      "expected_violated_invariant": "CancelledNeverConfirmsWithoutRefresh"
+    },
+    "ConceptTestLifecycle": {
+      "source": "plugins/sdd-domain/scripts/validate-concept-test.ts",
+      "invariant": "NonFitsRequiresFreshProceed",
+      "invariants": [
+        "NonFitsRequiresFreshProceed",
+        "V1ResidueNeverContinues"
+      ],
+      "actions": {
+        "RecordDecision": "human operator records concept-test.decision.json bound to proposal SHA-256",
+        "ModifyProposal": "proposal edit invalidates prior decision freshness",
+        "Evaluate": "validate-concept-test.ts evaluateConceptTestVerdict: computes SKIP/CONTINUE/DEFER/REJECT/BLOCK"
+      },
+      "sources": [
+        "plugins/sdd-domain/scripts/validate-concept-test.ts",
+        "plugins/sdd-domain/scripts/validate-concept-test.py",
+        "plugins/sdd-domain/scripts/finalize-domain-review.py"
+      ],
+      "expected_violated_invariant": "NonFitsRequiresFreshProceed"
     }
   },
   "mapping": {
@@ -126,7 +209,15 @@
   "source_sync_commit": "b455b27976034ac53a77bdce6e8fed54694bc4d5",
   "source_sync_note": "source_sync_commit is the committed predecessor used for this comparison. source_sha256 identifies the reviewed implementation bytes, including the changes on top of that commit. Recheck the action mapping and traces before updating a source digest.",
   "source_sha256": {
+    "plugins/sdd-domain/scripts/finalize-domain-review.py": "2c5ac7f6a14f78ce6fdd21bd0824741de32f9bdfd153c6797db8709107aa4f4d",
     "plugins/sdd-domain/scripts/validate-concept-test.py": "7458afa9cf45dbfdaa4eda9d85304a389c79db0987a255ab944cbc427d5fa7c3",
+    "plugins/sdd-domain/scripts/validate-concept-test.ts": "421d86ea1be922ae59324614aff10e4b3a5dc40103410e5e8181966fc208a4e7",
+    "plugins/sdd-implementation/scripts/session-models.py": "297d0a66674b4ba7d5acbf3891c441a47edbd9418819f1b2114913e05fffa4f2",
+    "plugins/sdd-quality-loop/scripts/cloud_authorization.py": "17f5ffd041fe2d32657452093c76f4eda87b37fc5bf5d8504a1c6352eaac9658",
+    "plugins/sdd-quality-loop/scripts/cloud_contracts.py": "2b0e0b7a5e21ce00d9ed72a57b04e82e9b91a49460f5f45c31508f48c25fa6c4",
+    "plugins/sdd-quality-loop/scripts/cloud_verification.py": "b2488aa48d32716b270fd920fbf4b13f43cf19440e975b48721d91e38de62a68",
+    "plugins/sdd-quality-loop/scripts/initialize-review-identity.py": "41635908f3fd6ae7151d1948475c99bf6775574472b71f81d587b65ce47f701b",
+    "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py": "40fb8ec7238c7bf9b06c1894260c00698c39a963f9cef2f127e9c95554cb0e8a",
     "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "0c0f75a2c14db6e345a1e02833ad17f0028d3b3e1a34f628c0991fd7456d1f06",
     "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "e5ea79c8603530352eecfe93955adc45db65bd2e8ca3c8bea90fcb6a82aed3a5",
     "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "7a4cc96c051b510d0b9a7e8d0ff8389bf80d5c821c292decd18e94b0e6eb3cee",
@@ -134,6 +225,7 @@
     "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "70174fa132161b514f5201341f0f94a59c29039a84d49f8b7bb9c1a21de32bcd",
     "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs": "85be92ee193937f1491cdcfd071e564aee6bb9cd6370e7de305c5d1972580733",
     "plugins/sdd-quality-loop/skills/sdd-gate/SKILL.md": "5765d9272d916979b25c3d460e741a82c64e166cc2e7b175dff45fd9df3ddc70",
+    "plugins/sdd-review-loop/scripts/launch-impl-review.py": "6b82bd93798cfbc933e73728c3fd8322b0155a8bf7290f5d8f6abfdf822b8ae4",
     "plugins/sdd-ship/skills/ship/SKILL.md": "0f99ac8b5fc583c97d19956a30e5fceb56ac17b4fbfb28a432632704640736f2"
   }
 }

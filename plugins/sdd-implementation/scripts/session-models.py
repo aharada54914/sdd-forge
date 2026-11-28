@@ -32,6 +32,28 @@ MODEL_IDENTIFIER = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:/\[\]-]{0,127}')
 HERE = Path(__file__).resolve().parent
 MAX_BYTES = 2 * 1024 * 1024
 
+# Explicit session lifecycle transition table (Wave 2 / #2 SessionModelSelection).
+SESSION_STATUSES = ('pending', 'confirmed', 'cancelled')
+SESSION_TRANSITIONS = {
+    None: ('pending',),
+    'pending': ('pending', 'confirmed', 'cancelled'),
+    'confirmed': ('pending', 'confirmed', 'cancelled'),
+    'cancelled': ('pending',),  # requires explicit refresh=True
+}
+
+
+def validate_session_transition(current_status, next_status, *, via_refresh=False):
+    """Validate explicit session status transitions; cancelled requires explicit refresh."""
+    if current_status is not None and current_status not in SESSION_STATUSES:
+        raise SelectionError('セッション状態が不正です。')
+    if next_status not in SESSION_STATUSES:
+        raise SelectionError('遷移先のセッション状態が不正です。')
+    if next_status not in SESSION_TRANSITIONS.get(current_status, ()):
+        raise SelectionError('許可されていないセッション状態遷移です。')
+    if current_status == 'cancelled' and next_status == 'pending' and not via_refresh:
+        raise SelectionError('キャンセル済みです。begin --refreshで再開してください。')
+    return next_status
+
 
 class SelectionError(ValueError):
     pass
@@ -337,13 +359,32 @@ def confirm(store, session, main_applied=False):
         for item in [state['main'], *state['roles'].values()]:
             if item not in ({'disabled': True}, {'inherit': True}):
                 candidate(state, item)
+        validate_session_transition(state['status'], 'confirmed')
+        previous_raw = store.profile_path.read_bytes() if store.profile_path.exists() else None
         previous = store.profile()
         previous['mains'][state['host']] = state['main']
         previous['roles'] = state['roles']
         state.update(status='confirmed', confirmed_at=now())
-        # Publish preferences first. A failed confirmation never creates an admitted session.
+        # Publish preferences first with rollback protection if session write fails,
+        # so a partial failure never leaves preferences updated while the session stays pending.
         write_json(store.profile_path, previous)
-        write_json(store.path(session), state)
+        try:
+            write_json(store.path(session), state)
+        except Exception:
+            if previous_raw is None:
+                store.profile_path.unlink(missing_ok=True)
+            else:
+                fd, rollback_name = tempfile.mkstemp(prefix='.model-rollback-', dir=store.profile_path.parent)
+                try:
+                    with os.fdopen(fd, 'wb') as stream:
+                        stream.write(previous_raw)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(rollback_name, store.profile_path)
+                finally:
+                    if os.path.exists(rollback_name):
+                        os.unlink(rollback_name)
+            raise
         return state
 
 

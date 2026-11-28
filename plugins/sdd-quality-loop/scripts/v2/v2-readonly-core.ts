@@ -1774,6 +1774,72 @@ export function evaluateSpecCheckReport(
   };
 }
 
+export type SpecDriftStatus = 'CLEAN' | 'AMENDED' | 'UNDECLARED_DRIFT' | 'UNVERIFIABLE';
+export type SpecLifecycleReadiness = 'READY' | 'NEEDS_REVIEW' | 'BLOCKED';
+
+export interface SpecLifecycleState {
+  readiness: SpecLifecycleReadiness;
+  specCheckFreshness: SpecCheckEvaluation['freshness'];
+  driftStatus: SpecDriftStatus;
+  unconfirmedOpenQuestions: number;
+  reasons: string[];
+}
+
+/**
+ * Pure composite reducer combining spec-check freshness, spec drift, and Open Question
+ * resolution into a single canonical readiness state shared across Decision View,
+ * sdd-gate, and MCP surfaces (Wave 3 / #6).
+ */
+export function evaluateSpecLifecycleState({
+  specCheckEvaluation,
+  driftStatus = 'CLEAN',
+  openQuestions = [],
+}: {
+  specCheckEvaluation: SpecCheckEvaluation;
+  driftStatus?: SpecDriftStatus;
+  openQuestions?: ReadonlyArray<{ confirmed?: boolean }>;
+}): SpecLifecycleState {
+  const unconfirmedOpenQuestions = openQuestions.filter((q) => !q.confirmed).length;
+  const reasons: string[] = [];
+  let readiness: SpecLifecycleReadiness = 'READY';
+
+  if (driftStatus === 'UNDECLARED_DRIFT' || driftStatus === 'UNVERIFIABLE') {
+    readiness = 'BLOCKED';
+    reasons.push(`spec-drift:${driftStatus}`);
+  }
+  if (specCheckEvaluation.rawVerdict === 'NEEDS_FIX') {
+    readiness = 'BLOCKED';
+    reasons.push('spec-check:NEEDS_FIX');
+  }
+  if (specCheckEvaluation.freshness === 'invalid') {
+    readiness = 'BLOCKED';
+    reasons.push('spec-check:invalid');
+  }
+  if (unconfirmedOpenQuestions > 0) {
+    if (readiness === 'READY') readiness = 'NEEDS_REVIEW';
+    reasons.push(`open-questions:${unconfirmedOpenQuestions}`);
+  }
+  if (
+    specCheckEvaluation.freshness === 'not-run' ||
+    specCheckEvaluation.freshness === 'unconfirmed' ||
+    specCheckEvaluation.freshness === 'stale'
+  ) {
+    if (readiness === 'READY') readiness = 'NEEDS_REVIEW';
+    reasons.push(`spec-check:${specCheckEvaluation.freshness}`);
+  }
+  if (driftStatus === 'AMENDED') {
+    reasons.push('spec-drift:AMENDED');
+  }
+
+  return {
+    readiness,
+    specCheckFreshness: specCheckEvaluation.freshness,
+    driftStatus,
+    unconfirmedOpenQuestions,
+    reasons,
+  };
+}
+
 export function buildDecisionViewDataCore(
   io: ReadonlyIo,
   { feature, config = null }: { feature: string; config?: GuardrailsConfig | null },

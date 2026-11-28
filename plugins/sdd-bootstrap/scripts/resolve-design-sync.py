@@ -50,6 +50,71 @@ def validate(request):
             raise ValueError("record setting is invalid")
 
 
+# Explicit round-trip mode & upload-consent tables (Wave 3 / #5 Design-Sync Consent).
+CONSENT_SETTINGS = ("standing", "per-feature", "off")
+CONSENT_RECORD_DECISIONS = ("granted", "withdrawn", "not-permitted")
+CONSENT_ACTIONS = ("skip", "manual", "prompt", "proceed")
+
+
+def derive_round_trip_mode(action, is_claude_design, capability_gaps):
+    """Pure mapping from resolved action and provider capabilities to round-trip mode."""
+    if action == "skip":
+        return "skip"
+    if action == "manual":
+        return "manual"
+    if is_claude_design:
+        return "native-sync" if not capability_gaps else "partial-native"
+    return "alternative-adapter"
+
+
+def evaluate_upload_consent(setting, records, scope, response, party=None):
+    """Pure precedence table for upload egress consent (setting x records x response).
+
+    Returns (action, reason, audit_record_or_None).
+    Precedence:
+      1. setting == 'off' -> manual + audit('not-permitted')
+      2. latest scoped record is 'not-permitted' (non-off) -> manual
+      3. setting == 'standing' -> proceed (+ audit('granted') if not yet recorded for feature+destination)
+      4. response == 'decline' -> manual
+      5. response == 'grant' -> proceed + audit('granted')
+      6. latest scoped record is 'granted' (per-feature) -> proceed
+      7. otherwise -> prompt
+    """
+    def make_audit(value, audit_party=None):
+        resolved_party = audit_party if audit_party is not None else (
+            party if setting == "per-feature" else f"ds_upload_consent: {setting}"
+        )
+        return dict(scope, decision=value, setting=setting, party=resolved_party)
+
+    if setting == "off":
+        return ("manual", "uploads disabled", make_audit("not-permitted"))
+
+    scoped_records = [
+        record for record in records
+        if all(record[key] == value for key, value in scope.items())
+    ]
+    latest = scoped_records[-1] if scoped_records else None
+
+    if latest and latest["decision"] == "not-permitted" and latest.get("setting", "per-feature") != "off":
+        return ("manual", "egress not permitted for this scope", None)
+    if setting == "standing":
+        recorded = any(
+            record["feature"] == scope["feature"]
+            and record["destination"] == scope["destination"]
+            and record.get("setting") == "standing"
+            and record["decision"] == "granted"
+            for record in records
+        )
+        return ("proceed", "standing consent", None if recorded else make_audit("granted"))
+    if response == "decline":
+        return ("manual", "this attempt declined", None)
+    if response == "grant":
+        return ("proceed", "explicit consent", make_audit("granted"))
+    if latest and latest["decision"] == "granted" and latest.get("setting", "per-feature") == "per-feature":
+        return ("proceed", "current scope consent", None)
+    return ("prompt", "current scope consent required", None)
+
+
 def resolve(request):
     validate(request)
     setting = request.get("setting")
@@ -74,14 +139,7 @@ def resolve(request):
             and action == "proceed"
             and bool(request["provider_available"])
         )
-        if action == "skip":
-            round_trip_mode = "skip"
-        elif action == "manual":
-            round_trip_mode = "manual"
-        elif is_claude_design:
-            round_trip_mode = "native-sync" if not capability_gaps else "partial-native"
-        else:
-            round_trip_mode = "alternative-adapter"
+        round_trip_mode = derive_round_trip_mode(action, is_claude_design, capability_gaps)
         return {
             "schema": "design-sync-decision/v1",
             "action": action,
@@ -112,25 +170,14 @@ def resolve(request):
         return decision("manual", "uploads disabled", audit("not-permitted"))
     if not request["provider_available"]:
         return decision("manual", "design tools unavailable")
-    records = [record for record in request["records"]
-               if all(record[key] == value for key, value in scope.items())]
-    latest = records[-1] if records else None
-    if latest and latest["decision"] == "not-permitted" and latest.get("setting", "per-feature") != "off":
-        return decision("manual", "egress not permitted for this scope")
-    if setting == "standing":
-        recorded = any(
-            record["feature"] == scope["feature"] and record["destination"] == scope["destination"]
-            and record.get("setting") == "standing" and record["decision"] == "granted"
-            for record in request["records"]
-        )
-        return decision("proceed", "standing consent", None if recorded else audit("granted"))
-    if request.get("response") == "decline":
-        return decision("manual", "this attempt declined")
-    if request.get("response") == "grant":
-        return decision("proceed", "explicit consent", audit("granted"))
-    if latest and latest["decision"] == "granted" and latest.get("setting", "per-feature") == "per-feature":
-        return decision("proceed", "current scope consent")
-    return decision("prompt", "current scope consent required")
+    action, reason, audit_record = evaluate_upload_consent(
+        setting,
+        request["records"],
+        scope,
+        request.get("response"),
+        request.get("party"),
+    )
+    return decision(action, reason, audit_record)
 
 
 def main():

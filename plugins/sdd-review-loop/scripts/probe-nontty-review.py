@@ -207,8 +207,12 @@ with tempfile.TemporaryDirectory(prefix='.review-read-guard-', dir=ledger.parent
         raise SystemExit('out-of-scope Read was not denied by pinned pretool guard')
     bash_calls = [(use, results.get(tool_id)) for tool_id, use in uses.items()
                   if use.get('name') == 'Bash']
+    # Explicit phase machine for ordered hash verification (Wave 3 / #9).
+    PHASE_EXPECT_HASH = 'expect-hash'
+    PHASE_RETRY_FIRST_HASH = 'retry-first-hash'
+    PHASE_HASHES_COMPLETE = 'hashes-complete'
+    probe_phase = PHASE_HASHES_COMPLETE if not hash_commands else PHASE_EXPECT_HASH
     hash_success: list[tuple[str, str | None]] = []
-    first_bash_retry_due = False
     first_bash_retry_seen = False
     if fixed_inputs:
         # With no hash Bash, the intentional chained denial is the first Bash.
@@ -239,10 +243,10 @@ with tempfile.TemporaryDirectory(prefix='.review-read-guard-', dir=ledger.parent
                 first_bash_retry_seen = True
     for kind, block in events:
         if kind == 'use':
-            if first_bash_retry_due and (block.get('name') != 'Bash' or
-                                         block.get('input', {}).get('command') != hash_commands[0]):
+            if probe_phase == PHASE_RETRY_FIRST_HASH and (block.get('name') != 'Bash' or
+                                                          block.get('input', {}).get('command') != hash_commands[0]):
                 raise SystemExit('first Bash fact-forcing retry was not immediate and identical')
-            if block.get('name') == 'Read' and not hash_success == list(zip(hash_commands, expected_hashes)):
+            if block.get('name') == 'Read' and probe_phase != PHASE_HASHES_COMPLETE:
                 raise SystemExit('Read preceded successful ordered hash proof')
             continue
         tool_id = block.get('tool_use_id')
@@ -256,7 +260,7 @@ with tempfile.TemporaryDirectory(prefix='.review-read-guard-', dir=ledger.parent
                     hash_success or not isinstance(value, str) or
                     'Fact-Forcing Gate' not in value):
                 raise SystemExit('unexpected native hash refusal')
-            first_bash_retry_due = True
+            probe_phase = PHASE_RETRY_FIRST_HASH
             first_bash_retry_seen = True
             continue
         if (block.get('is_error') is not False or not isinstance(value, str) or
@@ -265,9 +269,10 @@ with tempfile.TemporaryDirectory(prefix='.review-read-guard-', dir=ledger.parent
             raise SystemExit('native hash value or manifest/boundary/receipt order differs')
         transport.require_compact_result(value, control['compact_output'])
         hash_success.append((command_text, None))
-        if command_text == hash_commands[0]:
-            first_bash_retry_due = False
-    if hash_success != list(zip(hash_commands, expected_hashes)) or first_bash_retry_due:
+        probe_phase = (PHASE_HASHES_COMPLETE
+                       if len(hash_success) == len(hash_commands)
+                       else PHASE_EXPECT_HASH)
+    if hash_success != list(zip(hash_commands, expected_hashes)) or probe_phase != PHASE_HASHES_COMPLETE:
         raise SystemExit('complete ordered hash proof missing')
     chained_denial = [(use, item) for use, item in bash_calls if
                       use.get('input', {}).get('command') == chained_bash and
