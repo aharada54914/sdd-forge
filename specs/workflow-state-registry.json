@@ -456,6 +456,18 @@
     },
     {
       "feature": "v2-lightweight-guardrails",
+      "profile": "core"
+    },
+    {
+      "feature": "node26-ts7-mcpv2-optimization",
+      "profile": "core"
+    },
+    {
+      "feature": "ssot-unification-v22",
+      "profile": "core"
+    },
+    {
+      "feature": "self-verification",
       "profile": "lite"
     }
   ]

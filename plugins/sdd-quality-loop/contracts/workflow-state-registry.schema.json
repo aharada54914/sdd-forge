@@ -492,6 +492,22 @@
           }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "feature",
+            "profile"
+          ],
+          "properties": {
+            "feature": {
+              "$ref": "#/definitions/feature"
+            },
+            "profile": {
+              "const": "core"
+            }
+          }
+        },
+        {
           "$ref": "#/definitions/legacyEntry"
         }
       ]

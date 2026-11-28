@@ -807,7 +807,7 @@ if (-not $RegistryText.TrimStart([char[]]" `t`r`n").StartsWith('{', [StringCompa
 foreach ($entry in @($RegistryData.entries)) {
     if ($entry.feature -isnot [string] -or $entry.profile -isnot [string] -or
         $entry.feature -cnotmatch "^[a-z0-9][a-z0-9-]*$" -or
-        $entry.profile -cnotin @("full", "lite", "legacy")) {
+        $entry.profile -cnotin @("full", "lite", "core", "legacy")) {
         Stop-WorkflowState "repository" "registry-malformed" "registry shape or version is invalid"
     }
 }
@@ -864,7 +864,7 @@ function Test-RegistrySchema($RegistryData, [string]$SchemaPath) {
     $legacyConsts = @($schema.definitions.legacyEntry.oneOf | ForEach-Object { $_.const })
     foreach ($entry in $entries) {
         $entryProfile = [string]$entry.profile
-        if ($entryProfile -eq "full" -or $entryProfile -eq "lite") {
+        if ($entryProfile -eq "full" -or $entryProfile -eq "lite" -or $entryProfile -eq "core") {
             $entryKeys = @($entry.PSObject.Properties.Name | Sort-Object)
             if (($entryKeys -join "`t") -cne (@("feature", "profile") -join "`t")) { return $false }
         } else {
@@ -2562,6 +2562,73 @@ function Test-Legacy([string]$Feature, [string]$Directory, $Entry) {
     }
 }
 
+function Test-Core([string]$Feature, [string]$Directory) {
+    foreach ($required in @("requirements.md", "design.md", "tasks.md")) {
+        $path = Join-Path $Directory $required
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path -Force).LinkType) {
+            Stop-WorkflowState $Feature "stage-input" "$required is missing, linked, or unreadable"
+        }
+    }
+    $reqText = Get-Content -LiteralPath (Join-Path $Directory "requirements.md") -Raw -Encoding UTF8
+    if ($reqText -cnotmatch '\bAC-[0-9]+') {
+        Stop-WorkflowState $Feature "core-requirements" "requirements.md must declare at least one testable AC-* entry"
+    }
+    $tasksText = Get-Content -LiteralPath (Join-Path $Directory "tasks.md") -Raw -Encoding UTF8
+    $lines = $tasksText -split "`r?`n"
+    $taskCount = 0
+    $curTask = ""
+    $curApproval = ""
+    $curStatus = ""
+    $curRisk = ""
+    function Assert-CoreTask {
+        if (-not $curTask) { return }
+        if ($curRisk -cnotin @("low", "standard", "high")) {
+            Stop-WorkflowState $Feature "core-task-risk" "$curTask must declare Risk: low | standard | high"
+        }
+        $approvalNorm = ""
+        if ($curApproval -cmatch '^Approved([ \t]*\([^)]*\))?$') { $approvalNorm = "Approved" }
+        elseif ($curApproval -cmatch '^Draft([ \t]*\([^)]*\))?$') { $approvalNorm = "Draft" }
+        else { Stop-WorkflowState $Feature "core-task-lifecycle" "$curTask has invalid Approval: '$curApproval'" }
+        if ($curStatus -cin @("Planned", "Blocked")) {
+            # initial or blocked status permitted for Draft or Approved
+        } elseif ($curStatus -cin @("In Progress", "Implementation Complete", "Done")) {
+            if ($approvalNorm -cne "Approved") {
+                Stop-WorkflowState $Feature "core-task-lifecycle" "$curTask has non-initial Status '$curStatus' without Approval: Approved"
+            }
+        } else {
+            Stop-WorkflowState $Feature "core-task-lifecycle" "$curTask has invalid Status: '$curStatus'"
+        }
+    }
+    foreach ($line in $lines) {
+        if ($line -cmatch '^##[ \t]+(T-[A-Za-z0-9_-]+)') {
+            Assert-CoreTask
+            $curTask = $Matches[1]
+            $curApproval = ""
+            $curStatus = ""
+            $curRisk = ""
+            $taskCount++
+        } elseif ($curTask) {
+            if ($line -cmatch '^Approval:[ \t]*(.+)$') { $curApproval = $Matches[1].Trim() }
+            elseif ($line -cmatch '^Status:[ \t]*(.+)$') { $curStatus = $Matches[1].Trim() }
+            elseif ($line -cmatch '^Risk:[ \t]*(.+)$') { $curRisk = $Matches[1].Trim() }
+        }
+    }
+    Assert-CoreTask
+    if ($taskCount -eq 0) {
+        Stop-WorkflowState $Feature "core-task-lifecycle" "tasks.md must declare at least one task"
+    }
+    $baselinePath = Join-Path $Directory ".spec-baseline.json"
+    if ((Test-Path -LiteralPath $baselinePath -PathType Leaf) -and -not (Get-Item -LiteralPath $baselinePath -Force).LinkType) {
+        $driftScript = Join-Path $PSScriptRoot "v2/check-spec-drift.mjs"
+        if ((Test-Path -LiteralPath $driftScript -PathType Leaf) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+            & node $driftScript --feature $Feature --root $RepoRoot --fail-on-undeclared *> $null
+            if ($LASTEXITCODE -ne 0) {
+                Stop-WorkflowState $Feature "core-spec-drift" "check-spec-drift reported undeclared or unverifiable drift against .spec-baseline.json"
+            }
+        }
+    }
+}
+
 foreach ($entry in @($RegistryData.entries)) {
     $feature = [string]$entry.feature
     if ($FeatureFilter -and $feature -cne $FeatureFilter) { continue }
@@ -2571,6 +2638,7 @@ foreach ($entry in @($RegistryData.entries)) {
     $featureProfile = [string]$entry.profile
     $directory = Join-Path $SpecsRoot $feature
     if ($featureProfile -ceq "lite") { continue }
+    if ($featureProfile -ceq "core") { Test-Core $feature $directory; continue }
     if ($featureProfile -ceq "legacy") { Test-Legacy $feature $directory $entry; continue }
     foreach ($required in @("requirements.md", "design.md", "acceptance-tests.md")) {
         $path = Join-Path $directory $required

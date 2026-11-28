@@ -2124,6 +2124,15 @@
         "state-machines"
       ],
       "reason": "Wave 1-3 explicit state machine hardening: 4 new TLA+ self-verification models (ReviewReservation, CloudDeployment, SessionModelSelection, ConceptTestLifecycle) plus pure transition tables and fail-closed guards across all 10 plugin state machines."
+    },
+    {
+      "path": "tests/v2-workflow-state-core.test.mjs",
+      "runtime": "node",
+      "scope": [
+        "workflow-state",
+        "contracts"
+      ],
+      "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement)."
     }
   ],
   "profiles": {
