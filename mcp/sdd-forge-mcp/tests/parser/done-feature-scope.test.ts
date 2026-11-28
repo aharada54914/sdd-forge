@@ -193,3 +193,13 @@ test("v2 Done: a report in another feature's folder is not evidence; one in this
   // A folder that names no spec directory says nothing about the feature.
   doneFails("folder-unknown", { "reports/quality-gate/archive/T-001.md": report(null) }, false);
 });
+
+test("v2 Done: the folder is read below the reports directory, at any depth", () => {
+  // A deeper copy still belongs to the first folder below reports/quality-gate.
+  doneFails("folder-deep", { "reports/quality-gate/other/sub/T-001.md": report(null) }, true);
+  // The reports directory's own name is not a feature, even if a spec shares it.
+  doneFails("folder-top", {
+    "specs/quality-gate/tasks.md": DONE_TASK,
+    "reports/quality-gate/T-001.md": report("demo"),
+  }, false);
+});
