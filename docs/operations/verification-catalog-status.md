@@ -18,7 +18,7 @@
 | `installers` | yes | 7 | 3 | 4 | 0 |
 | `interrupted-recovery` | no | 2 | 0 | 2 | 0 |
 | `loops-routing` | no | 22 | 0 | 22 | 0 |
-| `posix-regression` | no | 58 | 1 | 57 | 0 |
+| `posix-regression` | no | 57 | 1 | 56 | 0 |
 | `sql-contract` | no | 1 | 1 | 0 | 0 |
 | `sql-mysql` | no | 1 | 0 | 1 | 0 |
 | `sql-postgres` | no | 1 | 0 | 1 | 0 |
@@ -26,9 +26,8 @@
 | `test` | no | 44 | 3 | 41 | 0 |
 | `test-windows-heavy` | no | 17 | 0 | 17 | 0 |
 | `v2-guardrails` | yes | 2 | 2 | 0 | 0 |
-| `version-gates` | no | 37 | 0 | 37 | 0 |
+| `version-gates` | no | 35 | 0 | 35 | 0 |
 | `version-gates-windows-bump` | no | 1 | 0 | 1 | 0 |
-| `windows-powershell` | no | 1 | 0 | 1 | 0 |
 
 ## `posix-regression` に登録されたスイート
 
@@ -69,7 +68,6 @@
 | `tests/fixed-review-precheck-bash.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/fixed-review-precheck-ps.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/fixed-review-state.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/host-review-preflight.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/issue311-scratch-isolation.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/review-implementation-binding.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/model-policy-launch.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |

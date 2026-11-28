@@ -185,13 +185,6 @@
       ]
     },
     {
-      "path": "tests/windows-powershell.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "windows-powershell"
-      ]
-    },
-    {
       "path": "tests/codex-mcp-config.tests.py",
       "runtime": "python",
       "ci_jobs": [
@@ -482,20 +475,6 @@
     {
       "path": "tests/check-a8-process-integrity.tests.sh",
       "runtime": "bash"
-    },
-    {
-      "path": "tests/check-component-coverage.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
-    },
-    {
-      "path": "tests/check-component-coverage.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
     },
     {
       "path": "tests/check-installed-plugin-drift.tests.ps1",
@@ -1036,13 +1015,6 @@
       "excluded": "Standalone domain-model visibility Pester suite; outside the domain Pester runner directory."
     },
     {
-      "path": "tests/host-review-preflight.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
-    },
-    {
       "path": "tests/human-copy-mirror-freshness.tests.ps1",
       "runtime": "powershell"
     },
@@ -1324,11 +1296,6 @@
     {
       "path": "tests/path-lineending-regression.tests.sh",
       "runtime": "bash"
-    },
-    {
-      "path": "tests/phase2-contract-path-helper.tests.ps1",
-      "runtime": "powershell",
-      "excluded": "Candidate/golden contract-path helper diagnostic; not registered by the previous runners."
     },
     {
       "path": "tests/project-context-schema.tests.ps1",
@@ -1643,10 +1610,6 @@
       "ci_jobs": [
         "test"
       ]
-    },
-    {
-      "path": "tests/sdd-domain-multitarget-T-004.tests.py",
-      "runtime": "python"
     },
     {
       "path": "tests/sdd-domain-multitarget-T-004.tests.sh",
@@ -2037,14 +2000,6 @@
     },
     {
       "path": "tests/wfi-058-outputs-anchor.tests.sh",
-      "runtime": "bash"
-    },
-    {
-      "path": "tests/wfi-059-evidence-path-base.tests.ps1",
-      "runtime": "powershell"
-    },
-    {
-      "path": "tests/wfi-059-evidence-path-base.tests.sh",
       "runtime": "bash"
     },
     {

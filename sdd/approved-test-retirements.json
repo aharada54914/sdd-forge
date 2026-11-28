@@ -2,5 +2,70 @@
   "$schema": "https://github.com/aharada54914/sdd-forge/contracts/approved-test-retirements.schema.json",
   "schema": "sdd-approved-test-retirements/v1",
   "description": "CODEOWNERS-protected registry of approved test retirements/consolidations (ADR-0056). Removing any existing test file without a matching entry (including git_blob_sha and negative_parity_verified: true) is blocked by CI.",
-  "retirements": []
+  "retirements": [
+    {
+      "test_path": "tests/check-component-coverage.tests.ps1",
+      "git_blob_sha": "214d2aec9f8b3c9ed723c24823858dc4fb5f2cfb",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/check-component-coverage.tests.sh",
+      "git_blob_sha": "3e2075517780c5666025ba08738965f8e19bb7d0",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/host-review-preflight.tests.py",
+      "git_blob_sha": "fd16f4ceaba4e3359c36e9cf064a3b712cab331e",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/phase2-contract-path-helper.tests.ps1",
+      "git_blob_sha": "f76eebdb111405688dc143400ac7e9da9d73b140",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/sdd-domain-multitarget-T-004.tests.py",
+      "git_blob_sha": "9b3df8ce4c14407c20408a397e5ef5dea35786a0",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/wfi-059-evidence-path-base.tests.ps1",
+      "git_blob_sha": "e49009f47e2f357a819c49e79a9dd9490ddf514b",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/wfi-059-evidence-path-base.tests.sh",
+      "git_blob_sha": "98b8c18f3560325fcf113a9c3c5212f03010e8a1",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/windows-powershell.tests.ps1",
+      "git_blob_sha": "c16b87ee363ee6bf136d62893051f5865857b549",
+      "reason": "Retired v1 ghost test referencing legacy check-contract/validate-concept-test/py-dispatch wrappers superseded by buildless TypeScript ports (ADR-0055)",
+      "replaced_by_or_retired_feature": "tests/node26-ts7-optimization.test.mjs",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    }
+  ]
 }
