@@ -163,15 +163,28 @@ function featureFromFileName(root: SddRoot, relFilePath: string, taskId: string)
 }
 
 /**
- * Task ids are unique only within a feature, so a quality-gate report counts
- * for `feature` unless its file name or its first `Feature:` line names
- * another one. Reports written before the identity block was required, with
- * neither, still count.
+ * The feature the first folder below `relDir` names (`<relDir>/<feature>/...`,
+ * at any depth), if it is a spec directory. A report directly in `relDir` has none.
  */
-function isReportForFeature(root: SddRoot, relFilePath: string, contents: string, taskId: string, feature: string): boolean {
+function featureFromFolder(root: SddRoot, relDir: string, relFilePath: string): string | undefined {
+  const prefix = relDir.replace(/\/+$/, "") + "/";
+  if (!relFilePath.startsWith(prefix)) return undefined;
+  const below = relFilePath.slice(prefix.length).split("/");
+  const folder = below.length >= 2 ? below[0] : undefined;
+  return folder !== undefined && SPEC_SLUG.test(folder) && guardedDirExists(root, `specs/${folder}`) ? folder : undefined;
+}
+
+/**
+ * Task ids are unique only within a feature, so a quality-gate report counts
+ * for `feature` unless its folder, its file name or its first `Feature:` line names
+ * another one. Reports written before the identity block was required, with
+ * none of them, still count.
+ */
+function isReportForFeature(root: SddRoot, relDir: string, relFilePath: string, contents: string, taskId: string, feature: string): boolean {
+  const folder = featureFromFolder(root, relDir, relFilePath);
   const named = featureFromFileName(root, relFilePath, taskId);
   const declared = declaredFeature(contents);
-  return (named === undefined || named === feature) && (declared === undefined || declared === feature);
+  return [folder, named, declared].every(found => found === undefined || found === feature);
 }
 
 function isQualityGatePassContent(relFilePath: string, contents: string): boolean {
@@ -248,11 +261,11 @@ export function createReportLookup(): ReportLookup {
     hasAnyFileMentioning: (root, relDir, taskId) => matching(root, relDir, taskId).length > 0,
     qualityGateReportsFor: (root, relDir, taskId, feature) =>
       matching(root, relDir, taskId)
-        .filter(file => isReportForFeature(root, file.path, file.contents, taskId, feature))
+        .filter(file => isReportForFeature(root, relDir, file.path, file.contents, taskId, feature))
         .map(file => file.path),
     hasQualityGateVerdictPass: (root, relDir, taskId, feature) =>
       matching(root, relDir, taskId).some(file =>
-        isReportForFeature(root, file.path, file.contents, taskId, feature) &&
+        isReportForFeature(root, relDir, file.path, file.contents, taskId, feature) &&
         isQualityGatePassContent(file.path, file.contents)),
   };
 }
