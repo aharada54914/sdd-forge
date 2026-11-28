@@ -75,3 +75,4 @@ export declare function isSafeSpecEditOnly(
   allowAmendmentSection?: boolean,
 ): boolean;
 export declare function extractSpecIdentifiers(text: string): Record<string, SpecIdentifierEntry>;
+export declare function validateGuardrailsExtensions(parsed: any): Array<{ message: string; action: string }>;

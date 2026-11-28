@@ -76,16 +76,18 @@ jobs:
         with:
           node-version: "26.13.0"
 
-      - name: Install sdd-forge-mcp dependencies (Ajv + TS 7.0 for MCP/root checks, #857)
-        run: npm ci --prefix mcp/sdd-forge-mcp --ignore-scripts
+      - name: Install sdd-forge-mcp & agent-lint rules dependencies (#857, ADR-0054)
+        run: |
+          npm ci --prefix mcp/sdd-forge-mcp --ignore-scripts
+          npm ci --prefix plugins/sdd-quality-loop/rules
 
       - name: TypeScript 7.0 repository-wide typecheck (erasableSyntaxOnly + noEmit, ADR-0055)
         run: node mcp/sdd-forge-mcp/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
 
-      - name: Run v2 Lightweight Guardrails, SDD Core, SSOT & Node 26/TS 7 tests
+      - name: Run v2 Lightweight Guardrails, SDD Core, SSOT, Node 26/TS 7 & Verification-First tests
         env:
           SDD_REQUIRE_AJV: "1"
-        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs tests/node26-ts7-optimization.test.mjs
+        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs tests/node26-ts7-optimization.test.mjs tests/v2-formal-gate.test.mjs tests/v2-agent-lint.test.mjs tests/v2-agent-lint-bundle.test.mjs tests/self-fitness.test.mjs tests/self-security-adversarial.test.mjs tests/v2-wave3-integration.test.mjs
 
       - name: Run Node 26 runtime benchmark & coverage (Compile Cache disabled for coverage, ADR-0055)
         if: runner.os == 'Linux'

@@ -97,6 +97,7 @@ flowchart TD
 - [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) — v2 脅威モデル（Local Soft, Boundary Firm）
 - [docs/adr/0051-lightweight-guardrails-and-sdd-core.md](docs/adr/0051-lightweight-guardrails-and-sdd-core.md) — v2 設計決定記録（ADR-0051）
 - [docs/adr/0052-mcp-architecture-and-v2-consolidation.md](docs/adr/0052-mcp-architecture-and-v2-consolidation.md) — MCP v2 統合・オプトイン化（ADR-0052）
+- [docs/adr/0054-verification-first-and-agentic-factory.md](docs/adr/0054-verification-first-and-agentic-factory.md) — Verification-First ガードレール・形式検証・AST Agent-Strict Lint（ADR-0054）
 - [docs/adr/0055-node26-ts7-mcpv2-unified-runtime.md](docs/adr/0055-node26-ts7-mcpv2-unified-runtime.md) — Node.js 26.13+・TypeScript 7.0・MCP SDK v2 統合最適化（ADR-0055）
 - [docs/adr/0056-ssot-unification-pitfalls-and-test-lifecycle.md](docs/adr/0056-ssot-unification-pitfalls-and-test-lifecycle.md) — SSOT 統合・再発防止・動的テスト改廃・ユーザー導入自動化（ADR-0056）
 - [docs/coding-conventions.md](docs/coding-conventions.md) — 静的解析・コンテキスト衛生・SSOT 規約（R-01〜R-05）

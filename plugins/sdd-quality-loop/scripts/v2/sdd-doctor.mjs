@@ -14,9 +14,10 @@
  *   0 — No NG findings (WARN / INFO may be present)
  *   1 — One or more NG findings
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createFsReadonlyIo, resolveExplicitOrAutoRoot, isMainModule } from './guardrails-lib.mjs';
+import { createFsReadonlyIo, validateGuardrailsFile, resolveExplicitOrAutoRoot, isMainModule } from './guardrails-lib.mjs';
 import { inspectCompileCache, warmupCompileCache } from './compile-cache.mjs';
 import { profilePhase, recordStartup } from './runtime-profile.mjs';
 import { NON_CHECKS, runDoctorCore } from './v2-readonly-core.mjs';
@@ -153,6 +154,68 @@ export function collectRuntimeDiagnostics(root, { nodeVersion = process.versions
   };
 }
 
+function probeCommandAvailable(bin, args = ['--version']) {
+  try {
+    execFileSync(bin, args, { shell: false, stdio: 'ignore', timeout: 1500 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isReadableJar(file) {
+  try {
+    fs.accessSync(file, fs.constants.R_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function configuredAdapterFindings(root, config, probeCommand = probeCommandAvailable) {
+  const findings = [];
+  function add(adapter, availability, detail) {
+    findings.push({ severity: 'INFO', category: 'adapters', adapter, availability,
+      message: `${adapter}: ${availability} (${detail})`, path: null,
+      action: availability === 'unavailable' ? '設定した検証ツールの導入先を確認してください' : '追加対応なし' });
+  }
+  const formal = config.formal_verification;
+  if (formal.enabled && formal.mode !== 'off') {
+    const adapter = formal.checker.adapter;
+    if (adapter === 'lean4' || adapter === 'none') {
+      add(adapter, adapter === 'lean4' ? 'reserved' : 'disabled', 'formal_verification.checker.adapter');
+    } else {
+      const jarName = adapter === 'tlc' ? 'tla2tools.jar' : 'apalache.jar';
+      const envJar = adapter === 'tlc' ? process.env.TLA2TOOLS_JAR : process.env.APALACHE_JAR;
+      const jar = path.resolve(root, formal.checker.adapter_options[adapter]?.jar || envJar || jarName);
+      const hasJar = isReadableJar(jar);
+      const hasJava = probeCommand('java', ['-version']);
+      add(adapter, hasJava && hasJar ? 'available' : 'unavailable', `java=${hasJava}, ${jarName}=${hasJar}`);
+    }
+  }
+  const security = config.security_audit;
+  if (security.enabled && security.mode !== 'off') {
+    for (const adapter of new Set(security.enabled_adapters)) {
+      if (adapter.startsWith('builtin-')) {
+        add(adapter, 'available', 'built-in');
+      } else {
+        const args = ['gitleaks', 'codeql'].includes(adapter) ? ['version'] : ['--version'];
+        add(adapter, probeCommand(adapter, args) ? 'available' : 'unavailable', args.join(' '));
+      }
+    }
+  }
+  return findings;
+}
+
+// Compatibility for callers that request the original environment inventory.
+export function probeExternalAdapters() {
+  return {
+    java: probeCommandAvailable('java', ['-version']),
+    semgrep: probeCommandAvailable('semgrep', ['--version']),
+    gitleaks: probeCommandAvailable('gitleaks', ['version']),
+  };
+}
+
 export function runDoctor(options = {}) {
   recordStartup('sdd-doctor');
   return profilePhase('scan', 'sdd-doctor', () => {
@@ -168,8 +231,17 @@ export function runDoctor(options = {}) {
     });
     const extra = collectRuntimeDiagnostics(root, { nodeVersion, cacheDir: options.cacheDir || null });
     report.findings.push(...extra.findings);
-    report.summary.info = report.findings.filter((f) => f.severity === 'INFO').length;
     report.runtime = extra.runtime;
+
+    if (options.probeAdapters !== false) {
+      const settings = validateGuardrailsFile(root);
+      if (settings.ok) {
+        const findings = configuredAdapterFindings(root, settings.config, options.probeCommand);
+        report.findings.push(...findings);
+      }
+    }
+
+    report.summary.info = report.findings.filter((f) => f.severity === 'INFO').length;
     return report;
   });
 }

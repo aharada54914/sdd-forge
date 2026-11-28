@@ -28,6 +28,7 @@ import {
   VALID_MODES,
   VALID_PRE_IMPL,
   VALID_RISK_TIERS,
+  validateGuardrailsExtensions,
   type GuardrailsConfig,
 } from './v2-pure-lib.mjs';
 
@@ -58,7 +59,7 @@ export interface OpenQuestion {
   confirmed: boolean;
   impactedTasks: string[];
   sourceFile: string | null;
-  sourceLine: number;
+  sourceLine: number | null;
   sourceRef: string | null;
 }
 
@@ -67,7 +68,7 @@ export interface AlternativeRejected {
   reason: string;
   revisitWhen: string;
   sourceFile: string | null;
-  sourceLine: number;
+  sourceLine: number | null;
   sourceRef: string | null;
 }
 
@@ -126,6 +127,7 @@ export interface DoctorReport {
   summary: { ng: number; warn: number; info: number };
   non_checks: string[];
   findings: DoctorFinding[];
+  v2_2_gates?: Record<string, unknown>;
   root?: string;
 }
 
@@ -1687,7 +1689,38 @@ export function buildDecisionViewDataCore(
   const designText = designRaw || '';
   const tasksText = tasksRaw || '';
 
+  const formalDir = `reports/verification/${feature}/formal-questions`;
+  const formalQuestions: OpenQuestion[] = io.listDir(formalDir)
+    .filter((entry) => entry.isFile && /^OQ-\d+\.json$/.test(entry.name))
+    .map((entry) => {
+      const sourceFile = `${formalDir}/${entry.name}`;
+      const rawText = io.readText(sourceFile);
+      const q = JSON.parse(rawText || '{}') as Record<string, unknown>;
+      if (
+        q.feature !== feature ||
+        `${String(q.id)}.json` !== entry.name ||
+        typeof q.fact !== 'string' ||
+        typeof q.evidence !== 'string'
+      ) {
+        throw new Error(`Invalid formal question: ${sourceFile}`);
+      }
+      const status = typeof q.status === 'string' ? q.status : 'Open';
+      return {
+        id: String(q.id),
+        status,
+        confirmed: isOpenQuestionConfirmed(status),
+        category: '形式検証',
+        fact: q.fact,
+        reason: q.evidence,
+        question: '反例とモデル・実装の対応を確認してください。',
+        impactedTasks: [],
+        sourceFile,
+        sourceLine: null,
+        sourceRef: sourceFile,
+      };
+    });
   const openQuestions = mergeOpenQuestions(
+    formalQuestions,
     parseOpenQuestions(reqText, reqRel),
     parseOpenQuestions(designText, designRel),
   );
@@ -2221,6 +2254,9 @@ export function runDoctorCore(
     if (maxRounds !== undefined && (!Number.isInteger(maxRounds) || maxRounds < 0 || maxRounds > 10)) {
       addFinding(findings, 'NG', 'config', `不正な limits.max_auto_fix_rounds: ${maxRounds}`, configRel, '0〜10 の整数を指定してください');
     }
+    for (const extErr of validateGuardrailsExtensions(parsed)) {
+      addFinding(findings, 'NG', 'config', extErr.message, configRel, extErr.action);
+    }
   }
 
   // 4. Hooks & Skills (CLI full repo mode only; MCP stays strictly inside allowlist)
@@ -2486,6 +2522,7 @@ export function runDoctorCore(
     info: findings.filter((f) => f.severity === 'INFO').length,
   };
 
+  const normalizedCfg = normalizeGuardrailsConfig(parsed, configRel) as Record<string, any>;
   const result: DoctorReport = {
     schema: 'sdd-doctor/v1',
     checked_at: new Date().toISOString(),
@@ -2493,6 +2530,27 @@ export function runDoctorCore(
     summary,
     non_checks: [...NON_CHECKS],
     findings,
+    v2_2_gates: {
+      formal_verification: {
+        enabled: normalizedCfg.formal_verification.enabled,
+        mode: normalizedCfg.formal_verification.mode,
+        adapter: normalizedCfg.formal_verification.checker.adapter,
+      },
+      agent_lint: {
+        enabled: normalizedCfg.agent_lint.enabled,
+        mode: normalizedCfg.agent_lint.mode,
+        waiver_count: normalizedCfg.agent_lint.waivers.length,
+      },
+      security_audit: {
+        enabled: normalizedCfg.security_audit.enabled,
+        mode: normalizedCfg.security_audit.mode,
+        enabled_adapters: normalizedCfg.security_audit.enabled_adapters,
+      },
+      anti_tampering: {
+        enabled: normalizedCfg.anti_tampering.enabled,
+        mode: normalizedCfg.anti_tampering.mode,
+      },
+    },
   };
   if (rootLabel !== null) {
     result.root = rootLabel;
