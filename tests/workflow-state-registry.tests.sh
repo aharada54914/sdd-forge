@@ -96,7 +96,7 @@ shell_schema_accepts() {
     all(.entries[];
       type == "object" and
       (.feature | type == "string" and test("^[a-z0-9][a-z0-9-]*$")) and
-      if .profile == "full" or .profile == "lite" then
+      if .profile == "full" or .profile == "lite" or .profile == "core" then
         exact_keys(["feature", "profile"])
       elif .profile == "legacy" then
         exact_keys(["feature", "profile", "legacy"]) and
@@ -155,7 +155,7 @@ jq -e --arg baseline "$BASELINE" '
   ([.entries[].feature] | length == (unique | length)) and
   all(.entries[];
     (.feature | test("^[a-z0-9][a-z0-9-]*$")) and
-    (.profile == "full" or .profile == "lite" or .profile == "legacy") and
+    (.profile == "full" or .profile == "lite" or .profile == "core" or .profile == "legacy") and
     (if .profile == "legacy" then
       # See shell_schema_accepts() below: most legacy entries predate the
       # shared migration baseline, but an entry may instead be pinned to

@@ -1,7 +1,7 @@
 # タスク（SDD Core）: v2-lightweight-guardrails
 
 ## T-001 設計・ADR-0051・設定スキーマの整備
-Approval: Draft
+Approval: Approved
 Status: Implementation Complete
 Risk: standard
 
@@ -20,7 +20,7 @@ Risk: standard
 ---
 
 ## T-002 ソフトガード & Spec Drift プロトタイプ実装（Node.js ESM）
-Approval: Draft
+Approval: Approved
 Status: Implementation Complete
 Risk: standard
 
@@ -40,7 +40,7 @@ Risk: standard
 ---
 
 ## T-003 Phase 2: SDD Core スキル統合
-Approval: Draft
+Approval: Approved
 Status: Implementation Complete
 Risk: standard
 
@@ -62,7 +62,7 @@ Risk: standard
 ---
 
 ## T-004 Phase 3–4: SDD Full 廃止・フック切替・CI ガバナンス刷新
-Approval: Draft
+Approval: Approved
 Status: Implementation Complete
 Risk: high
 
