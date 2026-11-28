@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **完了判定が別 feature のフォルダの報告を拾う**: `reports/quality-gate/<feature>/` に置いた報告は、`Feature:` 行もファイル名の feature もなければ全 feature の証跡として数えられていた。`reports/quality-gate/` 直下の最初のフォルダ（その下の階層も含む）が `specs/` の別 feature を指す報告は数えない。
 - **浅いクローンで `check-workflow-state` が「hash is stale」と誤った原因を示す件**: 合格済みレビューの `plugins/*`・`investigation.md` 入力は、レビュー契約を追加したコミット（`git log --diff-filter=A`）時点の内容と照合する。浅いクローン（`--depth`）では境界より前に追加されたファイルがすべて境界コミットで「追加」されたように見えるため、照合先がずれて `<stage> reviewer manifest input hash is stale` と報告していた（クラウド環境の浅いクローンで32件）。照合先が浅いクローンの境界コミットに当たる場合は、.sh 版と .ps1 版の両方で `<stage> reviewer manifest input history is shallow; fetch full history (git fetch --unshallow)` と報告する。判定は従来どおり失敗のままで、変わるのはメッセージだけ。境界が本来の追加コミットと一致する浅いクローンは、従来どおり合格する。
 - **v2-lightweight-guardrails が workflow-state レジストリに未登録**: `specs/workflow-state-registry.json` に `lite` として登録した（`registry-unregistered-directory` の解消）。
 
