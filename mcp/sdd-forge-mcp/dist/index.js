@@ -35221,13 +35221,15 @@ function featureFromFileName(root, relFilePath, taskId) {
   }
   return void 0;
 }
-function featureFromFolder(root, relFilePath) {
-  const parts = relFilePath.split("/");
-  const folder = parts.length >= 2 ? parts[parts.length - 2] : void 0;
+function featureFromFolder(root, relDir, relFilePath) {
+  const prefix = relDir.replace(/\/+$/, "") + "/";
+  if (!relFilePath.startsWith(prefix)) return void 0;
+  const below = relFilePath.slice(prefix.length).split("/");
+  const folder = below.length >= 2 ? below[0] : void 0;
   return folder !== void 0 && SPEC_SLUG.test(folder) && guardedDirExists(root, `specs/${folder}`) ? folder : void 0;
 }
-function isReportForFeature(root, relFilePath, contents, taskId, feature) {
-  const folder = featureFromFolder(root, relFilePath);
+function isReportForFeature(root, relDir, relFilePath, contents, taskId, feature) {
+  const folder = featureFromFolder(root, relDir, relFilePath);
   const named = featureFromFileName(root, relFilePath, taskId);
   const declared = declaredFeature(contents);
   return [folder, named, declared].every((found) => found === void 0 || found === feature);
@@ -35274,8 +35276,8 @@ function createReportLookup() {
     }),
     anyFileContaining: (root, relDir, pattern) => matching(root, relDir, pattern).map((file2) => file2.path),
     hasAnyFileMentioning: (root, relDir, taskId) => matching(root, relDir, taskId).length > 0,
-    qualityGateReportsFor: (root, relDir, taskId, feature) => matching(root, relDir, taskId).filter((file2) => isReportForFeature(root, file2.path, file2.contents, taskId, feature)).map((file2) => file2.path),
-    hasQualityGateVerdictPass: (root, relDir, taskId, feature) => matching(root, relDir, taskId).some((file2) => isReportForFeature(root, file2.path, file2.contents, taskId, feature) && isQualityGatePassContent(file2.path, file2.contents))
+    qualityGateReportsFor: (root, relDir, taskId, feature) => matching(root, relDir, taskId).filter((file2) => isReportForFeature(root, relDir, file2.path, file2.contents, taskId, feature)).map((file2) => file2.path),
+    hasQualityGateVerdictPass: (root, relDir, taskId, feature) => matching(root, relDir, taskId).some((file2) => isReportForFeature(root, relDir, file2.path, file2.contents, taskId, feature) && isQualityGatePassContent(file2.path, file2.contents))
   };
 }
 
