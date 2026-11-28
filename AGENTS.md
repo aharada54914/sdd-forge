@@ -75,6 +75,7 @@ Map for human contributors and AI agents. Standardizes on `AGENTS.md` across all
 - `specs/v2-lightweight-guardrails/`
 - `specs/ssot-unification-v22/`
 - `specs/node26-ts7-mcpv2-optimization/`
+- `specs/self-verification/`
 
 ## Project Settings
 
