@@ -341,9 +341,11 @@ function Install-CodexPlugins {
             }
         }
         $cachePaths = @(
-            (Join-Path $codexHome "plugins/cache/sdd-plugins/$retired"),
-            (Join-Path $codexHome "cache/sdd-plugins/$retired")
-        ) | Where-Object { Test-Path -LiteralPath $_ }
+            @(
+                (Join-Path $codexHome "plugins/cache/sdd-plugins/$retired"),
+                (Join-Path $codexHome "cache/sdd-plugins/$retired")
+            ) | Where-Object { Test-Path -LiteralPath $_ }
+        )
         if ($hasConfig -or $cachePaths.Count -gt 0) {
             try { & codex plugin remove $retiredId 2>$null | Out-Null } catch { }
             $stillConfig = $false
