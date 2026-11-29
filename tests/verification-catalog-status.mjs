@@ -149,6 +149,18 @@ if (invokedDirectly) {
       process.exit(1);
     }
     process.stdout.write(`verification-catalog-status --check: CLEAN (${classified.suites.length} suites, 0 file-missing)\n`);
+  } else if (process.argv.includes('--suite-runs')) {
+    // T-017: print last-run date per suite from a full-regression report.
+    // Read-only; the committed report never depends on run dates.
+    const file = process.argv[process.argv.indexOf('--suite-runs') + 1];
+    const runs = file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).suites ?? [] : [];
+    const byPath = new Map(runs.map((r) => [r.path, r]));
+    const lines = ['| Suite | Runtime | Last run | Status |', '|---|---|---|---|'];
+    for (const suite of classified.suites) {
+      const run = byPath.get(suite.path);
+      lines.push(`| \`${suite.path}\` | ${suite.runtime ?? run?.runtime ?? "-"} | ${run?.ranAt ?? 'never'} | ${run?.status ?? '-'} |`);
+    }
+    process.stdout.write(`${lines.join('\n')}\n`);
   } else {
     process.stdout.write(report);
   }

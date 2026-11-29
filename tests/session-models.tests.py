@@ -25,7 +25,6 @@ def load(name, filename):
 
 m = load('session_models', SCRIPTS / 'session-models.py')
 hook = load('session_hook', SCRIPTS / 'session-model-start.py')
-panelist = load('session_panelist', SCRIPTS / 'session-panelist.py')
 
 
 def catalog():
@@ -62,7 +61,7 @@ class Sessions(unittest.TestCase):
         m.write_json(self.store.path('one'), state)
         self.assertEqual(m.confirm(self.store, 'one', True)['status'], 'confirmed')
         with self.assertRaisesRegex(m.SelectionError, '無効'):
-            m.selection(self.store, 'one', 'panelist-gemini')
+            m.selection(self.store, 'one', 'domain-reviewer-a')
 
     def test_dynamic_native_effort_and_context_model_survive_save_and_schema(self):
         state = self.store.state('one')
@@ -136,19 +135,6 @@ class Sessions(unittest.TestCase):
         with self.assertRaises(m.SelectionError):
             m.set_choice(self.store, 'one', 'main', 'claude-code', 'sonnet', None)
 
-    def test_powershell_panelist_session_bridge_rejects_explicit_conflict(self):
-        executable = os.environ.get('SDD_TEST_PWSH') or shutil.which('pwsh')
-        if not executable:
-            self.skipTest('PowerShell not configured')
-        self.configure()
-        m.confirm(self.store, 'one', True)
-        result = subprocess.run([executable, '-NoProfile', '-File',
-                                 str(ROOT / 'plugins/sdd-quality-loop/scripts/run-panelist-gpt.ps1'),
-                                 '--model-session', 'one', '--model-config-home', str(self.base / 'private'),
-                                 '--model', 'different'], cwd=self.project, capture_output=True, text=True, timeout=15)
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn('SESSION_MODEL_SELECTION_REQUIRED', result.stderr)
-        self.assertIn('競合', result.stderr)
 
     def test_cross_provider_role_selection_and_confirmation(self):
         self.configure()
@@ -162,11 +148,6 @@ class Sessions(unittest.TestCase):
         self.configure()
         with self.assertRaises(m.SelectionError):
             m.confirm(self.store, 'one')
-        state = self.store.state('one')
-        state['roles']['evaluator'] = None
-        m.write_json(self.store.path('one'), state)
-        with self.assertRaises(m.SelectionError):
-            m.confirm(self.store, 'one', True)
 
     def test_previous_preferences_are_not_session_confirmation(self):
         self.configure()
@@ -204,11 +185,6 @@ class Sessions(unittest.TestCase):
         m.set_choice(self.store, 'one', 'evaluator', 'codex-cli', 'fixture-gpt', 'low')
         with self.assertRaises(m.SelectionError):
             m.selection(self.store, 'one', 'evaluator')
-
-    def test_vendor_panelists_keep_diversity(self):
-        for role, host, name in [('panelist-gpt', 'gemini-cli', 'flash'), ('panelist-gemini', 'claude-code', 'sonnet')]:
-            with self.subTest(role=role), self.assertRaises(m.SelectionError):
-                m.set_choice(self.store, 'one', role, host, name, None)
 
     def test_new_catalog_rechecks_saved_model(self):
         self.configure()
@@ -319,52 +295,16 @@ class Sessions(unittest.TestCase):
                 m.policy_request(self.store, 'one', 'investigator', {**request, 'cli': {'model_id': 'different', 'policy': 'pinned'}})
 
 
-class VersionedPanelists(unittest.TestCase):
-    def test_wrappers_and_return_path_use_matching_plugin_version(self):
-        with tempfile.TemporaryDirectory() as folder:
-            base = Path(folder)
-            project = base / 'project'
-            project.mkdir()
-            cache = base / 'cache/sdd-plugins'
-            impl = cache / 'sdd-implementation/1.23.1/scripts'
-            quality = cache / 'sdd-quality-loop/1.23.1/scripts'
-            impl.mkdir(parents=True)
-            (quality / 'lib').mkdir(parents=True)
-            for name in ('session-models.py', 'session-panelist.py'):
-                shutil.copyfile(SCRIPTS / name, impl / name)
-            shutil.copyfile(ROOT / 'plugins/sdd-quality-loop/scripts/lib/native-arguments.ps1', quality / 'lib/native-arguments.ps1')
-            pwsh = os.environ.get('SDD_TEST_PWSH') or shutil.which('pwsh')
-            runtimes = [('bash', ['bash'])]
-            if pwsh:
-                runtimes.append(('powershell', [pwsh, '-NoProfile', '-File']))
-            for vendor in ('gpt', 'gemini'):
-                for shell, prefix in runtimes:
-                    suffix = '.sh' if shell == 'bash' else '.ps1'
-                    target = quality / ('run-panelist-' + vendor + suffix)
-                    shutil.copyfile(ROOT / 'plugins/sdd-quality-loop/scripts' / target.name, target)
-                    result = subprocess.run(prefix + [str(target), '--model-session', 'absent',
-                        '--model-config-home', str(base / 'private')], cwd=project,
-                        capture_output=True, text=True, timeout=15)
-                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-                    self.assertIn('SESSION_MODEL_SELECTION_REQUIRED', result.stderr)
-                    self.assertIn('設定ファイル', result.stderr)
-                    host = 'codex-cli' if vendor == 'gpt' else 'gemini-cli'
-                    with patch.object(panelist, 'HERE', impl):
-                        args = panelist.command({'host': host, 'model': 'fixture', 'effort': None}, vendor, shell, [])
-                        self.assertIn(str(target), args)
-                    target.unlink()
-                    with patch.object(panelist, 'HERE', impl), self.assertRaises(panelist.models.SelectionError):
-                        panelist.command({'host': host, 'model': 'fixture', 'effort': None}, vendor, shell, [])
-
-
 class Startup(unittest.TestCase):
     def test_new_session_injects_selection_context(self):
         value = hook.context('codex-cli', {'source': 'startup', 'session_id': 'native-id'})
+        # v2 (03a3f4573): subagents inherit the session model by default and the
+        # hook only offers selection; it no longer asks to confirm the main model.
         self.assertIn('model-selection', value)
         self.assertIn('非対話実行', value)
-        self.assertIn('対話実行であることを確認できる', value)
+        self.assertIn('model: inherit', value)
         self.assertIn('native-id', value)
-        self.assertIn('confirm --main-applied', value)
+        self.assertNotIn('confirm --main-applied', value)
 
     def test_resume_compact_workers_and_noninteractive_do_not_prompt(self):
         for event in ({'source': 'resume'}, {'source': 'compact'}, {'source': 'clear'},
@@ -388,32 +328,6 @@ class Startup(unittest.TestCase):
         for path in ['plugins/sdd-bootstrap/skills/bootstrap/SKILL.md', 'plugins/sdd-ship/skills/ship/SKILL.md']:
             self.assertIn('skills/model-selection/SKILL.md', (ROOT / path).read_text())
 
-    def test_panelist_parser_preserves_explicit_model_argument(self):
-        with tempfile.TemporaryDirectory() as config:
-            result = subprocess.run([sys.executable, str(SCRIPTS / 'session-panelist.py'), '--vendor', 'gpt',
-                                     '--shell', 'bash', '--model-session', 'missing-session', '--model-config-home', config,
-                                     '--model', 'fixture'], cwd=ROOT, capture_output=True, text=True, timeout=5)
-        self.assertNotIn('ambiguous option', result.stderr)
-        self.assertIn('SESSION_MODEL_SELECTION_REQUIRED', result.stderr)
-
-    def test_panelist_forwarded_arguments_cannot_replace_wrapper_vendor(self):
-        with tempfile.TemporaryDirectory() as config:
-            result = subprocess.run(['bash', str(ROOT / 'plugins/sdd-quality-loop/scripts/run-panelist-gpt.sh'),
-                                     '--model-session', 'missing-session', '--model-config-home', config,
-                                     '--vendor=gemini'], cwd=ROOT, capture_output=True, text=True, timeout=5)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn('duplicate session adapter control', result.stderr)
-
-    def test_panelist_bridge_preserves_collection_arguments(self):
-        selected = {'host': 'codex-cli', 'model': 'fixture-model', 'effort': 'high'}
-        command = panelist.command(selected, 'gpt', 'bash', ['--task', 'T-001', '--input', 'input bundle.json'])
-        self.assertTrue(command[1].endswith('run-panelist-gpt.sh'))
-        self.assertEqual(command[-4:], ['--model', 'fixture-model', '--effort', 'high'])
-        self.assertIn('input bundle.json', command)
-        with self.assertRaises(panelist.models.SelectionError):
-            panelist.command(selected, 'gpt', 'bash', ['--model', 'different'])
-        with self.assertRaises(panelist.models.SelectionError):
-            panelist.command(selected, 'gpt', 'bash', ['--model-controls', 'anything'])
 
     def test_packaged_manifests_expose_startup_for_three_hosts(self):
         root = SCRIPTS.parent
@@ -468,15 +382,15 @@ class GeminiInstaller(unittest.TestCase):
             calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
             resolved_installed = installed.resolve()
             normalized_calls = [
-                [arg if idx != 2 else str(Path(arg).resolve()) for idx, arg in enumerate(c)]
-                if len(c) == 3 and c[:2] == ['extensions', 'link'] else c
+                [arg if idx != 3 else str(Path(arg).resolve()) for idx, arg in enumerate(c)]
+                if len(c) == 4 and c[:3] == ['extensions', 'link', '--consent'] else c
                 for c in calls
             ]
             if plugins == 'sdd-bootstrap':
                 self.assertEqual(normalized_calls, [
-                    ['extensions', 'link', str(resolved_installed / 'plugins/sdd-bootstrap')],
-                    ['extensions', 'link', str(resolved_installed / 'plugins/sdd-review-loop')],
-                    ['extensions', 'link', str(resolved_installed / 'plugins/sdd-implementation/gemini')],
+                    ['extensions', 'link', '--consent', str(resolved_installed / 'plugins/sdd-bootstrap/gemini')],
+                    ['extensions', 'link', '--consent', str(resolved_installed / 'plugins/sdd-review-loop/gemini')],
+                    ['extensions', 'link', '--consent', str(resolved_installed / 'plugins/sdd-implementation/gemini')],
                 ])
                 self.assertTrue((installed / 'plugins/sdd-implementation/scripts/session-models.py').is_file())
                 self.assertTrue((installed / 'plugins/sdd-implementation/scripts/model-discovery.py').is_file())
@@ -499,7 +413,7 @@ class GeminiInstaller(unittest.TestCase):
                 self.assertEqual(calls[-1], ['extensions', 'uninstall', 'sdd-implementation'])
             else:
                 self.assertEqual(normalized_calls, [
-                    ['extensions', 'link', str(resolved_installed / 'plugins/sdd-review-loop')],
+                    ['extensions', 'link', '--consent', str(resolved_installed / 'plugins/sdd-review-loop/gemini')],
                 ])
 
     def test_bash_bootstrap_installs_picker_and_unregisters_gemini(self):

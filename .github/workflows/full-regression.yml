@@ -1,0 +1,107 @@
+name: Full regression (weekly)
+
+# v23-audit-remediation T-005 / AC-014.
+# Runs every suite in tests/verification-catalog.json, per runtime, once a week.
+# This is a standing signal for ghost tests (suites that reference deleted
+# files and are no longer run by PR CI). It is intentionally NOT part of
+# required-checks: a red run must be triaged, not merged around.
+# The per-suite results are also the freshness evidence that
+# publish-release.yml checks (T-017 / T-018).
+
+on:
+  schedule:
+    - cron: '17 18 * * 0'   # Monday 03:17 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-regression
+  cancel-in-progress: false
+
+jobs:
+  suites:
+    name: full-regression (${{ matrix.runtime }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: bash
+            os: ubuntu-latest
+          - runtime: python
+            os: ubuntu-latest
+          - runtime: node
+            os: ubuntu-latest
+          - runtime: powershell
+            os: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js 26.13 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Run every catalog suite for ${{ matrix.runtime }}
+        id: run
+        shell: bash
+        env:
+          TZ: Asia/Tokyo
+        run: |
+          node scripts/run-catalog-suites.mjs --runtime "${{ matrix.runtime }}" \
+            --out "reports/verification/suite-runs-${{ matrix.runtime }}.json"
+
+      - name: Upload per-suite results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-runs-${{ matrix.runtime }}
+          path: reports/verification/suite-runs-${{ matrix.runtime }}.json
+          retention-days: 30
+          if-no-files-found: error
+
+  merge:
+    name: full-regression (merge)
+    needs: suites
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 26.13 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - name: Download per-runtime results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: suite-runs-*
+          path: reports/verification/parts
+          merge-multiple: true
+
+      - name: Merge into suite-runs.json
+        run: node scripts/check-suite-freshness.mjs --merge reports/verification/parts --out reports/verification/suite-runs.json
+
+      - name: Upload merged suite-runs.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-runs
+          path: reports/verification/suite-runs.json
+          retention-days: 30
+          if-no-files-found: error

@@ -11,10 +11,10 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 
 | 状態 | スイート数 |
 |---|---|
-| 実行中 | 36 |
+| 実行中 | 37 |
 | CI 外 | 323 |
 | 廃止 | 0 |
-| 合計 | 359 |
+| 合計 | 360 |
 
 ## 実行中のスイートと TIA の triggers
 
@@ -56,5 +56,6 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/v2-prompts-and-delegation.test.mjs` | `v2-guardrails` | `contracts/agents/**`, `plugins/*/agents/**`, `plugins/*/skills/**` |
 | `tests/v2-mcp-server.test.mjs` | `v2-guardrails` | `mcp/sdd-forge-mcp/src/**`, `mcp/sdd-forge-mcp/dist/index.js`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*` |
 | `tests/v2-antigravity-and-factory.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/hooks.json`, `plugins/*/plugin.manifest.json`, `plugins/sdd-quality-loop/scripts/v2/factory-*.mjs` |
+| `tests/v2-suite-freshness.test.mjs` | `test-lifecycle-check` | `scripts/run-catalog-suites.mjs`, `scripts/check-suite-freshness.mjs`, `.github/workflows/full-regression.yml`, `tests/verification-catalog.json` |
 
 CI 外のスイート（323 件）は週次の `full-regression` ジョブで実行します（v23-audit-remediation REQ-008）。

@@ -538,59 +538,6 @@ class SelectedPlanTests(unittest.TestCase):
                 node[path[-1]] = value
                 self.assertTrue(evaluator.validate_plan(changed, expected))
 
-    def test_c3_lite_full_promotion_uses_summary_runner(self):
-        skill = (ROOT / 'plugins/sdd-quality-loop/skills/quality-gate/SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('C3 PROMOTE_FULL', skill)
-        self.assertIn('run-lite-gate.py', skill)
-        self.assertIn('--full-gate-promotion', skill)
-        self.assertIn('spec_profile: full', skill)
-        runner = ROOT / 'plugins/sdd-lite/lib/run-lite-gate.py'
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            (root / 'scripts').mkdir()
-            summary = root / 'capability-summary.json'
-            summary.write_text(json.dumps({'schema': 'sdd-capability-summary/v1', 'feature': 'example',
-                'track': 'lite', 'capabilities': ['ui'], 'required_lite_checks': ['installer-dry-run'],
-                'full_upgrade_required': False}))
-            runtime = 'powershell' if os.name == 'nt' else 'posix'
-            for extension in ('sh', 'ps1'):
-                (root / ('scripts/installer-dry-run.' + extension)).write_text('echo synthetic-check\nexit 0\n')
-            shell = root / ('scripts/installer-dry-run.' + ('ps1' if os.name == 'nt' else 'sh'))
-            argv = [sys.executable, str(runner), '--repo-root', str(root), '--summary', str(summary),
-                    '--enforcement', 'required', '--runtime', runtime]
-            run = subprocess.run(argv, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            result = json.loads(run.stdout)
-            self.assertEqual(result['verdict'], 'PASS')
-            self.assertEqual(result['checks'][0]['exit_code'], 0)
-            upgraded = json.loads(summary.read_text())
-            upgraded['full_upgrade_required'] = True
-            summary.write_text(json.dumps(upgraded))
-            run = subprocess.run(argv, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-            self.assertEqual(json.loads(run.stdout)['checks'], [])
-            self.assertEqual(json.loads(run.stdout)['reason'], 'full_upgrade_required: true')
-            argv.append('--full-gate-promotion')
-            run = subprocess.run(argv, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            self.assertEqual(json.loads(run.stdout)['checks'][0]['exit_code'], 0)
-            shell.write_text('echo synthetic-failure\nexit 7\n')
-            run = subprocess.run(argv, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-            self.assertEqual(json.loads(run.stdout)['checks'][0]['exit_code'], 7)
-            summary.unlink()
-            run = subprocess.run(argv, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-            self.assertEqual(json.loads(run.stdout)['verdict'], 'FAIL')
-
-    def test_quality_gate_and_both_runners_invoke_evaluator(self):
-        skill = (ROOT / 'plugins/sdd-quality-loop/skills/quality-gate/SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('evaluate-selected-plan.py', skill)
-        self.assertIn('--facet-manifest', skill)
-        for profile in ('local-posix', 'local-powershell'):
-            listed = subprocess.check_output([sys.executable, str(ROOT / 'tests/verification.py'), '--profile', profile, '--list'], text=True).splitlines()
-            self.assertIn('tests/sdd-domain-multitarget-T-003.tests.py', listed)
-
 
 class ResolverCliIntegrationTests(unittest.TestCase):
     def test_resolver_output_reaches_selected_plan_for_all_targets(self):

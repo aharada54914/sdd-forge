@@ -1763,6 +1763,16 @@
         "plugins/*/plugin.manifest.json",
         "plugins/sdd-quality-loop/scripts/v2/factory-*.mjs"
       ]
+    },
+    {
+      "path": "tests/v2-suite-freshness.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "scripts/run-catalog-suites.mjs",
+        "scripts/check-suite-freshness.mjs",
+        ".github/workflows/full-regression.yml",
+        "tests/verification-catalog.json"
+      ]
     }
   ],
   "profiles": {

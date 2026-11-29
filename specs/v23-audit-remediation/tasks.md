@@ -90,7 +90,7 @@ Risk: standard
 ## T-005 壊れた 3 スイートを解消し、週次のフル回帰ジョブを追加する
 Audit: M4（解消と常時シグナル）
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 
 ### Scope
@@ -296,7 +296,7 @@ Audit: 分類 E（M1, M3, M5, M6, M9, L2, L5, L7）
 
 ## T-017 実行鮮度を記録・検査する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: 分類 F（M4, M5）
 

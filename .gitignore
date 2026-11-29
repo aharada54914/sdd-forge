@@ -17,3 +17,7 @@ AGENT_STOP
 # R-10 scratchpad handoff leftovers (human-cp staging areas; never commit)
 scratchpad-T006/
 scratchpad-T007/
+
+# Weekly full-regression output (artifact only, never committed; v23-audit-remediation T-005/T-017)
+reports/verification/suite-runs*.json
+reports/verification/parts/

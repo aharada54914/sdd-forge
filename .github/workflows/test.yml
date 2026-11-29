@@ -57,6 +57,7 @@ jobs:
           node tests/verification-catalog-status.mjs --check
           node scripts/check-ecosystem-impact.mjs --ci
           node scripts/harvest-pitfalls.mjs --check
+          node --test tests/v2-suite-freshness.test.mjs
 
   v2-guardrails:
     name: test (${{ matrix.os }})
