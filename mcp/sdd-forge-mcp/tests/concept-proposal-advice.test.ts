@@ -175,11 +175,16 @@ test("a v1 record, signed or not, is advised to be recreated as v2", t => {
   }
 });
 
-test("a v2 proposal combined with an old approval does not prompt for another decision", t => {
-  const f = fixture(t);
-  f.propose("NEW_CONCEPT_CANDIDATE");
-  f.write(".approval.json", "{}");
-  assert.match(f.advise()?.action.command ?? "", /--require-v2/);
+test("a v2 proposal combined with an old approval is advised to delete the approval, not to decide again", t => {
+  for (const classification of ["FITS_EXISTING_CONCEPTS", "NEW_CONCEPT_CANDIDATE"]) {
+    const f = fixture(t);
+    f.propose(classification);
+    f.write(".approval.json", "{}");
+    // The validator stops on the leftover file before anything else, so say so.
+    const action = f.advise()?.action;
+    assert.equal(action?.command, "human: delete the leftover specs/orders/concept-test.approval.json", classification);
+    assert.match(action?.rationale ?? "", /--require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行/);
+  }
 });
 
 test("a Markdown-only v1 record is advised to be recreated, not to re-open the bootstrap seed", t => {
