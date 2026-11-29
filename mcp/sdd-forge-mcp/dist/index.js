@@ -40064,7 +40064,7 @@ function conceptProposalAdvice(root, feature, inBootstrap, stopped) {
   }
   const legacy = resolveGuarded(root, `${prefix}.approval.json`);
   if (legacy.ok || legacy.error.details?.rule !== "exists") {
-    return inspect(jsonPath, "v2\u63D0\u6848\u3068\u65E7\u7F72\u540D\u8A18\u9332\u306E\u7D44\u307F\u5408\u308F\u305B\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
+    return { action: leftoverApprovalAction(feature, `${prefix}.approval.json \u304C v2 \u306E\u63D0\u6848\u3068\u4E26\u3093\u3067\u6B8B\u3063\u3066\u3044\u307E\u3059\u3002`) };
   }
   switch (proposal.proposal) {
     case "FITS_EXISTING_CONCEPTS":

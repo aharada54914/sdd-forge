@@ -112,7 +112,8 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
   }
   const legacy = resolveGuarded(root, `${prefix}.approval.json`);
   if (legacy.ok || legacy.error.details?.rule !== "exists") {
-    return inspect(jsonPath, "v2提案と旧署名記録の組み合わせを確認してください。");
+    // The validator stops on a leftover v1 approval next to a v2 record before any other check.
+    return { action: leftoverApprovalAction(feature, `${prefix}.approval.json が v2 の提案と並んで残っています。`) };
   }
   switch (proposal.proposal) {
     case "FITS_EXISTING_CONCEPTS":
