@@ -881,7 +881,7 @@ jq -e '
   (.entries | type == "array" and length > 0) and
   all(.entries[];
     (.feature | type == "string" and test("^[a-z0-9][a-z0-9-]*$")) and
-    (.profile == "full" or .profile == "lite" or .profile == "legacy"))
+    (.profile == "full" or .profile == "lite" or .profile == "core" or .profile == "legacy"))
 ' "$REGISTRY" >/dev/null 2>&1 ||
   diagnostic repository registry-malformed "registry shape or version is invalid"
 SCHEMA="$SOURCE_ROOT/contracts/workflow-state-registry.schema.json"
@@ -893,7 +893,7 @@ jq -e --slurpfile schema "$SCHEMA" '
   .migration_baseline_commit == $schema[0].properties.migration_baseline_commit.const and
   (.entries | type == "array" and length > 0) and
   all(.entries[];
-    if .profile == "full" or .profile == "lite" then
+    if .profile == "full" or .profile == "lite" or .profile == "core" then
       (keys | sort) == ["feature","profile"]
     else
       . as $entry |
@@ -1979,6 +1979,76 @@ validate_legacy() {
   fi
 }
 
+validate_core() {
+  local feature="$1" dir="$2"
+  local required
+  for required in requirements.md design.md tasks.md; do
+    [[ -f "$dir/$required" && ! -L "$dir/$required" && -r "$dir/$required" ]] ||
+      diagnostic "$feature" stage-input "$required is missing, linked, or unreadable"
+  done
+  if ! grep -Eq '(^|[^A-Za-z0-9_])AC-[0-9]+' "$dir/requirements.md"; then
+    diagnostic "$feature" core-requirements "requirements.md must declare at least one testable AC-* entry"
+  fi
+  local task_count=0 cur_task="" cur_approval="" cur_status="" cur_risk="" line
+  local approved_re='^Approved([[:space:]]*\([^)]*\))?$'
+  local draft_re='^Draft([[:space:]]*\([^)]*\))?$'
+  _check_core_task() {
+    [[ -n "$cur_task" ]] || return 0
+    case "$cur_risk" in
+      low|standard|high) ;;
+      *) diagnostic "$feature" core-task-risk "$cur_task must declare Risk: low | standard | high" ;;
+    esac
+    local approval_norm
+    if [[ "$cur_approval" =~ $approved_re ]]; then
+      approval_norm="Approved"
+    elif [[ "$cur_approval" =~ $draft_re ]]; then
+      approval_norm="Draft"
+    else
+      diagnostic "$feature" core-task-lifecycle "$cur_task has invalid Approval: '$cur_approval'"
+    fi
+    case "$cur_status" in
+      "Planned"|"Blocked") ;;
+      "In Progress"|"Implementation Complete"|"Done")
+        [[ "$approval_norm" == "Approved" ]] ||
+          diagnostic "$feature" core-task-lifecycle "$cur_task has non-initial Status '$cur_status' without Approval: Approved"
+        ;;
+      *)
+        diagnostic "$feature" core-task-lifecycle "$cur_task has invalid Status: '$cur_status'"
+        ;;
+    esac
+  }
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    if [[ "$line" =~ ^##[[:space:]]+(T-[A-Za-z0-9_-]+) ]]; then
+      _check_core_task
+      cur_task="${BASH_REMATCH[1]}"
+      cur_approval=""
+      cur_status=""
+      cur_risk=""
+      task_count=$((task_count + 1))
+    elif [[ -n "$cur_task" ]]; then
+      if [[ "$line" =~ ^Approval:[[:space:]]*(.+)$ ]]; then
+        cur_approval="$(printf '%s' "${BASH_REMATCH[1]}" | sed 's/[[:space:]]*$//')"
+      elif [[ "$line" =~ ^Status:[[:space:]]*(.+)$ ]]; then
+        cur_status="$(printf '%s' "${BASH_REMATCH[1]}" | sed 's/[[:space:]]*$//')"
+      elif [[ "$line" =~ ^Risk:[[:space:]]*(.+)$ ]]; then
+        cur_risk="$(printf '%s' "${BASH_REMATCH[1]}" | sed 's/[[:space:]]*$//')"
+      fi
+    fi
+  done < "$dir/tasks.md"
+  _check_core_task
+  [[ "$task_count" -gt 0 ]] || diagnostic "$feature" core-task-lifecycle "tasks.md must declare at least one task"
+
+  if [[ "${SDD_WORKFLOW_SNAPSHOT:-0}" != "1" && -f "$dir/.spec-baseline.json" && ! -L "$dir/.spec-baseline.json" ]]; then
+    local drift_script="$SCRIPT_DIRECTORY/v2/check-spec-drift.mjs"
+    if [[ -f "$drift_script" ]] && command -v node >/dev/null 2>&1; then
+      if ! node "$drift_script" --feature "$feature" --root "$REPO_ROOT" --fail-on-undeclared >/dev/null 2>&1; then
+        diagnostic "$feature" core-spec-drift "check-spec-drift reported undeclared or unverifiable drift against .spec-baseline.json"
+      fi
+    fi
+  fi
+}
+
 while IFS= read -r entry; do
   feature="$(jq -r '.feature' <<<"$entry")"
   [[ -z "$FEATURE_FILTER" || "$feature" == "$FEATURE_FILTER" ]] || continue
@@ -1991,6 +2061,7 @@ while IFS= read -r entry; do
   profile="$(jq -r '.profile' <<<"$entry")"
   dir="$SPECS_ROOT/$feature"
   [[ "$profile" == lite ]] && exit 0
+  if [[ "$profile" == core ]]; then validate_core "$feature" "$dir"; exit 0; fi
   if [[ "$profile" == legacy ]]; then validate_legacy "$feature" "$dir" "$entry"; exit 0; fi
   for required in requirements.md design.md acceptance-tests.md; do
     [[ -f "$dir/$required" && ! -L "$dir/$required" && -r "$dir/$required" ]] ||
