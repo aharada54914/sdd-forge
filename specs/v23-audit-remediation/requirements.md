@@ -75,7 +75,7 @@ Medium は、直接の侵害にはつながらないが、品質ゲートが「�
 - **事実**: どの workflow も Java と `tla2tools.jar` を導入しておらず、`tests/v2-formal-gate.test.mjs` は実行器をすべてモックしている。2026-11-29 に TLC 1.7.4 で 7 モデル 18 構成を実行したところ、正の構成は全て合格し、負の構成は全て不変条件違反を検出した（状態数は 5〜104）。
 - **主張との差**: ADR-0054 の決定 1 は、`TaskLock.tla` と `GateLifecycle.tla` を「本体 CI で常時検証する」と定めている。CHANGELOG v2.3.0（#998・#1001）も、TLA+ の自己検証モデルを追加したと述べている。
 - **原因**: 形式ゲート（`run-formal-gate.mjs`）の配線は試験したが、本物の TLC を動かす実行環境を CI に用意していない。
-- **対応**: REQ-009。固定版の TLC（SHA-256 で検証）で 18 構成を検査する `formal-models` ジョブを追加し、`required-checks` に含める（AC-015）。タスクは T-006。
+- **対応**: REQ-009。固定版の TLC（SHA-256 で検証）で 19 構成を検査する（A-4） `formal-models` ジョブを追加し、`required-checks` に含める（AC-015）。タスクは T-006。
 - **残るリスク**: TLC が検査するのは抽象モデルである。モデルと実装の対応（トレース）が正しいことまでは保証しない。
 
 ### M6 USERGUIDE の Node 要件が現行と正反対
@@ -169,7 +169,7 @@ Medium は、直接の侵害にはつながらないが、品質ゲートが「�
 
 ### TLA+ と TLC の活用の受入基準
 
-- **AC-031 (REQ-023)**: `run-formal-gate.mjs` に、違反の文言を変えた（終了コードは 12 のままの）TLC の出力を与えても、違反として判定される。表にない終了コード（例: 75）を与えると、ゲートが失敗する。証跡に `TLC2 Version` と、`-dumpTrace json` の反例ファイルが含まれる。
+- **AC-031 (REQ-023)**: `run-formal-gate.mjs` に、違反の文言を変えた（終了コードは 12 のままの）TLC の出力を与えても、違反として判定される。表にない終了コード（例: 99。A-4）を与えると、ゲートが失敗する。証跡に `TLC2 Version` と、`-dumpTrace json` の反例ファイルが含まれる。
 - **AC-032 (REQ-024)**: 正の構成から1つのアクションを到達不能にする（ガードを `FALSE` にする）と、カバレッジの検査が失敗する。`Init` を絞って状態数を下限未満にすると、`-postCondition` の検査が失敗する。現在の 7 モデルは、どちらの検査にも合格する。
 - **AC-033 (REQ-025)**: 7 モデルそれぞれで、状態グラフの全ての遷移が、生成された系列のどれかに含まれる（遷移の網羅率 100%）。ドライバのアクション名と `mapping.json` の `actions` が一致しない場合、試験は失敗する。7 モデル全てに `trace.fields` と `actor_actions` がある。
 - **AC-034 (REQ-026)**: TaskLock と GateLifecycle の正の構成は、`PROPERTY` を含めて違反なしに完了する。公平性または上限を外した負の構成は、活性の違反（終了コードは EC.java の表の値）で終わる。
@@ -219,7 +219,7 @@ Medium は、直接の侵害にはつながらないが、品質ゲートが「�
 - **REQ-006（ゴーストテストの判定を明示的にする）**: 「テスト本文に `retired` か `existsSync` を含むか」による除外をやめる。不在を意図して検査する参照は、許可リストに登録した場合だけ除外する。許可リストの保護の範囲は REQ-014 に従う。
 - **REQ-007（カタログと TIA を実態に合わせる）**: CI で実行するスイートには `triggers` を必須にする。`ci_jobs` フィールドは削除する。実行状態は `verification-catalog-status.mjs` が workflow から算出する。
 - **REQ-008（壊れたテストの解消と常時シグナル）**: 監査で特定した 3 スイートを修復するか、正式に退役させる。全カタログスイートを定期実行するジョブを追加する。
-- **REQ-009（形式モデルを CI で検査する）**: 7 モデル 18 構成を、固定版の TLC で検査する CI 必須ジョブを追加する。
+- **REQ-009（形式モデルを CI で検査する）**: 7 モデル 19 構成（A-4）を、固定版の TLC で検査する CI 必須ジョブを追加する。
 - **REQ-010（文書の Node 下限を SSOT から生成する）**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・インストーラ内コメントの Node 下限を `contracts/release-manifest.json` から生成し、`sync-ssot --check` の対象に加える。
 - **REQ-011（リリース記載を実態に合わせる）**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（遡及の記載）とテスト退役を記載する。ADR-0055 に改訂を追記する。#812 のエラー文言を現状に合わせる。
 - **REQ-012（ソフトガードのすり抜け経路を塞ぐ）**: ガードは、保護対象かどうかを実体のパスで判定する。`apply_patch` の `Move to` を、移動先への書込として評価する。ファイルパスの引数を持つ未知のツールを、書込として評価する。
@@ -243,7 +243,7 @@ Medium は、直接の侵害にはつながらないが、品質ゲートが「�
 - **AC-012 (REQ-007)**: `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` を変更した差分に対して、`check-ecosystem-impact` が1件以上の影響スイートを報告する。
 - **AC-013 (REQ-008)**: 監査で特定した 3 スイートが、修復されて合格するか、`sdd/approved-test-retirements.json` の承認つきで退役している。
 - **AC-014 (REQ-008)**: 週1回の定期ジョブが、カタログの全スイートを runtime ごとに実行し、失敗したスイートの一覧を成果物に残す。このジョブは `required-checks` に含めない。
-- **AC-015 (REQ-009)**: `formal-models` ジョブが、SHA-256 を検証した固定版の `tla2tools.jar`（design.md 7.1 の日付つきナイトリー版の複製）で 18 構成を検査する。正の構成は exit 0、負の構成は exit 12 で、かつ違反した不変条件が期待と一致した場合に合格とする。このジョブは `required-checks` に含める。
+- **AC-015 (REQ-009)**: `formal-models` ジョブが、SHA-256 を検証した固定版の `tla2tools.jar`（design.md 7.1 の日付つきナイトリー版の複製）で 19 構成（A-4）を検査する。正の構成は exit 0、負の構成は exit 12 で、かつ違反した不変条件が期待と一致した場合に合格とする。このジョブは `required-checks` に含める。
 - **AC-016 (REQ-010)**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・`install.sh`・`install.ps1` の Node 下限が、`release-manifest.json` の `minNodeVersion` と一致する。手で書き換えると `sync-ssot --check` が失敗する。
 - **AC-017 (REQ-011)**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（Node 下限の引き上げ）、本修正の Breaking（フック起動方式の変更、`.sdd/env` を読まない）、v2.3.0 で退役した 8 本のテストが記載されている。ADR-0055 に、REQ-007 の改訂（`--config-file` から CLI フラグへの変更）が追記されている。`run-sdd-gate.mjs` の #812 エラー文言が、残る制約だけを述べている。
 

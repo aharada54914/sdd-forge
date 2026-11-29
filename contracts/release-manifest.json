@@ -4,6 +4,9 @@
   "version": "2.3.0",
   "minNodeVersion": "26.13.0",
   "nodeCiVersion": "26.13.0",
+  "tlcReleaseTag": "tlc-2026.11.28",
+  "tlcVersion": "TLC2 Version 2026.11.28.004411 (rev: 40a7882)",
+  "tlcSha256": "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469",
   "marketplace": {
     "name": "sdd-plugins",
     "displayName": "SDD Plugins",

@@ -5,7 +5,7 @@
 実行状態は `.github/workflows/test.yml` の手順だけから判定します。カタログの登録だけでは「CI で実行済み」と数えません（#862）。
 v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除しました。
 
-現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `required-checks`
+現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `formal-models`
 
 ## 集計
 
@@ -37,7 +37,7 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/workflow-state-session.tests.py` | `cloud-and-ddd` | `plugins/sdd-quality-loop/scripts/check-workflow-state.*` |
 | `tests/ssot-unification-v22.test.mjs` | `ssot-sync-check`, `v2-guardrails` | `scripts/sync-ssot.mjs`, `scripts/check-ecosystem-impact.mjs`, `contracts/release-manifest.json`, `tests/verification-catalog.json`, `tests/ghost-reference-allowlist.json`, `sdd/approved-test-retirements.json` |
 | `tests/node26-ts7-optimization.test.mjs` | `v2-guardrails` | `contracts/release-manifest.json`, `plugins/sdd-quality-loop/scripts/v2/**`, `mcp/*/package.json`, `tsconfig.json` |
-| `tests/v2-formal-gate.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs`, `plugins/sdd-quality-loop/scripts/v2/formal-*.mjs`, `specs/self-verification/formal/**` |
+| `tests/v2-formal-gate.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs`, `plugins/sdd-quality-loop/scripts/v2/formal-*.mjs`, `specs/self-verification/formal/**`, `scripts/run-formal-models.mjs`, `contracts/release-manifest.json`, `tests/fixtures/project-skills/formal-review-reservation/**` |
 | `tests/v2-agent-lint.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs`, `plugins/sdd-quality-loop/rules/**` |
 | `tests/v2-agent-lint-bundle.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs`, `plugins/sdd-quality-loop/rules/**` |
 | `tests/self-fitness.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/**`, `scripts/**` |

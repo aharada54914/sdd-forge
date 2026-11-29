@@ -1,5 +1,5 @@
 ------------------------- MODULE TaskLockMutation -------------------------
-EXTENDS Naturals, FiniteSets
+EXTENDS Naturals, FiniteSets, TLC
 CONSTANT
     \* @type: Bool;
     CheckPeers
@@ -25,4 +25,9 @@ Reap(w) == /\ phase[w] = "dead"
 Next == \E w \in Workers : Announce(w) \/ Enter(w) \/ Withdraw(w) \/ Crash(w) \/ Reap(w)
 Spec == Init /\ [][Next]_phase
 OneWriter == Cardinality({w \in Workers : phase[w] = "editing"}) <= 1
+
+\* Vacuity floor (v23-audit-remediation REQ-024): the baseline must reach at least
+\* this many distinct states. Checked by run-formal-gate.mjs via cfg POSTCONDITION;
+\* must equal mapping.json min_distinct_states (80% of the measured count).
+MinStatesReached == TLCGet("stats").distinct >= 43
 ===========================================================================

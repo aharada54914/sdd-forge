@@ -265,10 +265,65 @@ jobs:
           command -v pwsh  # preinstalled on GitHub ubuntu and macOS runners
           pwsh -NoProfile -File tests/install.tests.ps1
 
+  formal-models:
+    name: formal-models
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # BEGIN GENERATED:tlc-pin
+      TLC_RELEASE_TAG: "tlc-2026.11.28"
+      TLC_VERSION: "TLC2 Version 2026.11.28.004411 (rev: 40a7882)"
+      TLC_SHA256: "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"
+# END GENERATED:tlc-pin
+      SDD_REQUIRE_TLC: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 26.13 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Fetch pinned TLC and verify SHA-256 (fail closed)
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TLA2TOOLS_JAR="${RUNNER_TEMP}/tla2tools.jar"
+          echo "TLA2TOOLS_JAR=${TLA2TOOLS_JAR}" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -o "$TLA2TOOLS_JAR" \
+            "https://github.com/${GH_REPO}/releases/download/${TLC_RELEASE_TAG}/tla2tools.jar"
+          echo "${TLC_SHA256}  ${TLA2TOOLS_JAR}" | sha256sum -c -
+
+      - name: Check every model (baseline exit 0, negatives violate the named invariant)
+        run: node scripts/run-formal-models.mjs --jar "$TLA2TOOLS_JAR" --expected-tlc-version "$TLC_VERSION"
+
+      - name: Formal gate tests with the pinned TLC
+        run: node --test tests/v2-formal-gate.test.mjs
+
+      - name: Upload formal evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formal-models-evidence
+          path: |
+            reports/verification/formal-models.json
+            reports/verification/formal-models-*/
+          retention-days: 30
+          if-no-files-found: error
+
   required-checks:
     name: required-checks
     runs-on: ubuntu-latest
-    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers]
+    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers, formal-models]
     if: ${{ always() }}
     timeout-minutes: 5
     steps:

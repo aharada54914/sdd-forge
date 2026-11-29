@@ -27,6 +27,10 @@
           "ReclaimStale",
           "Release"
         ]
+      },
+      "min_distinct_states": 4,
+      "negative_cfgs": {
+        "TaskLock.negative.cfg": "SingleOwner"
       }
     },
     "GateLifecycle": {
@@ -71,6 +75,14 @@
           "oq"
         ],
         "actor_actions": []
+      },
+      "min_distinct_states": 30,
+      "negative_cfgs": {
+        "GateLifecycle.negative.cfg": "DoneRequiresGatePass",
+        "GateLifecycle.drift.negative.cfg": "NoDriftPass",
+        "GateLifecycle.oq.negative.cfg": "EscalationRequiresOQ",
+        "GateLifecycle.retry.negative.cfg": "RetryBound",
+        "GateLifecycle.tamper.negative.cfg": "NoTamperRepair"
       }
     },
     "TaskLockMutation": {
@@ -86,7 +98,11 @@
       "sources": [
         "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs"
       ],
-      "expected_violated_invariant": "OneWriter"
+      "expected_violated_invariant": "OneWriter",
+      "min_distinct_states": 43,
+      "negative_cfgs": {
+        "TaskLockMutation.negative.cfg": "OneWriter"
+      }
     },
     "ReviewReservation": {
       "source": "plugins/sdd-quality-loop/scripts/initialize-review-identity.py",
@@ -107,7 +123,11 @@
         "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py",
         "plugins/sdd-review-loop/scripts/launch-impl-review.py"
       ],
-      "expected_violated_invariant": "OneAccepted"
+      "expected_violated_invariant": "OneAccepted",
+      "min_distinct_states": 12,
+      "negative_cfgs": {
+        "ReviewReservation.negative.cfg": "OneAccepted"
+      }
     },
     "CloudDeployment": {
       "source": "plugins/sdd-quality-loop/scripts/cloud_contracts.py",
@@ -129,7 +149,11 @@
         "plugins/sdd-quality-loop/scripts/cloud_authorization.py",
         "plugins/sdd-quality-loop/scripts/cloud_verification.py"
       ],
-      "expected_violated_invariant": "ApplyRequiresFreshPreviewAndApproval"
+      "expected_violated_invariant": "ApplyRequiresFreshPreviewAndApproval",
+      "min_distinct_states": 12,
+      "negative_cfgs": {
+        "CloudDeployment.negative.cfg": "ApplyRequiresFreshPreviewAndApproval"
+      }
     },
     "SessionModelSelection": {
       "source": "plugins/sdd-implementation/scripts/session-models.py",
@@ -150,7 +174,11 @@
       "sources": [
         "plugins/sdd-implementation/scripts/session-models.py"
       ],
-      "expected_violated_invariant": "CancelledNeverConfirmsWithoutRefresh"
+      "expected_violated_invariant": "CancelledNeverConfirmsWithoutRefresh",
+      "min_distinct_states": 8,
+      "negative_cfgs": {
+        "SessionModelSelection.negative.cfg": "CancelledNeverConfirmsWithoutRefresh"
+      }
     },
     "ConceptTestLifecycle": {
       "source": "plugins/sdd-domain/scripts/validate-concept-test.ts",
@@ -169,7 +197,12 @@
         "plugins/sdd-domain/scripts/validate-concept-test.py",
         "plugins/sdd-domain/scripts/finalize-domain-review.py"
       ],
-      "expected_violated_invariant": "NonFitsRequiresFreshProceed"
+      "expected_violated_invariant": "NonFitsRequiresFreshProceed",
+      "min_distinct_states": 83,
+      "negative_cfgs": {
+        "ConceptTestLifecycle.negative.cfg": "NonFitsRequiresFreshProceed",
+        "ConceptTestLifecycle.v1.negative.cfg": "V1ResidueNeverContinues"
+      }
     }
   },
   "mapping": {
@@ -219,10 +252,10 @@
     "plugins/sdd-quality-loop/scripts/initialize-review-identity.py": "41635908f3fd6ae7151d1948475c99bf6775574472b71f81d587b65ce47f701b",
     "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py": "40fb8ec7238c7bf9b06c1894260c00698c39a963f9cef2f127e9c95554cb0e8a",
     "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "0c0f75a2c14db6e345a1e02833ad17f0028d3b3e1a34f628c0991fd7456d1f06",
-    "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "e5ea79c8603530352eecfe93955adc45db65bd2e8ca3c8bea90fcb6a82aed3a5",
+    "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "3558944eeed400443de472f14b8fddf2417b1d8fa78123630620c9b1df5c8cc6",
     "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "7a4cc96c051b510d0b9a7e8d0ff8389bf80d5c821c292decd18e94b0e6eb3cee",
     "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs": "9777cfbd181110c08f523e667ccb88ea8b2bc38ec71ef86058a0fe94aa625f77",
-    "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "70174fa132161b514f5201341f0f94a59c29039a84d49f8b7bb9c1a21de32bcd",
+    "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "901f61cd8b373898d20cf72e62528360ece1d00962d43c56e1942dfc2ab3e4c9",
     "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs": "85be92ee193937f1491cdcfd071e564aee6bb9cd6370e7de305c5d1972580733",
     "plugins/sdd-quality-loop/skills/sdd-gate/SKILL.md": "5765d9272d916979b25c3d460e741a82c64e166cc2e7b175dff45fd9df3ddc70",
     "plugins/sdd-review-loop/scripts/launch-impl-review.py": "6b82bd93798cfbc933e73728c3fd8322b0155a8bf7290f5d8f6abfdf822b8ae4",

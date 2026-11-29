@@ -1,5 +1,5 @@
 --------------------------- MODULE ConceptTestLifecycle ---------------------------
-EXTENDS Naturals
+EXTENDS Naturals, TLC
 CONSTANT EnforceDecisionAndV1Guard
 
 Proposals == {"FITS_EXISTING_CONCEPTS", "NEW_CONCEPT_CANDIDATE", "RESPONSIBILITY_CONFLICT", "REQUIRES_HUMAN_DECISION"}
@@ -58,4 +58,9 @@ NonFitsRequiresFreshProceed ==
 
 V1ResidueNeverContinues ==
     (v1Residue = TRUE /\ hasDomain = TRUE) => (outcome /= "CONTINUE")
+
+\* Vacuity floor (v23-audit-remediation REQ-024): the baseline must reach at least
+\* this many distinct states. Checked by run-formal-gate.mjs via cfg POSTCONDITION;
+\* must equal mapping.json min_distinct_states (80% of the measured count).
+MinStatesReached == TLCGet("stats").distinct >= 83
 =====================================================================================

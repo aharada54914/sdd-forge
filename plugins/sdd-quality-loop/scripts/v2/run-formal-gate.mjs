@@ -11,6 +11,11 @@
  * Never spawns `.cmd`/`.bat` wrappers or `shell: true` (Windows CVE-2024-27980 safe).
  * Also performs deterministic `.tla`/`.cfg`/`mapping.json` structural checks and NDJSON Trace Validation.
  *
+ * TLC verdicts are decided by the TLC exit status (TLC_EXIT_STATUS, EC.java) and
+ * the coded `-tool` messages, never by English log text. The baseline also
+ * fails on never-enabled actions (`-coverage`) and, when mapping.json sets
+ * `min_distinct_states`, on a state space below that floor (cfg POSTCONDITION).
+ *
  * Exit codes:
  *   0 — PASS (or shadow/skipped)
  *   1 — Verification FAIL (invariant violation, negative control failed to fire, or trace mismatch)
@@ -32,6 +37,70 @@ import {
   resolveExplicitOrAutoRoot,
 } from './guardrails-lib.mjs';
 
+/**
+ * TLC exit statuses, from tlc2/output/EC.java `ExitStatus` (tla2tools nightly
+ * 2026.11.28, rev 40a7882; unchanged since v1.7.x). The gate decides on these
+ * codes, never on English log text (v23-audit-remediation REQ-023 / AC-031).
+ * A status that is not in this table fails the gate (fail closed).
+ */
+export const TLC_EXIT_STATUS = Object.freeze({
+  0: 'SUCCESS',
+  10: 'VIOLATION_ASSUMPTION',
+  11: 'VIOLATION_DEADLOCK',
+  12: 'VIOLATION_SAFETY',
+  13: 'VIOLATION_LIVENESS',
+  14: 'VIOLATION_ASSERT',
+  75: 'FAILURE_SPEC_EVAL',
+  76: 'FAILURE_SAFETY_EVAL',
+  77: 'FAILURE_LIVENESS_EVAL',
+  150: 'ERROR_SPEC_PARSE',
+  151: 'ERROR_CONFIG_PARSE',
+  152: 'ERROR_STATESPACE_TOO_LARGE',
+  153: 'ERROR_SYSTEM',
+  255: 'ERROR',
+});
+
+/** `-tool` message codes from tlc2/output/EC.java that the gate reads. */
+export const TLC_MESSAGE = Object.freeze({
+  INVARIANT_VIOLATED_INITIAL: 2107,
+  INVARIANT_VIOLATED_BEHAVIOR: 2110,
+  TEMPORAL_PROPERTY_VIOLATED: 2116,
+  FINISHED: 2186,
+  SUCCESS: 2193,
+  VERSION: 2262,
+  ACTION_COVERAGE: 2772,
+  POSTCONDITION_FALSE: 2404,
+});
+
+/** Parses TLC `-tool` output into `[{ code, severity, body }]`. */
+export function parseTlcToolMessages(log) {
+  const messages = [];
+  const re = /@!@!@STARTMSG (\d+):(\d+) @!@!@\r?\n([\s\S]*?)@!@!@ENDMSG \1 @!@!@/g;
+  for (const m of String(log || '').matchAll(re)) messages.push({ code: Number(m[1]), severity: Number(m[2]), body: m[3].trim() });
+  return messages;
+}
+
+/**
+ * Action coverage from `-coverage` (message 2772, `<Action ...>: distinct:total`).
+ * `total` is the number of times the action produced a successor; 0 means the
+ * action is never enabled (vacuous). `distinct` 0 alone is normal.
+ */
+export function parseActionCoverage(messages) {
+  const coverage = [];
+  for (const { code, body } of messages) {
+    if (code !== TLC_MESSAGE.ACTION_COVERAGE) continue;
+    const m = /^<(\w+)\b[^>]*>:\s*(\d+):(\d+)\s*$/.exec(body);
+    if (m) coverage.push({ action: m[1], distinct: Number(m[2]), total: Number(m[3]) });
+  }
+  return coverage;
+}
+
+/** Reads `MinStatesReached == TLCGet("stats").distinct >= N` from a model. */
+export function readMinStatesBound(tlaText) {
+  const m = /^[ \t]*MinStatesReached[ \t]*==[ \t]*TLCGet\("stats"\)\.distinct[ \t]*>=[ \t]*(\d+)[ \t]*\r?$/m.exec(tlaText);
+  return m ? Number(m[1]) : null;
+}
+
 const TLA_MODULE_NAME = /^[ \t\r\n]*([A-Za-z0-9_]+)[ \t\r\n]*-{4,}/;
 // A following operator or module declaration ends the RHS. A continuation
 // such as "/\ predicate" on the next line still belongs to the definition.
@@ -49,7 +118,8 @@ export function buildCheckerCommand({ adapter, tlaFile, cfgFile = null, adapterO
   if (adapter === 'tlc') {
     const resolvedJar = jarPath || adapterOptions.jar || process.env.TLA2TOOLS_JAR || 'tla2tools.jar';
     const workers = String(adapterOptions.workers || 1);
-    const args = ['-XX:+UseParallelGC', '-cp', resolvedJar, 'tlc2.TLC', '-workers', workers];
+    // -tool: coded messages; -noGenerateSpecTE: counterexamples go to -dumpTrace json instead.
+    const args = ['-XX:+UseParallelGC', '-cp', resolvedJar, 'tlc2.TLC', '-tool', '-noGenerateSpecTE', '-workers', workers];
     if (cfgFile) args.push('-config', cfgFile);
     args.push(tlaFile);
     return { bin: 'java', args, options: { shell: false, encoding: 'utf8' } };
@@ -294,7 +364,7 @@ function inputsChanged(root, baseRef, files) {
   );
 }
 
-function checkerFailureReason({ result, expected, violated, checked, replayActions, depth, distinctStates, bound, log }) {
+function checkerFailureReason({ result, expected, violated, checked, replayActions, depth, distinctStates, bound, log, exitName = null }) {
   if (result.timedOut) return 'timeout before the checker completed';
   if (result.status === 0 && checked && replayActions) {
     const reason = 'The baseline model could not reproduce the observed trace';
@@ -308,19 +378,50 @@ function checkerFailureReason({ result, expected, violated, checked, replayActio
   if (violated && result.status === 12)
     return 'Invariant ' + violated + ' was violated' + (expected ? ', expected ' + expected : '');
   if (result.status === 12 && /state invariant \d+ violated/i.test(log)) return 'A state invariant was violated';
-  if (/Parsing or semantic analysis failed/i.test(log)) return 'The checker could not parse or resolve the model';
+  if (result.status === 150 || result.status === 151 || /Parsing or semantic analysis failed/i.test(log))
+    return 'The checker could not parse or resolve the model';
   if (result.status === 0) return 'Checker exited without confirming that model checking completed';
-  return 'Checker failed (exit ' + result.status + ') before confirming ' +
+  return 'Checker failed (exit ' + result.status + (exitName ? ' ' + exitName : '') + ') before confirming ' +
     (expected ? 'the expected violation of invariant ' + expected : 'baseline safety');
 }
 
-function checkRun({ adapter, model, cfg, options, jar, timeout, work, runner, expected, replayActions }) {
+function cfgNames(cfgFile, keyPattern) {
+  try {
+    return parseCfgSections(fs.readFileSync(cfgFile, 'utf8')).filter(({ key }) => keyPattern.test(key)).flatMap(({ tokens }) => tokens);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Names the violated invariant from the coded `-tool` message (2107/2110), by
+ * matching the invariants declared in the CFG as whole words. The wording of
+ * the message is never relied on. Plain (non `-tool`) logs fall back to lines
+ * that mention a violation, for user-supplied runners.
+ */
+export function violatedInvariantFrom({ log, messages, declared }) {
+  const coded = messages.filter(({ code }) =>
+    code === TLC_MESSAGE.INVARIANT_VIOLATED_BEHAVIOR || code === TLC_MESSAGE.INVARIANT_VIOLATED_INITIAL);
+  const bodies = coded.length ? coded.map(({ body }) => body) : String(log || '').split(/\r?\n/).filter((l) => /violat/i.test(l));
+  for (const body of bodies) {
+    const found = declared.find((name) => new RegExp('(^|[^A-Za-z0-9_])' + name + '([^A-Za-z0-9_]|$)').test(body));
+    if (found) return found;
+  }
+  return null;
+}
+
+function checkRun({ adapter, model, cfg, options, jar, timeout, work, runner, expected, replayActions, phase = 'baseline', expectedExitCode = 12, expectedTlcVersion = null, minDistinctStates = null }) {
   const stagedModel = path.join(work, path.basename(model));
   for (const entry of fs.readdirSync(path.dirname(model))) {
     if (entry.endsWith('.tla') || entry.endsWith('.cfg'))
       fs.copyFileSync(path.join(path.dirname(model), entry), path.join(work, entry));
   }
-  fs.copyFileSync(cfg, path.join(work, path.basename(cfg)));
+  const stagedCfg = path.join(work, path.basename(cfg));
+  fs.copyFileSync(cfg, stagedCfg);
+  // REQ-024: the state-space floor is checked by TLC itself (cfg POSTCONDITION,
+  // exit 10 when false). Only the baseline run is bounded.
+  const postCondition = adapter === 'tlc' && phase === 'baseline' && minDistinctStates !== null;
+  if (postCondition) fs.appendFileSync(stagedCfg, '\nPOSTCONDITION MinStatesReached\n');
   const command = buildCheckerCommand({
     adapter,
     tlaFile: path.basename(stagedModel),
@@ -331,39 +432,80 @@ function checkRun({ adapter, model, cfg, options, jar, timeout, work, runner, ex
   command.options.cwd = work;
   command.options.timeout = Math.max(1, Math.floor(timeout));
 
-  if (adapter === 'tlc') command.args.splice(command.args.indexOf('tlc2.TLC') + 1, 0, '-generateSpecTE');
+  const counterexample = 'counterexample-' + phase + '.json';
+  if (adapter === 'tlc') {
+    const extra = ['-dumpTrace', 'json', counterexample];
+    if (phase === 'baseline') extra.push('-coverage', '1');
+    command.args.splice(command.args.indexOf('-workers'), 0, ...extra);
+  }
   if (adapter === 'apalache' && expected)
     command.args.splice(command.args.indexOf('check') + 1, 0, '--inv=' + expected);
   const result = runner(command);
   const log = [result.stdout, result.stderr].filter(Boolean).join('\n');
-  const tlcViolation = /^(?:Error: )?Invariant (\w+) is violated\./m.exec(log)?.[1];
-  const violated =
-    adapter === 'tlc' ? tlcViolation : expected && /state invariant 0 violated/i.test(log) ? expected : null;
+  const messages = adapter === 'tlc' ? parseTlcToolMessages(log) : [];
+  const toolOutput = messages.length > 0;
+  const declaredInvariants = cfgNames(stagedCfg, /^INVARIANTS?$/);
+  const declaredProperties = cfgNames(stagedCfg, /^PROPERT(?:Y|IES)$/);
+  let violated = null;
+  if (adapter === 'tlc') {
+    if (result.status === 12) violated = violatedInvariantFrom({ log, messages, declared: declaredInvariants });
+    // Liveness counterexamples (exit 13) do not name the property; the CFG must declare exactly the expected one.
+    if (result.status === 13 && expected && declaredProperties.length === 1 && declaredProperties[0] === expected) violated = expected;
+  } else if (expected && /state invariant 0 violated/i.test(log)) violated = expected;
+  const exitName = adapter === 'tlc' ? TLC_EXIT_STATUS[result.status] ?? null : null;
+  const version =
+    messages.find(({ code }) => code === TLC_MESSAGE.VERSION)?.body.match(/^TLC2 Version [^\r\n]+/)?.[0] ||
+    log.match(/^TLC2 Version [^\r\n]+/m)?.[0] ||
+    log.match(/APALACHE version: ([^ |]+) \| build: ([a-f0-9]+)/)?.[0] ||
+    null;
+  // A real TLC run always emits coded messages under -tool. A successful
+  // completion must carry the coded success message when they are present.
   const checked =
     adapter === 'tlc'
-      ? /Model checking completed\. No error has been found\./.test(log)
+      ? result.status === 0 && (!toolOutput || messages.some(({ code }) => code === TLC_MESSAGE.SUCCESS))
       : /Checker reports no error|NoError|EXITCODE: OK/.test(log);
+  const coverage = toolOutput && phase === 'baseline' ? parseActionCoverage(messages) : null;
+  const vacuousActions = coverage ? coverage.filter(({ total }) => total === 0).map(({ action }) => action) : [];
+  const coverageMissing = Boolean(coverage) && coverage.length === 0 && result.status === 0;
+  const versionMismatch = Boolean(expectedTlcVersion) && adapter === 'tlc' && version !== expectedTlcVersion;
+  const postConditionFailed = postCondition && (result.status === 10 || messages.some(({ code }) => code === TLC_MESSAGE.POSTCONDITION_FALSE));
   const ok =
-    !result.timedOut && (expected ? result.status === 12 && violated === expected : result.status === 0 && checked);
+    !result.timedOut &&
+    !versionMismatch &&
+    (expected
+      ? result.status === expectedExitCode && violated === expected
+      : result.status === 0 && checked && vacuousActions.length === 0 && !coverageMissing);
   const depth = Number(log.match(/depth of the complete state graph search is (\d+)\./)?.[1]) || null;
   const stateCount = log.match(/(\d+) distinct states found, \d+ states? left on queue\./);
   const distinctStates = stateCount ? Number(stateCount[1]) : null;
   const bound = adapter === 'apalache' ? Number(options.length || 10) : null;
+  let reason;
+  if (!ok && !result.unavailable) {
+    if (versionMismatch) reason = 'TLC version mismatch: expected ' + expectedTlcVersion + ', got ' + (version || 'none');
+    else if (postConditionFailed)
+      reason = 'Post-condition MinStatesReached failed: fewer than ' + minDistinctStates + ' distinct states (vacuous model)';
+    else if (result.status === 0 && vacuousActions.length)
+      reason = 'Vacuous actions (never enabled in the baseline): ' + vacuousActions.join(', ');
+    else if (coverageMissing) reason = 'TLC produced no action coverage for the baseline';
+    else if (adapter === 'tlc' && exitName === null && !result.timedOut)
+      reason = 'Unknown TLC exit code ' + result.status + ' (not in tlc2/output/EC.java)';
+    else reason = checkerFailureReason({ result, expected, violated, checked, replayActions, depth, distinctStates, bound, log, exitName });
+  }
+  const dumped = path.join(work, counterexample);
   return {
     ok,
-    ...(!ok && !result.unavailable ? {
-      reason: checkerFailureReason({ result, expected, violated, checked, replayActions, depth, distinctStates, bound, log }),
-    } : {}),
+    ...(reason ? { reason } : {}),
     status: result.status,
+    ...(adapter === 'tlc' ? { exitStatus: exitName } : {}),
     unavailable: Boolean(result.unavailable),
     timedOut: Boolean(result.timedOut),
     violatedInvariant: violated || null,
     distinctStates,
     depth,
-    version:
-      log.match(/^TLC2 Version [^\r\n]+/m)?.[0] ||
-      log.match(/APALACHE version: ([^ |]+) \| build: ([a-f0-9]+)/)?.[0] ||
-      null,
+    version,
+    ...(coverage ? { coverage } : {}),
+    ...(postCondition ? { minDistinctStates } : {}),
+    ...(fs.existsSync(dumped) ? { counterexample } : {}),
     ...(adapter === 'apalache' ? { length: bound } : {}),
     ...(expected ? { expectedViolatedInvariant: expected, invariantMentioned: violated === expected } : {}),
     log,
@@ -409,6 +551,8 @@ export function runFormalGate({
   round = 0,
   runId = null,
   baseRef = null,
+  expectedTlcVersion = process.env.SDD_EXPECTED_TLC_VERSION || null,
+  expectedExitCode = 12,
 }) {
   const root = resolveExplicitOrAutoRoot(projectRoot);
   const settings = validateGuardrailsFile(root);
@@ -480,12 +624,27 @@ export function runFormalGate({
   if (adapter === 'lean4') return finish('NOT_IMPLEMENTED', mode === 'strict' ? 2 : 0);
   if (!cfg || !negative || !fs.existsSync(negative) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(expectedViolatedInvariant || ''))
     return finish('TOOL_ERROR', 2, { errors: ['Baseline CFG, negative CFG and expected violated invariant required'] });
+  if (![12, 13].includes(expectedExitCode))
+    return finish('TOOL_ERROR', 2, { errors: ['expectedExitCode must be 12 (safety) or 13 (liveness)'] });
   const negativeStructure = validateTlaModelStructure({ tlaPath: model, cfgPath: negative });
+  const named = (file) => (expectedExitCode === 13 ? cfgNames(file, /^PROPERT(?:Y|IES)$/) : null);
   if (
-    !structure.invariants.includes(expectedViolatedInvariant) ||
-    !negativeStructure.invariants.includes(expectedViolatedInvariant)
+    expectedExitCode === 13
+      ? !named(cfg).includes(expectedViolatedInvariant) || !named(negative).includes(expectedViolatedInvariant)
+      : !structure.invariants.includes(expectedViolatedInvariant) ||
+        !negativeStructure.invariants.includes(expectedViolatedInvariant)
   )
     return finish('TOOL_ERROR', 2, { errors: ['Baseline and negative CFG must check the named invariant'] });
+  // REQ-024: mapping.json min_distinct_states and the model's MinStatesReached
+  // bound must agree, so the floor cannot be loosened in one place only.
+  const minDistinctStates = contract?.min_distinct_states ?? null;
+  if (minDistinctStates !== null) {
+    const declaredBound = readMinStatesBound(fs.readFileSync(model, 'utf8'));
+    if (!Number.isSafeInteger(minDistinctStates) || minDistinctStates < 1 || declaredBound !== minDistinctStates)
+      return finish('TOOL_ERROR', 2, {
+        errors: ['mapping.json min_distinct_states (' + minDistinctStates + ') must equal MinStatesReached in the model (' + declaredBound + ')'],
+      });
+  }
   const options = fv.checker.adapter_options[adapter];
   const jar = path.resolve(
     root,
@@ -507,6 +666,7 @@ export function runFormalGate({
       ['baseline', model, cfg, null],
       ['negative', model, negative, expectedViolatedInvariant],
     ];
+    const phaseExit = { negative: expectedExitCode, replay: 12 };
     if (trace) {
       if (!contract?.trace) return traceFailure(['Missing trace projection in mapping.json']);
       try {
@@ -541,10 +701,15 @@ export function runFormalGate({
               runner: execRunner,
               expected,
               replayActions,
+              phase: name,
+              expectedExitCode: phaseExit[name] ?? 12,
+              expectedTlcVersion,
+              minDistinctStates,
             });
       const { log, command, ...summary } = result;
       report.checker ||= { baseline: null, negative: null, command };
       report.checker[name] = { ...summary, command };
+      if (summary.version) report.tlcVersion ||= summary.version;
       if (name === 'replay') {
         report.trace.ok = result.ok;
         if (result.reason) report.trace.violations.push(result.reason);
@@ -604,6 +769,8 @@ function parseArgs(argv) {
     else if (a === '--base-ref' && argv[i + 1]) opts.baseRef = argv[++i];
     else if (a === '--risk' && argv[i + 1]) opts.risk = argv[++i];
     else if (a === '--jar' && argv[i + 1]) opts.jar = argv[++i];
+    else if (a === '--expected-tlc-version' && argv[i + 1]) opts.expectedTlcVersion = argv[++i];
+    else if (a === '--expected-exit-code' && argv[i + 1]) opts.expectedExitCode = Number(argv[++i]);
   }
   return opts;
 }
@@ -634,6 +801,8 @@ if (isMainModule(import.meta.url, 'run-formal-gate.mjs')) {
       runId: opts.runId,
       baseRef: opts.baseRef,
       risk: opts.risk,
+      ...(opts.expectedTlcVersion ? { expectedTlcVersion: opts.expectedTlcVersion } : {}),
+      ...(opts.expectedExitCode ? { expectedExitCode: opts.expectedExitCode } : {}),
     });
   } catch (err) {
     report = { status: 'TOOL_ERROR', exitCode: 2, errors: [err.message] };

@@ -21,3 +21,6 @@ scratchpad-T007/
 # Weekly full-regression output (artifact only, never committed; v23-audit-remediation T-005/T-017)
 reports/verification/suite-runs*.json
 reports/verification/parts/
+
+# formal-models CI evidence (uploaded as an artifact; v23-audit-remediation T-006)
+reports/verification/formal-models*

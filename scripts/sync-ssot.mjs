@@ -981,6 +981,28 @@ function syncRelease(ctx) {
     );
   }
 
+  // 4c. Pinned TLC for the formal-models job (v23-audit-remediation T-006).
+  const { tlcReleaseTag, tlcVersion, tlcSha256 } = release;
+  if (tlcReleaseTag !== undefined || tlcVersion !== undefined || tlcSha256 !== undefined) {
+    if (!/^tlc-\d{4}\.\d{2}\.\d{2}$/.test(String(tlcReleaseTag || '')) || !/^TLC2 Version \S/.test(String(tlcVersion || '')) ||
+        !/^[0-9a-f]{64}$/.test(String(tlcSha256 || ''))) {
+      ctx.fatal('contracts/release-manifest.json', 'tlcReleaseTag, tlcVersion and tlcSha256 must be set together and well-formed');
+      return;
+    }
+    if (fs.existsSync(path.join(ctx.root, '.github/workflows/test.yml'))) {
+      const tlcBlock = [
+        `      TLC_RELEASE_TAG: "${tlcReleaseTag}"`,
+        `      TLC_VERSION: "${tlcVersion}"`,
+        `      TLC_SHA256: "${tlcSha256}"`,
+      ].join('\n');
+      ctx.updateMarkedFile('.github/workflows/test.yml', [['tlc-pin', tlcBlock]], {
+        source: 'contracts/release-manifest.json',
+        target: 'release',
+        style: 'hash',
+      });
+    }
+  }
+
   // 5. Verify CI workflows pin node-version to nodeCiVersion
   const ciWorkflows = [
     '.github/workflows/test.yml',

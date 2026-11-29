@@ -498,8 +498,7 @@ it('explains the failed checker phase in the decision view and trace result',
     const projectRoot = sandbox(t);
     const feature = 'diagnostics';
     fs.mkdirSync(path.join(projectRoot, 'specs', feature), { recursive: true });
-    const original = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const original = path.join(REPO_ROOT, 'tests/fixtures/project-skills/formal-review-reservation/reservation-observed.ndjson');
     const options = { projectRoot, feature, round: 99, mode: 'strict', tlaPath: reservation, runId: 'checker-diagnostics' };
     const good = runFormalGate({ ...options, tracePath: original });
     assert.equal(good.status, 'PASS');
@@ -597,8 +596,7 @@ it(
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = path.join(REPO_ROOT, 'tests/fixtures/project-skills/formal-review-reservation/reservation-observed.ndjson');
     const run = (source) => {
       fs.writeFileSync(model, source);
       return runFormalGate({ projectRoot, tlaPath: model, mode: 'strict', tracePath });
@@ -675,8 +673,7 @@ it(
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = path.join(REPO_ROOT, 'tests/fixtures/project-skills/formal-review-reservation/reservation-observed.ndjson');
     const cases = [
       ...['\n', '\r\n', '\t', '\f', '\u00a0'].map((gap) =>
         ['separator ' + JSON.stringify(gap), '----' + gap + 'MODULE Pretend ----\nUnclosed " in prose\n' + original, true]),
@@ -734,8 +731,7 @@ it(
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
     const real = 'Spec == Init /\\ [][Next]_vars';
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = path.join(REPO_ROOT, 'tests/fixtures/project-skills/formal-review-reservation/reservation-observed.ndjson');
     function nativeBaseline() {
       const metadata = fs.mkdtempSync(path.join(projectRoot, 'native-states-'));
       return spawnSync('java', ['-cp', process.env.TLA2TOOLS_JAR, 'tlc2.TLC',
@@ -803,7 +799,9 @@ it(
           'Spec ==',
           [
             'AlternateInit == Init',
-            'Permitted == Next /\\ phase[1] # "acquire"',
+            // Block only actor 1's Acquire so the baseline stays non-vacuous
+            // (REQ-024 coverage) while the observed Acquire(1) is unreachable.
+            'Permitted == Next /\\ ~Acquire(1)',
             'Restricted == AlternateInit /\\ [][Permitted]_vars',
             'Complex == AlternateInit /\\ [][Permitted]_vars',
             '          /\\ WF_vars(Next)',
@@ -834,9 +832,9 @@ it(
       if (selector.endsWith('Complex')) {
         assert.match(result.errors.join(' '), /SPECIFICATION/);
       } else {
-        assert.equal(result.checker.baseline.ok, true);
+        assert.equal(result.checker.baseline.ok, true, JSON.stringify(result.checker.baseline));
         assert.equal(result.checker.negative.ok, true);
-        assert.equal(result.checker.replay.status, 0, JSON.stringify(result));
+        assert.equal(result.checker.replay?.status, 0, JSON.stringify(result));
         const replayModel = fs.readFileSync(path.join(projectRoot, result.evidence, 'SDDTraceReplay.tla'), 'utf8');
         assert.match(replayModel, /TraceInit == AlternateInit /);
         assert.match(replayModel, /Permitted \/\\ Acquire\(1\)/);
@@ -855,8 +853,10 @@ it(
         ' replay=' + result.checker?.replay?.distinctStates + ' status=' + result.status);
       assert.equal(result.checker?.baseline?.distinctStates, 1);
       assert.equal(result.status, 'FAIL', 'the constrained model cannot replay the observation');
-      assert.equal(result.checker.replay.status, 0);
-      assert.equal(result.checker.replay.distinctStates, 1);
+      // v23-audit-remediation REQ-024: a constraint that leaves only Init is now
+      // caught as a vacuous baseline before the replay is attempted.
+      assert.match(result.errors.join(' '), /Vacuous actions/);
+      assert.equal(result.checker.replay, undefined);
     }
     // A supported TLC property is outside the finite-prefix replay contract,
     // even when it shares a line with the preceding invariant.
@@ -1060,7 +1060,8 @@ it(
         : JSON.stringify(checked);
       assert.equal(checked.status, 'PASS', detail);
       assert.equal(checked.checker.negative.violatedInvariant, invariant);
-      assert.ok(fs.existsSync(path.join(projectRoot, checked.evidence, 'negative-SpecTE.tla')));
+      // REQ-023: counterexamples are dumped as JSON (-dumpTrace json), not as SpecTE modules.
+      assert.ok(fs.existsSync(path.join(projectRoot, checked.evidence, 'negative-counterexample-negative.json')));
       if (events) {
         assert.equal(checked.checker.replay.violatedInvariant, 'TraceIncomplete');
         if (invariant === 'SingleOwner' && process.env.APALACHE_JAR) {
@@ -1105,3 +1106,239 @@ it(
     }
   },
 );
+
+// ---------------------------------------------------------------------------
+// v23-audit-remediation T-006 / T-019 / T-020 (AC-015, AC-031, AC-032)
+// ---------------------------------------------------------------------------
+import {
+  TLC_EXIT_STATUS,
+  parseActionCoverage,
+  parseTlcToolMessages,
+  readMinStatesBound,
+  violatedInvariantFrom,
+} from '../plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs';
+import { planFormalRuns } from '../scripts/run-formal-models.mjs';
+
+const FORMAL = path.join(REPO_ROOT, 'specs/self-verification/formal');
+const PINNED_TLC = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts/release-manifest.json'), 'utf8')).tlcVersion;
+const toolMsg = (code, body, severity = 0) => `@!@!@STARTMSG ${code}:${severity} @!@!@\n${body}\n@!@!@ENDMSG ${code} @!@!@\n`;
+const OK_TOOL = toolMsg(2262, PINNED_TLC) + toolMsg(2772, '<Acquire line 1, col 1 to line 1, col 7 of module Reservation>: 1:3') + toolMsg(2193, 'Model checking completed. No error has been found.');
+
+function reservationGate(t, runner, more = {}) {
+  const dir = sandbox(t);
+  const negCfg = path.join(dir, 'Reservation.negative.cfg');
+  fs.writeFileSync(negCfg, 'SPECIFICATION Spec\nCONSTANT UseLock = FALSE\nINVARIANT OneAccepted\n', 'utf8');
+  return runFormalGate({
+    projectRoot: REPO_ROOT,
+    tlaPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.tla',
+    cfgPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.cfg',
+    negativeCfgPath: negCfg,
+    expectedViolatedInvariant: 'OneAccepted',
+    mappingPath: 'tests/fixtures/project-skills/formal-review-reservation/mapping.json',
+    adapter: 'tlc',
+    mode: 'strict',
+    execRunner: runner,
+    ...more,
+  });
+}
+const isNegative = (cmd) => cmd.args.some((a) => String(a).includes('negative.cfg'));
+
+describe('AC-031 TLC verdicts come from exit codes and -tool messages', () => {
+  it('passes -tool, -noGenerateSpecTE and -dumpTrace json, never -generateSpecTE', (t) => {
+    const seen = [];
+    const res = reservationGate(t, (cmd) => {
+      seen.push(cmd.args);
+      return isNegative(cmd) ? { status: 12, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) } : { status: 0, stdout: OK_TOOL };
+    });
+    assert.equal(res.status, 'PASS', JSON.stringify(res.errors));
+    for (const args of seen) {
+      assert.ok(args.includes('-tool') && args.includes('-noGenerateSpecTE'), args.join(' '));
+      assert.ok(!args.includes('-generateSpecTE'));
+      assert.equal(args[args.indexOf('-dumpTrace') + 1], 'json');
+    }
+    assert.ok(seen[0].includes('-coverage'), 'baseline runs with -coverage');
+    assert.ok(!seen[1].includes('-coverage'), 'negative does not need coverage');
+  });
+
+  it('judges a reworded violation message by exit 12 and the coded message', (t) => {
+    const res = reservationGate(t, (cmd) =>
+      isNegative(cmd)
+        ? { status: 12, stdout: toolMsg(2110, 'The safety property OneAccepted does not hold in this behavior!', 1) }
+        : { status: 0, stdout: OK_TOOL.replace('Model checking completed. No error has been found.', 'Done; all clear.') },
+    );
+    assert.equal(res.status, 'PASS', JSON.stringify(res.errors));
+    assert.equal(res.checker.negative.violatedInvariant, 'OneAccepted');
+  });
+
+  it('fails on an exit code outside the EC.java table (e.g. 99)', (t) => {
+    assert.equal(TLC_EXIT_STATUS[99], undefined);
+    assert.equal(TLC_EXIT_STATUS[75], 'FAILURE_SPEC_EVAL');
+    const res = reservationGate(t, () => ({ status: 99, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) }));
+    assert.equal(res.status, 'FAIL');
+    assert.match(res.errors[0], /Unknown TLC exit code 99/);
+  });
+
+  it('fails a negative control that exits 12 for a different invariant', (t) => {
+    const res = reservationGate(t, (cmd) =>
+      isNegative(cmd) ? { status: 12, stdout: toolMsg(2110, 'Invariant TypeOK is violated.', 1) } : { status: 0, stdout: OK_TOOL },
+    );
+    assert.equal(res.status, 'FAIL');
+  });
+
+  it('fails a baseline that exits 0 without the coded success message', (t) => {
+    const res = reservationGate(t, (cmd) =>
+      isNegative(cmd) ? { status: 12, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) } : { status: 0, stdout: toolMsg(2262, PINNED_TLC) + toolMsg(2772, '<A line 1>: 1:1') },
+    );
+    assert.equal(res.status, 'FAIL');
+  });
+
+  it('fails when the TLC version differs from the pinned one', (t) => {
+    const res = reservationGate(
+      t,
+      (cmd) => (isNegative(cmd) ? { status: 12, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) } : { status: 0, stdout: OK_TOOL.replace(PINNED_TLC, 'TLC2 Version 2.19 of 08 August 2024') }),
+      { expectedTlcVersion: PINNED_TLC },
+    );
+    assert.equal(res.status, 'FAIL');
+    assert.match(res.errors[0], /TLC version mismatch/);
+  });
+
+  it('parses coded messages, coverage and the violated invariant by whole word', () => {
+    const msgs = parseTlcToolMessages(toolMsg(2110, 'Invariant OneAcceptedX is violated.') + toolMsg(2772, '<Publish line 3, col 1 to line 3, col 7 of module M>: 0:0'));
+    assert.equal(violatedInvariantFrom({ log: '', messages: msgs, declared: ['OneAccepted'] }), null);
+    assert.deepEqual(parseActionCoverage(msgs), [{ action: 'Publish', distinct: 0, total: 0 }]);
+    assert.equal(readMinStatesBound('MinStatesReached == TLCGet("stats").distinct >= 30\n'), 30);
+  });
+});
+
+describe('AC-032 vacuity: coverage and the state floor', () => {
+  it('fails a baseline whose action is never enabled (coverage total 0)', (t) => {
+    const res = reservationGate(t, (cmd) =>
+      isNegative(cmd)
+        ? { status: 12, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) }
+        : { status: 0, stdout: OK_TOOL + toolMsg(2772, '<Publish line 3, col 1 to line 3, col 7 of module Reservation>: 0:0') },
+    );
+    assert.equal(res.status, 'FAIL');
+    assert.match(res.errors[0], /Vacuous actions .*Publish/);
+  });
+
+  it('fails a baseline with -tool output but no coverage at all', (t) => {
+    const res = reservationGate(t, (cmd) =>
+      isNegative(cmd) ? { status: 12, stdout: toolMsg(2110, 'Invariant OneAccepted is violated.', 1) } : { status: 0, stdout: toolMsg(2193, 'ok') },
+    );
+    assert.equal(res.status, 'FAIL');
+  });
+
+  it('every shipped model declares MinStatesReached equal to mapping min_distinct_states', () => {
+    const mapping = JSON.parse(fs.readFileSync(path.join(FORMAL, 'mapping.json'), 'utf8'));
+    for (const [model, contract] of Object.entries(mapping.models)) {
+      const bound = readMinStatesBound(fs.readFileSync(path.join(FORMAL, model + '.tla'), 'utf8'));
+      assert.equal(bound, contract.min_distinct_states, model);
+      assert.ok(bound >= 1, model);
+    }
+  });
+
+  it('rejects a mapping floor that disagrees with the model (TOOL_ERROR)', (t) => {
+    const root = sandbox(t);
+    const dir = path.join(root, 'formal');
+    fs.cpSync(FORMAL, dir, { recursive: true });
+    const mapping = JSON.parse(fs.readFileSync(path.join(dir, 'mapping.json'), 'utf8'));
+    mapping.models.TaskLock.min_distinct_states += 1;
+    fs.writeFileSync(path.join(dir, 'mapping.json'), JSON.stringify(mapping));
+    const res = runFormalGate({ projectRoot: root, tlaPath: 'formal/TaskLock.tla', adapter: 'tlc', mode: 'strict', execRunner: () => ({ status: 0, stdout: OK_TOOL }) });
+    assert.equal(res.status, 'TOOL_ERROR');
+    assert.match(res.errors[0], /min_distinct_states/);
+  });
+});
+
+describe('AC-015 formal-models plan covers every CFG', () => {
+  it('references all CFGs, each negative names an invariant its CFG declares', () => {
+    const { runs, configCount } = planFormalRuns(REPO_ROOT);
+    assert.equal(configCount, fs.readdirSync(FORMAL).filter((f) => f.endsWith('.cfg') && !f.endsWith('.scale.cfg')).length);
+    assert.equal(runs.length, configCount - 7);
+    for (const run of runs) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, run.negativeCfg), 'utf8');
+      assert.match(text, new RegExp('^(INVARIANT|PROPERTY)\\s+' + run.expected + '\\s*$', 'm'), run.negativeCfg);
+    }
+  });
+
+  it('fails on a CFG that mapping.json does not reference', (t) => {
+    const root = sandbox(t);
+    fs.cpSync(FORMAL, path.join(root, 'specs/self-verification/formal'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'specs/self-verification/formal/TaskLock.extra.negative.cfg'), 'SPECIFICATION Spec\n');
+    assert.throws(() => planFormalRuns(root), /not referenced by mapping\.json/);
+  });
+
+  it('test.yml formal-models job is required, pins TLC by SHA-256, and never passes --base-ref', () => {
+    const wf = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/test.yml'), 'utf8');
+    const start = wf.indexOf('\n  formal-models:');
+    assert.ok(start > 0, 'formal-models job exists');
+    const rest = wf.slice(start + 1);
+    const next = rest.search(/\n  [a-z0-9-]+:\n/);
+    const job = next > 0 ? rest.slice(0, next) : rest;
+    assert.match(job, /sha256sum -c/);
+    assert.match(job, /run-formal-models\.mjs/);
+    assert.match(job, /SDD_REQUIRE_TLC: "1"/);
+    assert.doesNotMatch(job, /--base-ref/);
+    const required = wf.slice(wf.indexOf('\n  required-checks:'));
+    assert.match(required, /needs:[\s\S]*formal-models/);
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts/release-manifest.json'), 'utf8'));
+    assert.match(manifest.tlcSha256, /^[0-9a-f]{64}$/);
+    assert.ok(wf.includes(manifest.tlcSha256), 'test.yml carries the manifest tlcSha256 (sync-ssot)');
+  });
+});
+
+// Real TLC runs: the formal-models CI job sets TLA2TOOLS_JAR and SDD_REQUIRE_TLC=1,
+// so a missing jar there is a failure, not a skip.
+const TLC_JAR = process.env.TLA2TOOLS_JAR && fs.existsSync(process.env.TLA2TOOLS_JAR) ? path.resolve(process.env.TLA2TOOLS_JAR) : null;
+if (process.env.SDD_REQUIRE_TLC === '1' && !TLC_JAR) throw new Error('SDD_REQUIRE_TLC=1 but TLA2TOOLS_JAR is not a file');
+describe('AC-031/AC-032 with the pinned TLC', { skip: TLC_JAR ? false : 'TLA2TOOLS_JAR not set (formal-models CI job runs these)' }, () => {
+  function realGate(t, mutate, model = 'GateLifecycle', negative = 'GateLifecycle.drift.negative.cfg', expected = 'NoDriftPass') {
+    const root = sandbox(t);
+    const dir = path.join(root, 'formal');
+    fs.cpSync(FORMAL, dir, { recursive: true });
+    mutate?.(dir);
+    const res = runFormalGate({
+      projectRoot: root, tlaPath: `formal/${model}.tla`, cfgPath: `formal/${model}.cfg`, negativeCfgPath: `formal/${negative}`,
+      expectedViolatedInvariant: expected, adapter: 'tlc', mode: 'strict', jarPath: TLC_JAR, runId: 'formal-test', expectedTlcVersion: PINNED_TLC, ci: true,
+    });
+    return Object.assign(res, { root });
+  }
+
+  it('records the TLC version and a -dumpTrace json counterexample in the evidence', (t) => {
+    const res = realGate(t);
+    assert.equal(res.status, 'PASS', JSON.stringify(res.errors));
+    assert.equal(res.tlcVersion, PINNED_TLC);
+    assert.equal(res.checker.negative.counterexample, 'counterexample-negative.json');
+    const evidence = path.join(res.root, res.evidence);
+    const dumped = JSON.parse(fs.readFileSync(path.join(evidence, 'negative-counterexample-negative.json'), 'utf8'));
+    assert.ok(Array.isArray(dumped.counterexample?.action) && dumped.counterexample.action.length > 0);
+    assert.match(fs.readFileSync(path.join(evidence, 'baseline.log'), 'utf8'), /TLC2 Version 2026\.11\.28/);
+    assert.ok(res.checker.baseline.coverage.length >= 1);
+  });
+
+  it('fails the baseline when an action guard is FALSE (vacuous action)', (t) => {
+    const res = realGate(t, (dir) => {
+      const file = path.join(dir, 'GateLifecycle.tla');
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^Escalate == /m, 'Escalate == /\\ FALSE '));
+    });
+    assert.equal(res.status, 'FAIL');
+    assert.match(res.errors[0], /Vacuous actions .*Escalate|fewer than/);
+  });
+
+  it('fails the baseline when the state space is below the floor', (t) => {
+    const res = realGate(t, (dir) => {
+      const tla = path.join(dir, 'GateLifecycle.tla');
+      fs.writeFileSync(tla, fs.readFileSync(tla, 'utf8').replace(/distinct >= \d+/, 'distinct >= 1000'));
+      const mapping = JSON.parse(fs.readFileSync(path.join(dir, 'mapping.json'), 'utf8'));
+      mapping.models.GateLifecycle.min_distinct_states = 1000;
+      fs.writeFileSync(path.join(dir, 'mapping.json'), JSON.stringify(mapping));
+    });
+    assert.equal(res.status, 'FAIL');
+    assert.match(res.errors[0], /Post-condition MinStatesReached failed/);
+  });
+
+  it('a negative CFG used in place of the baseline fails (no false negative)', (t) => {
+    const res = realGate(t, (dir) => fs.copyFileSync(path.join(dir, 'GateLifecycle.drift.negative.cfg'), path.join(dir, 'GateLifecycle.cfg')));
+    assert.equal(res.status, 'FAIL');
+  });
+});

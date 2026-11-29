@@ -1,0 +1,56 @@
+name: Mirror pinned TLC (manual)
+
+# v23-audit-remediation design 7.1: the formal-models job downloads
+# tla2tools.jar from this repository's release `<tlcReleaseTag>` and fails
+# unless it matches `tlcSha256` in contracts/release-manifest.json.
+# TLC nightlies are replaced daily upstream, so a maintainer mirrors a
+# verified build here once per TLC update. The job refuses any jar whose
+# SHA-256 differs from the manifest.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "URL of the tla2tools.jar to mirror (must match tlcSha256 in the manifest)"
+        required: true
+        default: "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download and verify against the manifest
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          set -euo pipefail
+          tag="$(jq -r .tlcReleaseTag contracts/release-manifest.json)"
+          sha="$(jq -r .tlcSha256 contracts/release-manifest.json)"
+          curl -fsSL --retry 3 -o tla2tools.jar "$SOURCE_URL"
+          echo "${sha}  tla2tools.jar" | sha256sum -c -
+          echo "TLC_TAG=${tag}" >> "$GITHUB_ENV"
+
+      - name: Create the release (idempotent)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TLC_TAG" >/dev/null 2>&1; then
+            echo "release $TLC_TAG already exists; not overwriting"
+            exit 0
+          fi
+          gh release create "$TLC_TAG" tla2tools.jar \
+            --title "$TLC_TAG (pinned TLC for formal-models CI)" \
+            --notes "Mirror of tla2tools.jar for the formal-models CI job. SHA-256 is recorded in contracts/release-manifest.json (tlcSha256)." \
+            --prerelease

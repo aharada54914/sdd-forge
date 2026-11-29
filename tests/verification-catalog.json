@@ -1585,7 +1585,10 @@
       "triggers": [
         "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs",
         "plugins/sdd-quality-loop/scripts/v2/formal-*.mjs",
-        "specs/self-verification/formal/**"
+        "specs/self-verification/formal/**",
+        "scripts/run-formal-models.mjs",
+        "contracts/release-manifest.json",
+        "tests/fixtures/project-skills/formal-review-reservation/**"
       ]
     },
     {

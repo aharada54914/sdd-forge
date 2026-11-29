@@ -1,5 +1,5 @@
 ----------------------------- MODULE GateLifecycle -----------------------------
-EXTENDS Naturals
+EXTENDS Naturals, TLC
 CONSTANT
     \* @type: Int;
     MaxRounds,
@@ -62,4 +62,9 @@ RetryBound == rounds <= MaxRounds
 EscalationRequiresOQ == (status = "Blocked" \/ (tamper /\ gateVerdict = "FAIL")) => oq
 NoTamperRepair == status = "InProgress" => ~tamper
 NoDriftPass == gateVerdict = "PASS" => drift /= "UNDECLARED_DRIFT"
+
+\* Vacuity floor (v23-audit-remediation REQ-024): the baseline must reach at least
+\* this many distinct states. Checked by run-formal-gate.mjs via cfg POSTCONDITION;
+\* must equal mapping.json min_distinct_states (80% of the measured count).
+MinStatesReached == TLCGet("stats").distinct >= 30
 ===============================================================================

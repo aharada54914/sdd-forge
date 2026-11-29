@@ -1,5 +1,5 @@
 --------------------------- MODULE ReviewReservation ---------------------------
-EXTENDS Naturals, FiniteSets
+EXTENDS Naturals, FiniteSets, TLC
 CONSTANT UseLock
 Actors == {1, 2}
 VARIABLES phase, lock, ledger, seq, usedNonces, accepted
@@ -46,4 +46,9 @@ Spec == Init /\ [][Next]_vars
 OneAccepted == Cardinality(accepted) <= 1
 NonceSingleUse == ledger <= 1
 SequenceConsistent == seq = ledger
+
+\* Vacuity floor (v23-audit-remediation REQ-024): the baseline must reach at least
+\* this many distinct states. Checked by run-formal-gate.mjs via cfg POSTCONDITION;
+\* must equal mapping.json min_distinct_states (80% of the measured count).
+MinStatesReached == TLCGet("stats").distinct >= 12
 ================================================================================

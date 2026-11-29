@@ -1,5 +1,5 @@
 --------------------------- MODULE CloudDeployment ---------------------------
-EXTENDS Naturals
+EXTENDS Naturals, TLC
 CONSTANT EnforceApplyGuards
 
 States == {
@@ -100,4 +100,9 @@ Spec == Init /\ [][Next]_vars
 ApplyRequiresFreshPreviewAndApproval ==
     (state \in {"APPLY_AUTHORIZED", "EXECUTING", "OBSERVED", "VERIFIED", "EVIDENCE_COMPLETE"})
         => (previewFresh = TRUE /\ approvalValid = TRUE /\ lockValid = TRUE)
+
+\* Vacuity floor (v23-audit-remediation REQ-024): the baseline must reach at least
+\* this many distinct states. Checked by run-formal-gate.mjs via cfg POSTCONDITION;
+\* must equal mapping.json min_distinct_states (80% of the measured count).
+MinStatesReached == TLCGet("stats").distinct >= 12
 ================================================================================

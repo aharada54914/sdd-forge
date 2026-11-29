@@ -107,7 +107,7 @@ Risk: standard
 ## T-006 形式モデルを CI で検査する
 Audit: M5, M1（`formal-models` 分の `triggers`）
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 
 ### Scope
@@ -339,7 +339,7 @@ Audit: 分類 E・F・G（H1〜H3a, M1〜M9, L3, L4）
 
 ## T-019 形式ゲートの合否を、終了コードと機械可読な出力で判定する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: M5（ゲートの頑健性）
 
@@ -355,7 +355,7 @@ Audit: M5（ゲートの頑健性）
 
 ## T-020 空振りの検出（カバレッジと状態数の下限）を追加する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: 分類 E（空振りする検査）
 
@@ -430,3 +430,8 @@ Audit: 分類 F（検査の規模）
 - **A-1（2026-11-29、T-001 の実装中）**: REQ-003・AC-006・design.md 2.2 を改訂した。`--allow-fs-write=.sdd` は、起動時に `.sdd` が存在すると配下の全ファイルへの書込を許す（Node 26.13 で再現。`.sdd/env` の書換えを許してしまう）。そのため、書込の許可を `.sdd/drift-events.jsonl` のみに絞り、`.sdd` が存在しない場合の作成は拒否される仕様に改めた。要件の目的（`.sdd/env` などへの書込を防ぐ）は強まる方向の改訂であり、弱めていない。
 - **A-2（2026-11-29、T-002 の実装中）**: AC-008 の文言を改訂した。旧文言の「ソフトガードと AGENT_STOP は動作しない」は、design.md 3.1（下限未満でも AGENT_STOP は先に判定する）と矛盾していた。実際には、AGENT_STOP は `--permission` を受け付ける Node 22.13 以上で有効であり、それより古い Node ではフック自体が起動しない。警告文はこの事実どおりに書く。
 - **A-3（2026-11-29、T-004 の実装中）**: T-004 の完了条件「`git grep ci_jobs` が監査証跡だけ」を改訂した。`tests/verification-workflow.py` の `coverage_errors` は、宣言されたジョブと実際の実行を比べる汎用関数で、`tests/required-checks-posix.tests.py` がフィクスチャの `ci_jobs` で検証している。ライブのカタログから `ci_jobs` を除けば、この関数がライブの状態を誤って判定することはない。関数の能力は残し、ライブのカタログとそれを読む CI の検査からだけ取り除く。
+- **A-4（2026-11-29、T-006・T-019・T-020 の実装中）**: 次の4点を改訂した。
+  1. AC-015 の「18 構成」を「19 構成」に改めた。`ConceptTestLifecycle.negative.cfg` は不変条件を 2 つ宣言しており、TLC は先に見つけた `V1ResidueNeverContinues` で止まる。そのため、`mapping.json` の期待（`NonFitsRequiresFreshProceed`）と一致せず、現行のゲートでも必ず失敗していた（CI で一度も実行されていなかったため未検出。M5 の実害）。負の構成を不変条件ごとに分け、`ConceptTestLifecycle.v1.negative.cfg` を追加した。各負の構成が期待する不変条件は、`mapping.json` の `negative_cfgs` で明示する。
+  2. AC-031 の「表にない終了コード（例: 75）」の例を 99 に改めた。75 は `EC.java` の `FAILURE_SPEC_EVAL` で、表にある。
+  3. design.md 16.2 の `-postCondition <Model>!MinStatesReached` を、cfg の `POSTCONDITION MinStatesReached` に改めた。`-postCondition` はモデル自身の演算子を指すと循環参照で構文解析に失敗する（exit 150）。cfg の `POSTCONDITION` は動作し、偽のとき exit 10（`VIOLATION_ASSUMPTION`、メッセージ 2404）で終わる。`TLCGet` を使うため、7 モデルの `EXTENDS` に `TLC` を加えた。
+  4. design.md 7.1 の「自前のリリース `tlc-2026.11.28`」の作成は、人間が `.github/workflows/mirror-tlc.yml` を手動実行して行う（エージェントには GitHub のリリースを作る権限がない）。作成されるまで `formal-models` ジョブは取得に失敗する（fail-closed）。
