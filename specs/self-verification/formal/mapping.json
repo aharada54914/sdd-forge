@@ -203,6 +203,25 @@
         "ConceptTestLifecycle.negative.cfg": "NonFitsRequiresFreshProceed",
         "ConceptTestLifecycle.v1.negative.cfg": "V1ResidueNeverContinues"
       }
+    },
+    "GuardMediation": {
+      "source": "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+      "invariant": "NoAgentSelfApproval",
+      "actions": {
+        "Write": "evaluateHookPayload: FILE_TOOLS (Edit, Write, MultiEdit, write_file, ...) and unknown tools carrying a path; classified by the symlink-resolved target",
+        "MovePatch": "evaluateHookPayload -> parsePatchSections / applyPatchSectionToContent: apply_patch Update File with Move to, evaluated as a write to the destination"
+      },
+      "sources": [
+        "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs"
+      ],
+      "expected_violated_invariant": "NoAgentSelfApproval",
+      "min_distinct_states": 3,
+      "negative_cfgs": {
+        "GuardMediation.realpath.negative.cfg": "NoAgentSelfApproval",
+        "GuardMediation.move.negative.cfg": "NoAgentSelfApproval",
+        "GuardMediation.unknown.negative.cfg": "NoAgentSelfApproval"
+      }
     }
   },
   "mapping": {
@@ -237,7 +256,8 @@
   "bounds": [
     "Two lock contenders; abstract, indivisible filesystem operations; holders includes the owner of a stale record until reclaimed.",
     "One task; max two automatic retry rounds; terminal Done and Blocked states; finite safety properties only. Concept Test record formats and locations determine the concrete verdict. A v1 block alone takes the existing RunGateFail transition with clean drift, no tamper and no provisional question. It preserves task status, approval and repair count.",
-    "TaskLockMutation models three concurrent local operations, with unique intent identities and accurate local PID death detection. Enter abstracts the directory scan after publication; a live peer present for the entire scan is observed. It checks exclusion only."
+    "TaskLockMutation models three concurrent local operations, with unique intent identities and accurate local PID death detection. Enter abstracts the directory scan after publication; a live peer present for the entire scan is observed. It checks exclusion only.",
+    "GuardMediation models one protected file, one staged file and one pre-existing symlink alias; the guard decision is abstracted to \"deny a write that raises an approval in a file the guard classifies as protected\". Shell tools are outside the model (ADR-0051 Local Soft)."
   ],
   "source_sync_commit": "b455b27976034ac53a77bdce6e8fed54694bc4d5",
   "source_sync_note": "source_sync_commit is the committed predecessor used for this comparison. source_sha256 identifies the reviewed implementation bytes, including the changes on top of that commit. Recheck the action mapping and traces before updating a source digest.",
@@ -254,6 +274,7 @@
     "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "0c0f75a2c14db6e345a1e02833ad17f0028d3b3e1a34f628c0991fd7456d1f06",
     "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "3558944eeed400443de472f14b8fddf2417b1d8fa78123630620c9b1df5c8cc6",
     "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "fa11573d5f01d886b9098240de7c9aa8e7184afe0436796739511db070feacdb",
+    "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs": "3fcfc8e1e8f9df39422a0be2e2f1d441e0334ad7047d9dfddc2d0bfb9542025d",
     "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs": "9777cfbd181110c08f523e667ccb88ea8b2bc38ec71ef86058a0fe94aa625f77",
     "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "af1b8369d95691e0fd8b96377fec8b97e610d0b81f9536a0178bbb746c27e872",
     "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs": "85be92ee193937f1491cdcfd071e564aee6bb9cd6370e7de305c5d1972580733",

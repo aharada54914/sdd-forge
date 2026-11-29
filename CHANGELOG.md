@@ -15,7 +15,7 @@ v2.3.1 として公開する予定の変更（v23-audit-remediation、`specs/v23
 
 - **[CL-2.3.1-05] H1（影響: v2.3.0）**: `NODE_OPTIONS` が設定されていると Node.js 26.13 は `--config-file` の `nodeOptions` を全て無視し、フックと `sdd-doctor` の権限モデルが効いていなかった。Antigravity のフックは権限フラグなしでガードを起動していた。CLI フラグでの起動に統一し、全フック定義を敵対的に起動する試験（`tests/v2-hook-launch-adversarial.test.mjs`）を追加した。
 - **[CL-2.3.1-06] H3・H3a（影響: v2.3.0）**: フックが `--env-file-if-exists=.sdd/env` を付けて起動していたため、リポジトリ内の `.sdd/env` に `NODE_OPTIONS=--import=...` を書くとツール呼び出しのたびに任意コードが実行でき、`SDD_ALLOW_SPEC_EDIT=1` を書くと `strict` モードの承認済み仕様ガードが解除できた。`.sdd/env` を読まないように変更した。
-- **[CL-2.3.1-07] M7（影響: v2.0.0 以降）**: ソフトガードの自己承認抑止に3つのすり抜け経路があった（シンボリックリンク経由の書込、`apply_patch` の `*** Move to:`、ファイルパスを持つ未知のツール）。実パスでの分類、移動先の評価、未知ツールの `path`/`edits` 評価で塞いだ。
+- **[CL-2.3.1-07] M7（影響: v2.0.0 以降）**: ソフトガードの自己承認抑止に3つのすり抜け経路があった（シンボリックリンク経由の書込、`apply_patch` の `*** Move to:`、ファイルパスを持つ未知のツール）。実パスでの分類（リンク先がまだ無い宙ぶらりんのシンボリックリンクも、`readlink` でたどって分類する）、移動先の評価、未知ツールの `path`/`edits` 評価で塞いだ。宙ぶらりんのリンクの経路は、`GuardMediation` モデルと同じ語彙の全探索試験（`tests/v2-guard-mediation-conformance.test.mjs`）で見つかった。
 
 ### Removed
 

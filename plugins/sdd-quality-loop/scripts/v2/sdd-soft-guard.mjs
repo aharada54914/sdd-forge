@@ -402,7 +402,7 @@ function evaluateSingleMutation({ filePath, oldContent, newContent, fallbackOldS
   // target. For a new file, its existing parent may itself be a symlink.
   const receiptPath = /^specs\/[^/]+\/concept-test\.decision\.json$/i;
   const resolvedParent = safeRealpath(path.dirname(filePath));
-  const targets = [path.resolve(filePath), path.join(resolvedParent, path.basename(filePath)), safeRealpath(filePath)];
+  const targets = [path.resolve(filePath), path.join(resolvedParent, path.basename(filePath)), safeRealpath(filePath), followLinkTarget(filePath)];
   if (targets.some(target => [effectiveRoot, projectRoot].some(root =>
     receiptPath.test(toPosixPath(path.relative(root, target)))))) {
     return { decision: 'deny', reason: CONCEPT_DECISION_MSG, warning: null };
@@ -730,10 +730,31 @@ function buildUnknownToolMessage(toolName, absPath, projectRoot) {
   );
 }
 
+/**
+ * Follows a symlink chain with readlink, also when the final target does not
+ * exist yet. realpath fails on a dangling link, but writing through it creates
+ * the target (e.g. an alias of tasks.md after tasks.md was moved away), so the
+ * guard must classify the would-be target (found by T-013 conformance).
+ */
+function followLinkTarget(filePath) {
+  let current = path.resolve(filePath);
+  for (let hop = 0; hop < 40; hop += 1) {
+    let link;
+    try {
+      if (!fs.lstatSync(current).isSymbolicLink()) break;
+      link = fs.readlinkSync(current);
+    } catch {
+      break;
+    }
+    current = path.resolve(safeRealpath(path.dirname(current)), link);
+  }
+  return path.join(safeRealpath(path.dirname(current)), path.basename(current));
+}
+
 /** The addressed path plus its symlink-resolved forms (file and parent). */
 function resolvedTargetPaths(filePath) {
   const resolvedParent = safeRealpath(path.dirname(filePath));
-  return [...new Set([path.resolve(filePath), path.join(resolvedParent, path.basename(filePath)), safeRealpath(filePath)])];
+  return [...new Set([path.resolve(filePath), path.join(resolvedParent, path.basename(filePath)), safeRealpath(filePath), followLinkTarget(filePath)])];
 }
 
 function parseArgs(argv) {

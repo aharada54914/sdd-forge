@@ -113,6 +113,62 @@ describe('v23 REQ-001/018: hook launcher discovery and flag parity', { skip: FLO
     }
   });
 
+  // AC-026 meta-tests: the checks above must catch a reintroduced leak.
+  function launchViolations(root) {
+    const found = discoverHookLaunchers(root);
+    const violations = [];
+    for (const launcher of found) {
+      let flags;
+      try {
+        flags = extractLaunchFlags(launcher);
+      } catch (error) {
+        violations.push(`${launcher.id}: ${error.message}`);
+        continue;
+      }
+      if (JSON.stringify(flags) !== JSON.stringify([...HOOK_PERMISSION_FLAGS])) violations.push(`${launcher.id}: flags differ`);
+      for (const flag of flags) if (FORBIDDEN_LAUNCH_ARGS.includes(flag.split('=')[0])) violations.push(`${launcher.id}: forbidden ${flag}`);
+    }
+    return { found, violations };
+  }
+  function copyPlugins(t) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-hook-meta-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.cpSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/hooks'), path.join(root, 'plugins/sdd-quality-loop/hooks'), { recursive: true });
+    fs.cpSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/hooks.json'), path.join(root, 'plugins/sdd-quality-loop/hooks.json'));
+    fs.cpSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/gemini/hooks'), path.join(root, 'plugins/sdd-quality-loop/gemini/hooks'), { recursive: true });
+    return root;
+  }
+
+  it('AC-026: a new hook definition without permission flags fails discovery parity (Antigravity-style leak)', (t) => {
+    const root = copyPlugins(t);
+    assert.deepEqual(launchViolations(root).violations, [], 'copied definitions start clean');
+    fs.mkdirSync(path.join(root, 'plugins/sdd-new-host'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'plugins/sdd-new-host/hooks.json'), JSON.stringify({
+      hooks: { PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: 'node ./scripts/v2/sdd-soft-guard.mjs --emit exit' }] }] },
+    }));
+    const { found, violations } = launchViolations(root);
+    assert.equal(found.length, launchers.length + 1, 'the new launcher is discovered');
+    assert.ok(violations.some((v) => v.startsWith('plugins/sdd-new-host/hooks.json')), violations.join('\n'));
+  });
+
+  it('AC-026: putting --env-file-if-exists=.sdd/env back into a hook fails the static check', (t) => {
+    const root = copyPlugins(t);
+    const file = path.join(root, 'plugins/sdd-quality-loop/hooks/claude-hooks.json');
+    const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const handler = Object.values(json.hooks).flat()[0].hooks[0];
+    handler.args.splice(handler.args.indexOf('--disallow-code-generation-from-strings') + 1, 0, '--env-file-if-exists=.sdd/env');
+    fs.writeFileSync(file, JSON.stringify(json, null, 2));
+    const { violations } = launchViolations(root);
+    assert.ok(violations.some((v) => /forbidden --env-file-if-exists/.test(v)), violations.join('\n'));
+  });
+
+  it('AC-026: a launcher shape the parser does not know fails loudly instead of being skipped', (t) => {
+    const root = copyPlugins(t);
+    fs.mkdirSync(path.join(root, 'plugins/sdd-odd-host'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'plugins/sdd-odd-host/hooks.json'), JSON.stringify({ run: { guard: 'sdd-soft-guard.mjs' } }));
+    assert.throws(() => discoverHookLaunchers(root));
+  });
+
   it('sdd-doctor in CI uses the read-only flag profile', () => {
     const yml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/sdd-guardrails.yml'), 'utf8');
     const line = yml.split('\n').find((l) => l.includes('sdd-doctor.mjs') && l.includes('--permission'));

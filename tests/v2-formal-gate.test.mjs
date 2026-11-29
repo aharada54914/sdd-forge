@@ -1254,7 +1254,9 @@ describe('AC-015 formal-models plan covers every CFG', () => {
   it('references all CFGs, each negative names an invariant its CFG declares', () => {
     const { runs, configCount } = planFormalRuns(REPO_ROOT);
     assert.equal(configCount, fs.readdirSync(FORMAL).filter((f) => f.endsWith('.cfg') && !f.endsWith('.scale.cfg')).length);
-    assert.equal(runs.length, configCount - 7);
+    const models = Object.keys(JSON.parse(fs.readFileSync(path.join(FORMAL, 'mapping.json'), 'utf8')).models);
+    assert.equal(runs.length, configCount - models.length);
+    assert.ok(models.includes('GuardMediation'), 'REQ-016 model is registered');
     for (const run of runs) {
       const text = fs.readFileSync(path.join(REPO_ROOT, run.negativeCfg), 'utf8');
       assert.match(text, new RegExp('^(INVARIANT|PROPERTY)\\s+' + run.expected + '\\s*$', 'm'), run.negativeCfg);

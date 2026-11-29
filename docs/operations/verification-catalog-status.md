@@ -5,16 +5,16 @@
 実行状態は `.github/workflows/test.yml` の手順だけから判定します。カタログの登録だけでは「CI で実行済み」と数えません（#862）。
 v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除しました。
 
-現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `formal-models`
+現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `hook-floor`, `formal-models`
 
 ## 集計
 
 | 状態 | スイート数 |
 |---|---|
-| 実行中 | 37 |
+| 実行中 | 38 |
 | CI 外 | 323 |
 | 廃止 | 0 |
-| 合計 | 360 |
+| 合計 | 361 |
 
 ## 実行中のスイートと TIA の triggers
 
@@ -45,7 +45,7 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/v2-wave3-integration.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/**` |
 | `tests/v2-explicit-state-machines.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/cloud_contracts.py`, `plugins/sdd-implementation/scripts/session-models.py`, `plugins/sdd-quality-loop/scripts/v2/task-lock.mjs`, `specs/self-verification/formal/**` |
 | `tests/v2-workflow-state-core.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/check-workflow-state.*`, `specs/workflow-state-registry.json` |
-| `tests/v2-hook-launch-adversarial.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/hooks/**`, `plugins/sdd-quality-loop/hooks.json`, `plugins/sdd-quality-loop/gemini/hooks/**`, `plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs`, `plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs`, `.github/workflows/sdd-guardrails.yml`, `tests/lib/hook-launch.mjs` |
+| `tests/v2-hook-launch-adversarial.test.mjs` | `v2-guardrails`, `hook-floor` | `plugins/sdd-quality-loop/hooks/**`, `plugins/sdd-quality-loop/hooks.json`, `plugins/sdd-quality-loop/gemini/hooks/**`, `plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs`, `plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs`, `.github/workflows/sdd-guardrails.yml`, `tests/lib/hook-launch.mjs`, `.github/workflows/test.yml` |
 | `tests/v2-soft-guard.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs`, `plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs`, `plugins/sdd-quality-loop/hooks/**`, `plugins/sdd-quality-loop/hooks.json`, `plugins/sdd-quality-loop/gemini/hooks/**` |
 | `tests/v2-spec-drift.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs`, `plugins/sdd-quality-loop/scripts/v2/record-spec-baseline.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*` |
 | `tests/v2-sdd-core-flow.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs`, `plugins/sdd-quality-loop/scripts/v2/check-traceability.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*` |
@@ -57,5 +57,6 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/v2-mcp-server.test.mjs` | `v2-guardrails` | `mcp/sdd-forge-mcp/src/**`, `mcp/sdd-forge-mcp/dist/index.js`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*`, `plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs`, `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` |
 | `tests/v2-antigravity-and-factory.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/hooks.json`, `plugins/*/plugin.manifest.json`, `plugins/sdd-quality-loop/scripts/v2/factory-*.mjs` |
 | `tests/v2-suite-freshness.test.mjs` | `test-lifecycle-check` | `scripts/run-catalog-suites.mjs`, `scripts/check-suite-freshness.mjs`, `.github/workflows/full-regression.yml`, `tests/verification-catalog.json` |
+| `tests/v2-guard-mediation-conformance.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs`, `plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs`, `specs/self-verification/formal/GuardMediation.*`, `specs/self-verification/formal/mapping.json` |
 
 CI 外のスイート（323 件）は週次の `full-regression` ジョブで実行します（v23-audit-remediation REQ-008）。

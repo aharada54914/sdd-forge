@@ -88,7 +88,7 @@ jobs:
       - name: Run v2 Lightweight Guardrails, SDD Core, SSOT, Node 26/TS 7 & Verification-First tests
         env:
           SDD_REQUIRE_AJV: "1"
-        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs tests/node26-ts7-optimization.test.mjs tests/v2-hook-launch-adversarial.test.mjs tests/v2-formal-gate.test.mjs tests/v2-agent-lint.test.mjs tests/v2-agent-lint-bundle.test.mjs tests/self-fitness.test.mjs tests/self-security-adversarial.test.mjs tests/v2-wave3-integration.test.mjs tests/v2-explicit-state-machines.test.mjs tests/v2-workflow-state-core.test.mjs
+        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/ssot-unification-v22.test.mjs tests/node26-ts7-optimization.test.mjs tests/v2-hook-launch-adversarial.test.mjs tests/v2-guard-mediation-conformance.test.mjs tests/v2-formal-gate.test.mjs tests/v2-agent-lint.test.mjs tests/v2-agent-lint-bundle.test.mjs tests/self-fitness.test.mjs tests/self-security-adversarial.test.mjs tests/v2-wave3-integration.test.mjs tests/v2-explicit-state-machines.test.mjs tests/v2-workflow-state-core.test.mjs
 
       - name: Run Node 26 runtime benchmark & coverage (Compile Cache disabled for coverage, ADR-0055)
         if: runner.os == 'Linux'
@@ -265,6 +265,31 @@ jobs:
           command -v pwsh  # preinstalled on GitHub ubuntu and macOS runners
           pwsh -NoProfile -File tests/install.tests.ps1
 
+  hook-floor:
+    # v23-audit-remediation T-014 / REQ-018: below minNodeVersion the guard must
+    # exit 1 visibly and still honor AGENT_STOP. This row runs only that test.
+    name: hook-floor (Node 24, below minNodeVersion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FLOOR_NODE: "24.11.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js below the floor
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.FLOOR_NODE }}
+
+      - name: Run only the floor-row hook test
+        env:
+          SDD_HOOK_FLOOR_ROW: "1"
+        run: |
+          node --version
+          node --test tests/v2-hook-launch-adversarial.test.mjs
+
   formal-models:
     name: formal-models
     runs-on: ubuntu-latest
@@ -323,7 +348,7 @@ jobs:
   required-checks:
     name: required-checks
     runs-on: ubuntu-latest
-    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers, formal-models]
+    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers, formal-models, hook-floor]
     if: ${{ always() }}
     timeout-minutes: 5
     steps:

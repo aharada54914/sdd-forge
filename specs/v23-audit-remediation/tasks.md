@@ -201,7 +201,7 @@ Audit: M9, L7
 
 ## T-012 `GuardMediation` の TLA+ モデルを追加する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: 分類 C（M7）
 
@@ -223,7 +223,7 @@ Audit: 分類 C（M7）
 
 ## T-013 ガードの全探索試験を追加する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: 分類 C（M7）
 
@@ -240,7 +240,7 @@ Audit: 分類 C（M7）
 
 ## T-014 フック起動の敵対環境試験を、自動発見に置き換える
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: high
 Audit: 分類 A・B（H1, H1 追補, H2, H3, H3a）
 

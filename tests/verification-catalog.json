@@ -1677,7 +1677,8 @@
         "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
         "plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs",
         ".github/workflows/sdd-guardrails.yml",
-        "tests/lib/hook-launch.mjs"
+        "tests/lib/hook-launch.mjs",
+        ".github/workflows/test.yml"
       ]
     },
     {
@@ -1785,6 +1786,17 @@
         "scripts/check-suite-freshness.mjs",
         ".github/workflows/full-regression.yml",
         "tests/verification-catalog.json"
+      ]
+    },
+    {
+      "path": "tests/v2-guard-mediation-conformance.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs",
+        "specs/self-verification/formal/GuardMediation.*",
+        "specs/self-verification/formal/mapping.json"
       ]
     }
   ],
