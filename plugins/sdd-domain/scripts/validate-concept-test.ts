@@ -24,6 +24,54 @@ const DECISIONS: Record<string, 'CONTINUE' | 'DEFER' | 'REJECT'> = {
   rejected: 'REJECT',
 };
 
+export interface ConceptTestVerdictInput {
+  hasDomain: boolean;
+  requireV2: boolean;
+  proposal: string | null;
+  hasV1Residue: boolean;
+  hasDecisionRecord: boolean;
+  decisionValue: string | null;
+  decisionFresh: boolean;
+  hasInlineDecisionField?: boolean;
+}
+
+export type ConceptTestVerdictResult =
+  | { outcome: 'SKIP' | 'CONTINUE' | 'DEFER' | 'REJECT'; error: null }
+  | { outcome: 'BLOCK'; error: string };
+
+/**
+ * Pure canonical decision table for ConceptTestLifecycle (Wave 2 / #4).
+ * Mirrors `specs/self-verification/formal/ConceptTestLifecycle.tla`.
+ */
+export function evaluateConceptTestVerdict(input: ConceptTestVerdictInput): ConceptTestVerdictResult {
+  if (!input.hasDomain && !input.requireV2) {
+    return { outcome: 'SKIP', error: null };
+  }
+  if (input.hasV1Residue) {
+    return { outcome: 'BLOCK', error: 'leftover concept-test.approval.json from a retired v1 record' };
+  }
+  if (!input.proposal || !VALID_PROPOSALS.has(input.proposal)) {
+    return { outcome: 'BLOCK', error: 'invalid Concept Test document' };
+  }
+  if (input.proposal === 'FITS_EXISTING_CONCEPTS') {
+    if (input.hasDecisionRecord || input.hasInlineDecisionField) {
+      return { outcome: 'BLOCK', error: 'incompatible Concept Test decision records' };
+    }
+    return { outcome: 'CONTINUE', error: null };
+  }
+  if (!input.hasDecisionRecord) {
+    return { outcome: 'BLOCK', error: 'run --confirm in a separate human-operated terminal' };
+  }
+  if (!input.decisionFresh) {
+    return { outcome: 'BLOCK', error: 'local decision refers to an earlier proposal' };
+  }
+  const verdict = input.decisionValue ? DECISIONS[input.decisionValue] : undefined;
+  if (!verdict) {
+    return { outcome: 'BLOCK', error: 'invalid Concept Test decision' };
+  }
+  return { outcome: verdict, error: null };
+}
+
 const VALID_PROPOSALS = new Set([
   'FITS_EXISTING_CONCEPTS',
   'NEW_CONCEPT_CANDIDATE',

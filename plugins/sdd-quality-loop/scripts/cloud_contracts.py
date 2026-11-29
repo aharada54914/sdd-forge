@@ -30,7 +30,53 @@ OPERATIONS = ('route', 'plan', 'validate', 'prepare', 'apply', 'reconcile', 'obs
 SUCCESS_STATES = ('ROUTED', 'PLANNED', 'LOCAL_VALIDATED', 'PREPARE_AUTHORIZED',
                   'PREVIEW_READY', 'APPLY_AUTHORIZED', 'EXECUTING', 'OBSERVED',
                   'VERIFIED', 'EVIDENCE_COMPLETE')
+TERMINAL_OUTCOME_STATES = ('NO_CHANGE', 'BLOCKED', 'FAILED', 'UNKNOWN')
+ALL_STATES = SUCCESS_STATES + TERMINAL_OUTCOME_STATES
 EXIT_CODES = {'PASS': 0, 'NO_CHANGE': 0, 'BLOCKED': 2, 'FAIL': 1, 'UNKNOWN': 3}
+
+# Explicit pipeline transition table (Wave 1 / #1 Cloud Deployment State Machine).
+# Every state transition in cloud adapters must follow one of these edges; mutating
+# phases (APPLY_AUTHORIZED, EXECUTING) additionally require fresh preview + approval.
+ALLOWED_TRANSITIONS = {
+    None: ('ROUTED', 'BLOCKED', 'FAILED'),
+    'ROUTED': ('PLANNED', 'BLOCKED', 'FAILED'),
+    'PLANNED': ('LOCAL_VALIDATED', 'BLOCKED', 'FAILED'),
+    'LOCAL_VALIDATED': ('PREPARE_AUTHORIZED', 'BLOCKED', 'FAILED'),
+    'PREPARE_AUTHORIZED': ('PREVIEW_READY', 'NO_CHANGE', 'BLOCKED', 'FAILED'),
+    'PREVIEW_READY': ('APPLY_AUTHORIZED', 'NO_CHANGE', 'BLOCKED', 'FAILED'),
+    'APPLY_AUTHORIZED': ('EXECUTING', 'NO_CHANGE', 'BLOCKED', 'FAILED'),
+    'EXECUTING': ('OBSERVED', 'BLOCKED', 'FAILED', 'UNKNOWN'),
+    'OBSERVED': ('VERIFIED', 'BLOCKED', 'FAILED', 'UNKNOWN'),
+    'VERIFIED': ('EVIDENCE_COMPLETE', 'BLOCKED', 'FAILED'),
+    'EVIDENCE_COMPLETE': (),
+    'NO_CHANGE': (),
+    'BLOCKED': (),
+    'FAILED': (),
+    'UNKNOWN': ('OBSERVED', 'BLOCKED', 'FAILED'),
+}
+
+APPLY_GUARDED_STATES = frozenset(('APPLY_AUTHORIZED', 'EXECUTING'))
+
+
+def validate_state_transition(
+    previous_state,
+    next_state,
+    *,
+    has_fresh_preview=False,
+    has_valid_approval=False,
+    lock_valid=True,
+):
+    """Validate an explicit cloud pipeline transition; fails closed on illegal jumps."""
+    _require(previous_state is None or previous_state in ALL_STATES, 'INVALID_STATE_TRANSITION')
+    _require(next_state in ALL_STATES, 'INVALID_STATE_TRANSITION')
+    allowed = ALLOWED_TRANSITIONS.get(previous_state, ())
+    _require(next_state in allowed, 'INVALID_STATE_TRANSITION')
+    if next_state in APPLY_GUARDED_STATES:
+        _require(
+            bool(has_fresh_preview) and bool(has_valid_approval) and bool(lock_valid),
+            'APPLY_GUARD_VIOLATION',
+        )
+    return next_state
 
 
 class ContractError(ValueError):

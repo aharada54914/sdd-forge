@@ -167,6 +167,18 @@ def _snapshot_shape(value, source_id):
                 "watch-state-invalid")
 
 
+# Explicit watch status & snapshot transition helpers (Wave 3 / #7 Research Watch).
+WATCH_RESULT_STATUSES = ("initial-window", "new-items", "no-new-items")
+SNAPSHOT_STATUSES = ("matching", "mismatch", "unavailable")
+
+
+def classify_watch_status(previous_present, new_items_count):
+    """Pure transition helper for research-watch feed observation status."""
+    if not previous_present:
+        return "initial-window"
+    return "new-items" if new_items_count > 0 else "no-new-items"
+
+
 def observe_feed(raw, previous, source_id, *, state_version=1, checked_at=None, snapshot=None):
     require(type(state_version) is int and state_version in (1, 2), "watch-state-invalid")
     require(isinstance(source_id, str) and re.fullmatch(r"SRC-[0-9]{3}", source_id), "watch-state-invalid")
@@ -215,9 +227,7 @@ def observe_feed(raw, previous, source_id, *, state_version=1, checked_at=None, 
     result = dict(
         schema="research-watch-result/v1",
         source_id=source_id,
-        status="initial-window"
-        if previous is None
-        else ("new-items" if new else "no-new-items"),
+        status=classify_watch_status(previous is not None, len(new)),
         items=new,
         feed_changed=previous is None or previous["feed_sha256"] != digest(raw),
         state=dict(

@@ -19,6 +19,24 @@ from datetime import datetime, timezone
 
 MAX_BYTES = 2 * 1024 * 1024
 
+# Explicit dashboard publish outcome vocabulary & invariants (Wave 3 / #10).
+PUBLISH_OUTCOMES = (
+    'running',
+    'collection-failed',
+    'source-failed',
+    'auth-failed',
+    'data-rejected',
+    'conflict',
+    'http-failed',
+    'transport-failed',
+)
+FATAL_PUBLISH_OUTCOMES = frozenset(('auth-failed', 'data-rejected'))
+
+
+def should_advance_last_success(outcome):
+    """Only a clean 'running' cycle may advance lastSourceAt (fail-closed)."""
+    return outcome == 'running'
+
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
@@ -272,10 +290,13 @@ def supervise(args, credentials):
             if outcome == 'running':
                 try:
                     post(opener, args.url, '/api/snapshot', snapshot, credentials)
-                    health['lastPublishAt'] = now()
-                    health['lastSourceAt'] = snapshot.get('lastSuccessAt')
                     if snapshot.get('error'):
                         outcome = 'source-failed'
+                    if should_advance_last_success(outcome):
+                        health['lastPublishAt'] = now()
+                        health['lastSourceAt'] = snapshot.get('lastSuccessAt')
+                    else:
+                        health['lastPublishAt'] = now()
                 except urllib.error.URLError as error:
                     outcome = classify(error)
                 except (ValueError, OSError):
@@ -291,7 +312,7 @@ def supervise(args, credentials):
                     print(json.dumps({'event': 'health-publish-failed'}), flush=True)
             if not args.quiet or outcome != 'running':
                 print(json.dumps({'event': 'publisher-cycle', **health}), flush=True)
-            if outcome in ('auth-failed', 'data-rejected'):
+            if outcome in FATAL_PUBLISH_OUTCOMES:
                 return 78  # Requires operator correction; service must not restart-loop.
             if args.once:
                 return 0 if outcome == 'running' else 1

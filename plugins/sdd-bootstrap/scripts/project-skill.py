@@ -408,6 +408,38 @@ def run(root, name, check, timeout=30, inputs=(), task_path=None, output_limit=1
     return result
 
 
+# Explicit feature assessment outcome table (Wave 3 / #8 Project-Skill Coverage).
+FEATURE_ASSESSMENT_STATUSES = (
+    "check-passed",
+    "check-failed",
+    "not-run",
+    "unreachable",
+    "unassessed",
+)
+
+
+def classify_feature_outcome(result, *, invalid_map=False, shared_check=False):
+    """Fail-closed pure classifier mapping check execution evidence to (status, reason)."""
+    if invalid_map:
+        return ("unassessed", "invalid-feature-map")
+    if not result:
+        return ("not-run", "check-not-executed")
+    outcome = result.get("outcome")
+    if outcome == "unavailable":
+        return ("unreachable", result.get("reason") or "prerequisite-unavailable")
+    if outcome == "not-run":
+        return ("not-run", result.get("reason") or "entry-not-executed")
+    if outcome == "failed":
+        return ("check-failed", result.get("reason") or "check-failed")
+    if outcome != "passed":
+        return ("unassessed", "unknown-check-outcome")
+    if not result.get("cleanup") or not result.get("observation_written"):
+        return ("unassessed", "execution-evidence-incomplete")
+    if shared_check:
+        return ("unassessed", "shared-check-does-not-prove-each-feature")
+    return ("check-passed", "declared-check-passed")
+
+
 def feature_coverage(root, name, manifest, results):
     """Summarize mapped checks, never infer individual paths from a shared check."""
     directory = root / "sdd/skills" / name / "features"
@@ -439,25 +471,11 @@ def feature_coverage(root, name, manifest, results):
     for filename in files:
         check = mappings.get(filename)
         result = by_check.get(check)
-        status, reason = "not-run", "check-not-executed"
-        if filename in unmapped or filename in missing:
-            status, reason = "unassessed", "invalid-feature-map"
-        elif result:
-            outcome = result["outcome"]
-            if outcome == "unavailable":
-                status, reason = "unreachable", result.get("reason") or "prerequisite-unavailable"
-            elif outcome == "not-run":
-                status, reason = "not-run", result.get("reason") or "entry-not-executed"
-            elif outcome == "failed":
-                status, reason = "check-failed", result.get("reason") or "check-failed"
-            elif outcome != "passed":
-                status, reason = "unassessed", "unknown-check-outcome"
-            elif not result.get("cleanup") or not result.get("observation_written"):
-                status, reason = "unassessed", "execution-evidence-incomplete"
-            elif list(mappings.values()).count(check) > 1:
-                status, reason = "unassessed", "shared-check-does-not-prove-each-feature"
-            else:
-                status, reason = "check-passed", "declared-check-passed"
+        status, reason = classify_feature_outcome(
+            result,
+            invalid_map=(filename in unmapped or filename in missing),
+            shared_check=(check is not None and list(mappings.values()).count(check) > 1),
+        )
         coverage["features"].append({
             "feature": filename, "check_id": check, "status": status, "reason": reason,
             "receipt": result.get("receipt") if result else None,
