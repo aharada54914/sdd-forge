@@ -2039,7 +2039,7 @@ validate_core() {
   _check_core_task
   [[ "$task_count" -gt 0 ]] || diagnostic "$feature" core-task-lifecycle "tasks.md must declare at least one task"
 
-  if [[ -f "$dir/.spec-baseline.json" && ! -L "$dir/.spec-baseline.json" ]]; then
+  if [[ "${SDD_WORKFLOW_SNAPSHOT:-0}" != "1" && -f "$dir/.spec-baseline.json" && ! -L "$dir/.spec-baseline.json" ]]; then
     local drift_script="$SCRIPT_DIRECTORY/v2/check-spec-drift.mjs"
     if [[ -f "$drift_script" ]] && command -v node >/dev/null 2>&1; then
       if ! node "$drift_script" --feature "$feature" --root "$REPO_ROOT" --fail-on-undeclared >/dev/null 2>&1; then
