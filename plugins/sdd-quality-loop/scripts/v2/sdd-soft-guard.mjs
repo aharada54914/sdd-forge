@@ -415,8 +415,8 @@ function evaluateSingleMutation({ filePath, oldContent, newContent, fallbackOldS
 
   // Check 2: Approval guard (never allow net increase of Approval: Approved in tasks.md)
   if (isTasksMd) {
-    const beforeCount = newContent !== null ? countPrimaryApprovals(oldContent) : countPrimaryApprovals(fallbackOldSnippet);
-    const afterCount = newContent !== null ? countPrimaryApprovals(newContent) : countPrimaryApprovals(fallbackNewSnippet);
+    const beforeCount = newContent !== null ? countPrimaryApprovals(oldContent) : countPrimaryApprovals(fallbackOldSnippet, { conservative: true });
+    const afterCount = newContent !== null ? countPrimaryApprovals(newContent) : countPrimaryApprovals(fallbackNewSnippet, { conservative: true });
     if (afterCount > beforeCount) {
       return { decision: 'deny', reason: APPROVAL_MSG, warning: null };
     }

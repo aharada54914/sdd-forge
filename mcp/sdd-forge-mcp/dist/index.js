@@ -36080,9 +36080,16 @@ function matchProtectedSpecRelPath(relPath, config2) {
     fileName: path.posix.basename(rel).toLowerCase()
   };
 }
-function countPrimaryApprovals(text) {
+function countPrimaryApprovals(text, { conservative = false } = {}) {
   if (!text) return 0;
-  return (normalizeNewlines(text).match(APPROVAL_LINE_RE) || []).length;
+  const candidates = normalizeNewlines(text).match(APPROVAL_LINE_RE) || [];
+  if (conservative) return candidates.length;
+  let count = 0;
+  for (const line of normalizeNewlines(text).split("\n")) {
+    const m = /^[ \t]*Approval:[ \t]*(.*)$/.exec(line);
+    if (m && isApprovedValue(m[1])) count += 1;
+  }
+  return count;
 }
 function* markdownLines(text) {
   let fence = "";
@@ -39573,8 +39580,8 @@ function approverId(value) {
   const match = APPROVER_ID_PATTERN.exec(value);
   return match?.[1] ?? "";
 }
-function isApprovedShape(value) {
-  return value === "Approved" || APPROVED_ANNOTATION_PATTERN.test(value);
+function isApproval(value) {
+  return isApprovedValue(value);
 }
 function finishTask(draft, root, feature, tasksDir, reportsDir, implReportsDir, failures, tasks, reportLookup, profile = "full") {
   const taskId = draft.id;
@@ -39584,12 +39591,12 @@ function finishTask(draft, root, feature, tasksDir, reportsDir, implReportsDir, 
   let approval;
   if (draft.approval === "") {
     fail("approval-missing", `${taskId} has no Approval line`);
-  } else if (!isApprovedShape(draft.approval) && draft.approval !== "Draft") {
+  } else if (!isApproval(draft.approval) && draft.approval !== "Draft") {
     fail("approval-invalid", `${taskId} has invalid Approval: ${draft.approval}`);
   } else {
     approval = draft.approval;
   }
-  const isApproved = isApprovedShape(draft.approval);
+  const isApproved = isApproval(draft.approval);
   if (profile === "lite" && (draft.risk === "high" || draft.risk === "critical")) {
     fail("lite-full-upgrade-required", `${taskId} declares ${draft.risk} risk; Full workflow validation is required`);
   }
@@ -40650,14 +40657,14 @@ function sddGateAudit(root, rawFeature, rawTaskId) {
 }
 
 // src/next-command.ts
-function isApprovedShape2(approval) {
+function isApprovedShape(approval) {
   return isApprovedValue(approval);
 }
 function isActiveStatus(status) {
   return status === "Planned" || status === "In Progress";
 }
 function approvedTasks(tasks) {
-  return tasks.filter((task) => isApprovedShape2(task.approval));
+  return tasks.filter((task) => isApprovedShape(task.approval));
 }
 function phaseFromTasks(feature, tasks) {
   const blocked2 = tasks.filter((task) => task.status === "Blocked");
@@ -40833,7 +40840,7 @@ function validateFeature(feature) {
 }
 function hasApprovedPlannedOrInProgress(tasks) {
   return tasks.some(
-    (task) => (task.status === "Planned" || task.status === "In Progress") && isApprovedShape3(task.approval)
+    (task) => (task.status === "Planned" || task.status === "In Progress") && isApprovedShape2(task.approval)
   );
 }
 function listActiveSpecs(root) {
@@ -40893,7 +40900,7 @@ function getTaskState(root, feature, reports) {
   }
   return parseTaskState(root, feature, `specs/${feature}/tasks.md`, void 0, void 0, reports);
 }
-function isApprovedShape3(approval) {
+function isApprovedShape2(approval) {
   return isApprovedValue(approval);
 }
 function getNextSddCommand2(root, feature, reports) {

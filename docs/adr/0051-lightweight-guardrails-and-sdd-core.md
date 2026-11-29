@@ -61,6 +61,13 @@ The real threat in daily AI-assisted engineering is rarely a malicious adversary
 - Local hooks no longer defend against an intentionally adversarial agent that deliberately uses `Bash` to bypass `Edit`/`Write` checks during a local session; instead, such edits are caught deterministically by `check-spec-drift` in `sdd-gate` and CI before merge.
 - Projects migrating from v1.x `project-context.yaml` + `spec_profile: full|lite` will migrate to `sdd/guardrails.yaml` in v2.0.0 (breaking configuration change, documented in release notes).
 
+## 改訂（2026-11、v23-audit-remediation）
+
+本 ADR の決定時点の記述は残し、2026-11-29 のリリース監査（監査 M9）で判明した実態との差をここに記録する（`specs/v23-audit-remediation/` REQ-014）。
+
+- **Layer 3 の二者レビュー**: 決定は、二者レビューとマージの関門を GitHub の `CODEOWNERS` とブランチ保護に委ねるとしている。実際の設定（`.github/rulesets/main.json`）は `require_code_owner_review: false`、`required_approving_review_count: 1` で、管理者はバイパスできる。`CODEOWNERS` はレビュー依頼を自動化するだけで、二者レビューは強制されない。README の Layer 3 の説明は v2.1.4（#850）でこの実態に合わせてある。
+- **決定（Q4 (b)）**: 保守者が 1 人の間は、`require_code_owner_review: true` にしない（マージできなくなるため）。Layer 3 が保証するのは、必須チェックの合格、PR の差分として見えること、承認 1 件（管理者はバイパス可）である。二者レビューを強制する場合は、2 人目のレビュアーを確保したうえで、オーナーが ruleset を変更する。
+
 ## References
 
 - Superseded ADRs: `0016-workflow-axes-separation.md`, `0019-approval-sidecar-protection.md`, `0022-lite-capability-upgrade.md`, `0023-track-selection-contract-migration.md`

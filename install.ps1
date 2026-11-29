@@ -696,8 +696,11 @@ function Update-McpJson {
     # preserving all other entries and unknown top-level keys. The output is
     # stable 2-space JSON, so re-running produces a byte-identical file. To
     # guarantee byte-parity with install.sh, the JSON handling is done by the
-    # SAME Node one-liner install.sh uses (Node >= 20.0.0 is guaranteed here by the
-    # MCP gate / McpNodeOk). Fail-safes (security-spec B3): a present-but-invalid
+    # SAME Node one-liner install.sh uses.
+    # BEGIN GENERATED:install-mcp-node-comment
+    # Node >= 26.13.0 is guaranteed here by the MCP gate (McpNodeOk).
+# END GENERATED:install-mcp-node-comment
+    # Fail-safes (security-spec B3): a present-but-invalid
     # JSON file is never overwritten (error notice, installer continues with
     # other clients).
     param(

@@ -75,7 +75,10 @@ test("strict Approved (<id> <ISO>) is accepted and the annotation is echoed back
   }
 });
 
-test("a free-text annotation is rejected as invalid Approval (WFI-042)", () => {
+test("a free-text annotation is an approval, as in the gate (#830, v23-audit-remediation REQ-013)", () => {
+  // WFI-042 rejected free-text notes here while the gate, the planner and the
+  // soft guard accepted them (audit M8). The single grammar isApprovedValue
+  // now decides validity; only the named form is echoed as approvalAnnotation.
   const { root, cleanup } = makeTempSddRoot("sdd-parser-annotation-loose");
   try {
     const tasksMd = [
@@ -93,9 +96,9 @@ test("a free-text annotation is rejected as invalid Approval (WFI-042)", () => {
     const result = parseTaskState(root, "demo", "specs/demo/tasks.md");
     assert.equal(result.ok, true);
     if (!result.ok) return;
-    assert.equal(result.data.verdict, "fail");
-    const invalid = result.data.failures.find((f) => f.rule === "approval-invalid");
-    assert.ok(invalid, "expected an approval-invalid failure for the free-text annotation");
+    assert.equal(result.data.failures.find((f) => f.rule === "approval-invalid"), undefined);
+    assert.equal(result.data.tasks[0]?.approval, "Approved (waived pending human sign-off)");
+    assert.equal(result.data.tasks[0]?.approvalAnnotation, undefined);
   } finally {
     cleanup();
   }

@@ -1282,3 +1282,74 @@ describe('V-05 & V-06: spec-check freshness and independent G1-G5 review complet
     }
   });
 });
+
+// v23-audit-remediation T-010 / AC-021 (audit M8): one approval grammar for the
+// gate, the planner, MCP and the soft guard.
+describe('AC-021 approval grammar parity (gate, planner, MCP parseTaskState, soft guard)', () => {
+  const INPUTS = [
+    ['Approved', true],
+    ['Approved (owner)', true],
+    ['Approved (2026-11-01 owner)', true],
+    ['Approved (alice 2026-11-01T00:00:00Z)', true],
+    ['approved', false],
+    ['Approved now', false],
+  ];
+  const tasksMd = (approval) => `# Tasks\n\n## T-001 Demo\nApproval: ${approval}\nStatus: Planned\nRisk: standard\n\n### Blockers\nNone\n`;
+
+  async function loadMcpParser() {
+    // MCP sources use `.js` specifiers for `.ts` files; map them so Node's
+    // type stripping can load the real parser instead of a bundled copy.
+    const { registerHooks } = await import('node:module');
+    const { fileURLToPath: toPath } = await import('node:url');
+    registerHooks({
+      resolve(specifier, context, next) {
+        if (specifier.endsWith('.js') && context.parentURL?.endsWith('.ts')) {
+          const url = new URL(specifier, context.parentURL);
+          const ts = url.href.replace(/\.js$/, '.ts');
+          if (!fs.existsSync(toPath(url)) && fs.existsSync(toPath(ts))) return next(ts, context);
+        }
+        return next(specifier, context);
+      },
+    });
+    const { parseTaskState } = await import('../mcp/sdd-forge-mcp/src/parsers/tasks.ts');
+    const { resolveRoot } = await import('../mcp/sdd-forge-mcp/src/root.ts');
+    return { parseTaskState, resolveRoot };
+  }
+
+  it('all four agree on the six inputs', async (t) => {
+    const { parseTaskBlock } = await import('../plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs');
+    const core = await import('../plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs');
+    const { countPrimaryApprovals } = await import('../plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs');
+    const { parseTaskState, resolveRoot } = await loadMcpParser();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'approval-parity-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(dir, 'specs/demo'), { recursive: true });
+    const root = resolveRoot(['--root', dir], {}, dir);
+    for (const [value, expected] of INPUTS) {
+      const md = tasksMd(value);
+      fs.writeFileSync(path.join(dir, 'specs/demo/tasks.md'), md);
+      const gate = core.isApprovedValue(parseTaskBlock(md, 'T-001').approval);
+      const planner = core.isApprovedValue(core.parseTasksSummary(md).find((x) => x.id === 'T-001').approval);
+      const state = parseTaskState(root, 'demo', 'specs/demo/tasks.md');
+      assert.equal(state.ok, true, value);
+      // MCP accepts an approval iff it reports no approval-invalid failure.
+      const mcp = !state.data.failures.some((f) => f.rule === 'approval-invalid');
+      const guard = countPrimaryApprovals(md) === 1;
+      assert.deepEqual({ value, gate, planner, mcp, guard }, { value, gate: expected, planner: expected, mcp: expected, guard: expected });
+    }
+  });
+
+  it('MCP marks non-approval values as invalid instead of approving them', async (t) => {
+    const { parseTaskState, resolveRoot } = await loadMcpParser();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'approval-parity-invalid-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(dir, 'specs/demo'), { recursive: true });
+    const root = resolveRoot(['--root', dir], {}, dir);
+    for (const [value, expected] of INPUTS) {
+      fs.writeFileSync(path.join(dir, 'specs/demo/tasks.md'), tasksMd(value));
+      const state = parseTaskState(root, 'demo', 'specs/demo/tasks.md');
+      const invalid = state.data.failures.some((f) => f.rule === 'approval-invalid');
+      assert.equal(invalid, !expected, value);
+    }
+  });
+});

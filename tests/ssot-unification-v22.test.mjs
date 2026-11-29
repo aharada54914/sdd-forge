@@ -629,3 +629,79 @@ describe('v23-audit-remediation REQ-007 / T-004: catalog and TIA match reality (
     assert.ok(out.impactedSuites.includes('tests/v2-sdd-core-flow.test.mjs'));
   });
 });
+
+describe('v23-audit-remediation REQ-010 / T-007: documented Node floor comes from the manifest (audit M6, L6)', () => {
+  const FILES = ['USERGUIDE.md', 'docs/architecture/mcp-v2-spec.md', 'install.sh', 'install.ps1'];
+  const manifest = () => JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts/release-manifest.json'), 'utf8'));
+
+  it('AC-016: USERGUIDE, mcp-v2-spec and installer comments state minNodeVersion and no stale floor', () => {
+    const { minNodeVersion } = manifest();
+    for (const rel of FILES) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      assert.ok(text.includes(`>= ${minNodeVersion}`), `${rel} must state Node >= ${minNodeVersion}`);
+      assert.doesNotMatch(text, /Node(?:\.js)? >= 20(?:\.0\.0)?\b|20\.0\.0 LTS 未満|要件は撤廃済み/, rel);
+    }
+  });
+
+  it('AC-016: a hand edit of a generated floor fails sync-ssot --check', (t) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ssot-node-floor-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(root, 'contracts'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'docs/architecture'), { recursive: true });
+    fs.copyFileSync(path.join(REPO_ROOT, 'contracts/release-manifest.json'), path.join(root, 'contracts/release-manifest.json'));
+    for (const rel of FILES) fs.copyFileSync(path.join(REPO_ROOT, rel), path.join(root, rel));
+    const run = () => spawnSync(process.execPath, [path.join(REPO_ROOT, 'scripts/sync-ssot.mjs'), '--check', '--target', 'release', '--root', root], { encoding: 'utf8' });
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+    const guide = path.join(root, 'USERGUIDE.md');
+    fs.writeFileSync(guide, fs.readFileSync(guide, 'utf8').replace('Node.js 要件**: Node.js >= ', 'Node.js 要件**: Node.js >= 20 || '));
+    const drift = run();
+    assert.notEqual(drift.status, 0, 'hand-edited floor must fail --check');
+    assert.match(drift.stdout + drift.stderr, /USERGUIDE\.md/);
+  });
+});
+
+describe('v23-audit-remediation REQ-011/014/015 / T-008, T-011: release notes and review claims match reality', () => {
+  const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+  const nextSection = () => {
+    const text = read('CHANGELOG.md');
+    const start = text.indexOf('## Unreleased');
+    assert.ok(start >= 0, 'CHANGELOG has an Unreleased (v2.3.1) section');
+    const end = text.indexOf('\n## v', start);
+    return text.slice(start, end);
+  };
+
+  it('AC-017: v2.3.1 lists both Breaking changes, the 8 retired tests, and ADR-0055 records the CLI-flag change', () => {
+    const section = nextSection();
+    assert.match(section, /### Breaking[\s\S]*26\.13\.0[\s\S]*\.sdd\/env/);
+    const retirements = JSON.parse(read('sdd/approved-test-retirements.json')).retirements;
+    assert.equal(retirements.length, 8);
+    for (const { test_path: testPath } of retirements) assert.ok(section.includes(testPath), `CHANGELOG v2.3.1 names ${testPath}`);
+    assert.match(section, /### Security[\s\S]*H1[\s\S]*H3[\s\S]*M7/);
+    const adr55 = read('docs/adr/0055-node26-ts7-mcpv2-unified-runtime.md');
+    assert.match(adr55, /## 改訂（2026-11、v23-audit-remediation）[\s\S]*NODE_OPTIONS[\s\S]*CLI フラグ/);
+    const gate = read('plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs');
+    assert.doesNotMatch(gate, /cannot run the Concept Test yet/);
+    assert.match(gate, /no sdd-domain plugin directory of the same version/);
+  });
+
+  it('AC-022: CODEOWNERS claims do not exceed the ruleset (require_code_owner_review)', () => {
+    const ruleset = JSON.parse(read('.github/rulesets/main.json'));
+    const pr = ruleset.rules.find((r) => r.type === 'pull_request');
+    const enforced = pr.parameters.require_code_owner_review === true;
+    if (!enforced) {
+      const adr56 = read('docs/adr/0056-ssot-unification-pitfalls-and-test-lifecycle.md');
+      assert.doesNotMatch(adr56, /CODEOWNERS`?\s*(?:の)?保護下|`CODEOWNERS` で[^。]*を保護する/);
+      assert.match(adr56, /require_code_owner_review: false/);
+      assert.match(read('docs/adr/0051-lightweight-guardrails-and-sdd-core.md'), /## 改訂（2026-11、v23-audit-remediation）[\s\S]*require_code_owner_review: false/);
+      assert.match(read('docs/THREAT-MODEL.md'), /require_code_owner_review: false/);
+      assert.match(read('specs/v23-audit-remediation/design.md'), /目的はレビュー依頼の自動化/);
+    }
+  });
+
+  it('AC-023: local-env-mcp is removed, or v2.3.1 announces the deferral', () => {
+    if (fs.existsSync(path.join(REPO_ROOT, 'mcp/local-env-mcp'))) {
+      assert.match(nextSection(), /local-env-mcp[^\n]*延期/);
+    }
+  });
+});

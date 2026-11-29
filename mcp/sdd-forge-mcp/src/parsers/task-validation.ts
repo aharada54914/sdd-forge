@@ -17,11 +17,14 @@ import {
   type TaskEntry,
   type TaskFailure,
 } from "./task-types.js";
+import { isApprovedValue } from "../../../../plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.ts";
 
-// WFI-042: annotated approvals are valid only in the strict
-// `Approved (<id> <ISO8601, seconds, Z>)` form — the same grammar approverId()
-// extracts from and check-task-state.sh enforces, so validity and approver
-// extraction can no longer disagree about one line.
+// Approval validity uses the single grammar `isApprovedValue` (#830), the same
+// function the gate, the planner and the soft guard use (v23-audit-remediation
+// REQ-013 / M8). The strict `Approved (<id> <ISO8601>)` shape is only needed to
+// extract a named approver (critical-risk Done checks); failing to extract an
+// id never changes whether the line is an approval.
+// `approvalAnnotation` keeps its WFI-042 meaning: only the strict named form is echoed.
 const APPROVED_ANNOTATION_PATTERN = /^Approved \(([^ )]+ \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\)$/;
 const APPROVER_ID_PATTERN = /^Approved \(([^ )]+) \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\)$/;
 
@@ -31,8 +34,8 @@ function approverId(value: string): string {
   return match?.[1] ?? "";
 }
 
-export function isApprovedShape(value: string): value is Exclude<Approval, "Draft"> {
-  return value === "Approved" || APPROVED_ANNOTATION_PATTERN.test(value);
+function isApproval(value: string): value is Exclude<Approval, "Draft"> {
+  return isApprovedValue(value);
 }
 
 /** Finishes validating one task's accumulated fields, appending to `failures`/`tasks`. */
@@ -56,12 +59,12 @@ export function finishTask(
   let approval: Approval | undefined;
   if (draft.approval === "") {
     fail("approval-missing", `${taskId} has no Approval line`);
-  } else if (!isApprovedShape(draft.approval) && draft.approval !== "Draft") {
+  } else if (!isApproval(draft.approval) && draft.approval !== "Draft") {
     fail("approval-invalid", `${taskId} has invalid Approval: ${draft.approval}`);
   } else {
     approval = draft.approval;
   }
-  const isApproved = isApprovedShape(draft.approval);
+  const isApproved = isApproval(draft.approval);
   if (profile === "lite" && (draft.risk === "high" || draft.risk === "critical")) {
     fail("lite-full-upgrade-required", `${taskId} declares ${draft.risk} risk; Full workflow validation is required`);
   }

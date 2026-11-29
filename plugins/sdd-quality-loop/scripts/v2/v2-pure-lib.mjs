@@ -720,13 +720,24 @@ export function matchProtectedSpecRelPath(relPath, config) {
   };
 }
 
-export function countPrimaryApprovals(text) {
+export function countPrimaryApprovals(text, { conservative = false } = {}) {
   if (!text) return 0;
   // APPROVAL_LINE_RE is anchored to the line start, so legacy
   // `Second Approval: Approved` lines are already excluded. Subtracting them
   // again undercounted primary approvals and let a paired insertion of both
   // lines net to zero in the soft guard (#833).
-  return (normalizeNewlines(text).match(APPROVAL_LINE_RE) || []).length;
+  const candidates = normalizeNewlines(text).match(APPROVAL_LINE_RE) || [];
+  // `conservative` counts every `Approval: Approved…` prefix; the soft guard
+  // uses it for edit snippets, where a line may be cut mid-value.
+  if (conservative) return candidates.length;
+  // Whole content: count exactly the values the gate, the planner and MCP
+  // accept (isApprovedValue, #830; v23-audit-remediation REQ-013 / AC-021).
+  let count = 0;
+  for (const line of normalizeNewlines(text).split('\n')) {
+    const m = /^[ \t]*Approval:[ \t]*(.*)$/.exec(line);
+    if (m && isApprovedValue(m[1])) count += 1;
+  }
+  return count;
 }
 
 export function countDomainModelApprovals(text) {

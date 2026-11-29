@@ -2,7 +2,9 @@
 
 - **Status**: Normative Specification (**v2.1.0**) — Companion to [ADR-0052](../adr/0052-mcp-architecture-and-v2-consolidation.md)
 - **JSON Schema Contract**: [`contracts/sdd-mcp.v2.schema.json`](../../contracts/sdd-mcp.v2.schema.json)
-- **Runtime Requirement**: Node.js >= 20 LTS (zero runtime drift from `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs`)
+<!-- BEGIN GENERATED:mcp-v2-runtime -->
+- **Runtime Requirement**: Node.js >= 26.13.0 (`contracts/release-manifest.json` `minNodeVersion`; zero runtime drift from `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs`)
+<!-- END GENERATED:mcp-v2-runtime -->
 
 ---
 

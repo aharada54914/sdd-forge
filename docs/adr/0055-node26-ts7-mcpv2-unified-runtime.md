@@ -43,3 +43,14 @@
 - **Trade-offs / Risks**:
   - Node 24 環境では `--config-file` が `--experimental-config-file` 扱い、`Temporal` が未実装であるため、ランタイムは安全なフォールバックを持ちつつ、Node 26.13.0 の 3 OS GitHub Actions CI で本運用フラグを直接検証する。
   - V8 フラグ `--disallow-code-generation-from-strings` および `--env-file-if-exists` は Node.js `node.config.json` の `nodeOptions` 内で未サポート（終了コード 9 で拒否）であることが実機検証で判明したため、`node.config.json` にはサポート済み `nodeOptions` のみを記述し、上記 2 フラグは CLI 引数として明示併用する。
+
+## 改訂（2026-11、v23-audit-remediation）
+
+本 ADR の決定時点の記述は残し、2026-11-29 のリリース監査で判明した実態との差と、その是正をここに記録する（`specs/v23-audit-remediation/`）。
+
+- **`--config-file` による権限プロファイルの撤回（REQ-007 の改訂、監査 H1）**: Node.js 26.13 は、`NODE_OPTIONS` が 1 つでも設定されていると `--config-file` の `nodeOptions` を全て無視する。このため `hook.node.json`・`readonly.node.json` の権限（`permission`・`allow-fs-*`・`disable-proto`）は、利用者の環境によっては効いていなかった。CI のランナーには `NODE_OPTIONS` がないため、試験も検出できなかった。フック・`sdd-doctor` の権限は、`NODE_OPTIONS` に左右されない CLI フラグ（`--permission --allow-fs-read=* --allow-fs-write=.sdd/drift-events.jsonl --disable-proto=throw --disallow-code-generation-from-strings`）で渡す。2 つのプロファイルは削除した。
+- **書込の許可はファイル単位**: `--allow-fs-write=.sdd` は、起動時に `.sdd` が存在すると配下の全ファイルへの書込を許す。書込の許可は `.sdd/drift-events.jsonl` だけにする。
+- **`--env-file-if-exists=.sdd/env` の撤回（監査 H3・H3a）**: リポジトリ内のファイルからフックの環境を読むと、`NODE_OPTIONS=--import=...` による任意コードの実行や、`SDD_ALLOW_SPEC_EDIT=1` によるガードの解除が、エージェント自身の書込で可能になる。フックは `.sdd/env` を読まない。
+- **Node.js 下限未満の挙動（監査 H2）**: 下限（`26.13.0`）未満では、ソフトガードは保護を行わず exit 1 と目に見えるエラーで終わる。`AGENT_STOP` は Node.js 22.13 以上なら有効。
+- **Claude フックの `env`**: Claude Code のコマンドフックには `env` フィールドがないため、Claude 向けの定義から `NODE_COMPILE_CACHE*` の指定を削除した。他のホストは起動コマンドの中で設定する。
+

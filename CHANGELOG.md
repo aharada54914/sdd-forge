@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+v2.3.1 として公開する予定の変更（v23-audit-remediation、`specs/v23-audit-remediation/`）。
+
+### Breaking
+
+- **[CL-2.3.1-01] v2.3.0 の Node.js 下限の引き上げ（遡及の記載）**: v2.3.0 で、フックと MCP サーバーの Node.js 下限を 20 から `26.13.0` に上げていた。v2.3.0 の節に Breaking として書いていなかったため、ここに記載する（v2.3.0 の節はタグ付け済みのため書き換えない）。
+- **[CL-2.3.1-02] 下限未満の Node.js ではソフトガードが exit 1 で終わる**: Node.js `26.13.0` 未満では、ソフトガードは仕様と承認を保護せず、毎回 exit 1 と目に見えるエラーで終わる。`AGENT_STOP` は Node.js 22.13 以上なら引き続き有効（exit 2）。それより古い Node.js ではフック自体が起動しない。`sdd-doctor` も下限未満を NG と報告する。
+- **[CL-2.3.1-03] フックの起動方式の変更と `.sdd/env` の廃止**: 全ホストのフックは、`--config-file` ではなく CLI の権限フラグ（`--permission --allow-fs-read=* --allow-fs-write=.sdd/drift-events.jsonl --disable-proto=throw --disallow-code-generation-from-strings`）で起動する。`--env-file-if-exists=.sdd/env` は付けない。`.sdd/env` で `SDD_ALLOW_SPEC_EDIT` などを設定していた場合は、ホストのプロセス環境で設定する。`plugins/sdd-quality-loop/config/hook.node.json` と `readonly.node.json` は削除した。
+- **[CL-2.3.1-04] `.sdd/` が無いとドリフトの記録は書かれない**: 書込の許可を `.sdd/drift-events.jsonl` だけに絞ったため、`.sdd/` が存在しない場合、ガードはディレクトリを作れず記録を省く（判定は変わらない）。
+
+### Security
+
+- **[CL-2.3.1-05] H1（影響: v2.3.0）**: `NODE_OPTIONS` が設定されていると Node.js 26.13 は `--config-file` の `nodeOptions` を全て無視し、フックと `sdd-doctor` の権限モデルが効いていなかった。Antigravity のフックは権限フラグなしでガードを起動していた。CLI フラグでの起動に統一し、全フック定義を敵対的に起動する試験（`tests/v2-hook-launch-adversarial.test.mjs`）を追加した。
+- **[CL-2.3.1-06] H3・H3a（影響: v2.3.0）**: フックが `--env-file-if-exists=.sdd/env` を付けて起動していたため、リポジトリ内の `.sdd/env` に `NODE_OPTIONS=--import=...` を書くとツール呼び出しのたびに任意コードが実行でき、`SDD_ALLOW_SPEC_EDIT=1` を書くと `strict` モードの承認済み仕様ガードが解除できた。`.sdd/env` を読まないように変更した。
+- **[CL-2.3.1-07] M7（影響: v2.0.0 以降）**: ソフトガードの自己承認抑止に3つのすり抜け経路があった（シンボリックリンク経由の書込、`apply_patch` の `*** Move to:`、ファイルパスを持つ未知のツール）。実パスでの分類、移動先の評価、未知ツールの `path`/`edits` 評価で塞いだ。
+
+### Removed
+
+- **[CL-2.3.1-08] v2.3.0 で退役した 8 本のテスト（遡及の記載）**: `tests/check-component-coverage.tests.ps1`・`tests/check-component-coverage.tests.sh`・`tests/host-review-preflight.tests.py`・`tests/phase2-contract-path-helper.tests.ps1`・`tests/sdd-domain-multitarget-T-004.tests.py`・`tests/wfi-059-evidence-path-base.tests.ps1`・`tests/wfi-059-evidence-path-base.tests.sh`・`tests/windows-powershell.tests.ps1`。退役の記録は `sdd/approved-test-retirements.json`。
+- **[CL-2.3.1-09] 削除済みファイルを参照していたテストケース**: `tests/session-models.tests.py`・`tests/gemini-environment-loops.tests.py`・`tests/sdd-domain-multitarget-T-003.tests.py` から、v1 のファイルを参照するケースを削除した（スイート自体は残る。変更前後の合格数は `specs/v23-audit-remediation/verification/T-005.md`）。
+- **[CL-2.3.1-10] Claude フック定義の `env` フィールド**: Claude Code のコマンドフックに `env` フィールドは無い（公式の hooks リファレンス）。効いていなかった `NODE_COMPILE_CACHE*` の指定を削除した。
+
+### Changed
+
+- **[CL-2.3.1-11] 形式モデルを CI で検査**: `test.yml` に必須ジョブ `formal-models` を追加した。固定版の TLC（SHA-256 で検証）で 7 モデル 19 構成を検査する。ゲートの合否は TLC の終了コードと `-tool` のメッセージで判定し、`-coverage` で一度も有効にならないアクションと、状態数の下限（`POSTCONDITION MinStatesReached`）も検査する。`ConceptTestLifecycle` の負の構成は不変条件ごとに分けた（従来の構成はゲートで必ず失敗していた）。
+- **[CL-2.3.1-12] TIA とテストカタログを実態に合わせる**: `tests/verification-catalog.json` から実態と違っていた `ci_jobs` を削除し、CI で実行するスイートに `triggers` を付けた。テスト改廃ガードはリネームでの回避を検出し、ゴースト判定は単語ではなく許可リスト（`tests/ghost-reference-allowlist.json`）で行う。
+- **[CL-2.3.1-13] 週次のフル回帰**: `.github/workflows/full-regression.yml` が毎週、カタログの全スイートを runtime ごとに実行し、結果を成果物に残す（`required-checks` には含めない）。
+- **[CL-2.3.1-14] 文書の Node 下限を SSOT から生成**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・インストーラのコメントの Node 下限を `contracts/release-manifest.json` から生成する。`USERGUIDE.md` の「`Node >= 26.13.0` 要件は撤廃済み」という誤った記述を削除した。
+- **[CL-2.3.1-15] #812 のメッセージ**: Concept Test の実行器が見つからないときのメッセージから「版別のキャッシュでは実行できない」を削除し、残る制約（同じ版の `sdd-domain` が見つからない場合）だけを述べる。
+
+### Deferred
+
+- **[CL-2.3.1-16] `local-env-mcp` の削除を延期**: v2.1.0 で「v2.2.0 で削除予定」と告知した `mcp/local-env-mcp/` は、まだ削除していない。削除はインストーラの剪定処理、CI の試験行列、`contracts/local-env-mcp-tools.v1.schema.json` に波及するため、別の仕様で扱う。新しい予定版はオーナーが決める（未定）。
+
 ### Fixed
 
 - **v1 承認ファイルが残ったときの MCP の案内の文言**: 品質ゲートが Git インデックスだけに残った承認ファイルで停止した場合、作業ツリーに無いファイルの「削除」ではなく、インデックスから外して削除をステージするよう案内する。ファイルを消した後の再実行の案内は「v1 の記録」ではなく「v1 の承認ファイル」による停止と書く。

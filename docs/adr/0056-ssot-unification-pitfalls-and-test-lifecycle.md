@@ -21,7 +21,7 @@
 
 1. **単一正本（SSOT）＋ 統一同期 CLI（`scripts/sync-ssot.mjs`）**:
    - 7 ドメインすべてに唯一の正本を定め、`node scripts/sync-ssot.mjs [--target all|contracts|manifests|agents|release|conventions|docs|diagnostics] [--check] [--json]` で決定論的に生成・検証する（`0`: 同期済み、`1`: ドリフト＋修復コマンド出力、`2`: 正本スキーマ／マーカー破損）。
-   - 生成物には `.gitattributes` の `linguist-generated=true` を付与し、`CODEOWNERS` で正本・同期スクリプト・承認ファイルを保護する。
+   - 生成物には `.gitattributes` の `linguist-generated=true` を付与し、`CODEOWNERS` に正本・同期スクリプト・承認ファイルを登録し、変更時のレビュー依頼を自動化する（強制の範囲は「改訂」節を参照）。
 2. **プラグインマニフェスト & 全階層エージェントプロンプトの SSOT 化**:
    - 各プラグイン直下に `plugin.manifest.json` を配置し、自動走査で全 CLI マニフェストと両 `marketplace.json` を生成する（未登録ディレクトリは Fail-Closed で exit 2）。
    - `contracts/agents/<role>.agent.yaml` を全階層エージェント定義の正本とし、6 ブロック構造（`Role & Non-Goals` / `Boundary & Security` / `Inputs` / `Process` / `Verification Criteria` / `Output & Failure Contract`）と `{{READ_TOOLS}}` 等のツール抽象化プレースホルダから Claude `.md` / Codex `.toml` / Copilot `.agent.md` を一括生成する。`render-agent-frontmatter.{sh,ps1}` は廃止する。
@@ -32,7 +32,7 @@
    - `contracts/pitfalls-catalog.json` から言語別規約（`docs/contributor/coding-standards/*.md`）のピットフォール表を自動生成し、`scripts/harvest-pitfalls.mjs` で `WFI-*.md` / `RT-*.yml` / `fix:` コミットから候補抽出・2 回発生項目の `enforced-by-lint` 昇格候補を検出する。
 5. **動的影響範囲チェック（TIA）と承認付き安全テスト改廃**:
    - `scripts/check-ecosystem-impact.mjs` で PR の `git diff --name-status` から追加・変更・廃止のエコシステム連動漏れを検査する。
-   - `tests/verification-catalog-status.mjs --check` で `file-missing` / `not-in-ci` 増加をブロックし、既存テスト削除は `CODEOWNERS` 保護下の `sdd/approved-test-retirements.json`（`git_blob_sha`・理由・負例パリティ検証フラグ必須）でのみ許可する。
+   - `tests/verification-catalog-status.mjs --check` で `file-missing` / `not-in-ci` 増加をブロックし、既存テスト削除は `sdd/approved-test-retirements.json`（`git_blob_sha`・理由・負例パリティ検証フラグ必須）への登録がある場合にのみ許可する（このファイルの変更は PR の差分として見え、承認 1 件が必要。強制の範囲は「改訂」節を参照）。
 6. **軸 B（Productize）: 利用者プロジェクトへの戦略的 DDD 3 ティア＆SSOT 横展開**:
    - `sdd-bootstrap` に `init-project-governance.mjs`（DDD ティア自動判定 `Lite` / `Standard` / `Full`、`sdd/glossary.json`、`sdd/context-map.json`、`sdd/pitfalls-catalog.json`、`sdd/verification-catalog.json`、軽量 `AGENTS.md`＋Bounded Context 別 `AGENTS.md`、`.gitattributes` 生成）を追加する。
    - `sdd-implementation`（タスク着手時ピットフォール動的注入）・`sdd-quality-loop`（依存方向 Fitness Function `domain-isolated` / `context-via-api`＋ユビキタス言語検査＋TIA）・`sdd-review-loop` / `sdd-ship`（Compound ステップ）へ統合する。
@@ -58,4 +58,5 @@
 - **TIA は報告のみ**: 決定 5 の TIA は、`check-ecosystem-impact.mjs` が影響を受けるスイートを報告するだけで、実行するテストの選別には使わない。監査時点ではカタログの全スイートに `triggers` がなく、影響範囲は常に 0 件だった（監査 M1）。CI で実行するスイートには `triggers` を必須とし、空振りする glob も `verification-catalog-status.mjs --check` で拒否する（REQ-007）。
 - **`ci_jobs` の削除**: カタログの `ci_jobs` は v1 の資産で、192 件中 170 件が現行ジョブと一致しなかった（監査 M3）。実行状態の正本は workflow とし、`ci_jobs` はライブのカタログから削除した。
 - **`not-in-ci` の増加のブロック**: 決定 5 は `--check` で `not-in-ci` の増加をブロックすると述べるが、実装されていなかった。代わりに、カタログの全スイートを週次の `full-regression` で実行し、実行鮮度を記録する（REQ-008・REQ-021）。
+- **CODEOWNERS の強制の範囲（監査 M9、REQ-014）**: `.github/rulesets/main.json` は `require_code_owner_review: false`、`required_approving_review_count: 1` で、管理者はバイパスできる。したがって `CODEOWNERS` は、レビュー依頼を自動化するだけで、コードオーナーの承認を強制しない。正本・同期スクリプト・`sdd/approved-test-retirements.json` の変更について実際に保証されるのは、PR の差分として見えることと、承認 1 件（管理者はバイパス可）である。保守者が 1 人の間は、コードオーナーの承認の強制（`require_code_owner_review: true`）は採らない（v23-audit-remediation Q4 の決定 (b)）。
 - **テスト改廃**: リネームで `tests/` の外へ移す変更も、削除と同じ承認を必要とする（監査 M2、REQ-005）。ゴースト判定の除外は、テスト本文の単語ではなく `tests/ghost-reference-allowlist.json` の明示的な組で行う（REQ-006）。

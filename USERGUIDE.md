@@ -46,7 +46,9 @@ MCP サーバーが提供する情報は SDD ワークフローに対して常�
 | `local-env-mcp` | 3種（**v2.1.0 非推奨 / v2.2.0 廃止予定**） | [`contracts/local-env-mcp-tools.v1.schema.json`](contracts/local-env-mcp-tools.v1.schema.json) |
 | `ci-mcp` | 5種（隔離環境向け `--mcp ci-mcp` オプトイン専用） | [`contracts/ci-mcp-tools.v1.schema.json`](contracts/ci-mcp-tools.v1.schema.json) |
 
-いずれのサーバーも **Node.js >= 20 LTS** で動作します（v2.0.0 以降、`Node >= 26.13.0` 要件は撤廃済みです）。
+<!-- BEGIN GENERATED:userguide-node-servers -->
+いずれのサーバーも **Node.js >= 26.13.0** が必要です（`contracts/release-manifest.json` の `minNodeVersion`）。
+<!-- END GENERATED:userguide-node-servers -->
 
 ### sdd-forge-mcp
 
@@ -73,7 +75,9 @@ ADR-0052 に基づき、ローカル CLI プラグイン導入時は **既定で
 - **VS Code**: ユーザープロファイルの `mcp.json` の `servers`
 - **旧 Gemini CLI**: `~/.gemini/settings.json` の `mcpServers`（`SDD_GEMINI_DIR` で上書き可）
 
-**Node.js 要件**: Node >= 20 LTS が必要です。フックのホスト要件と導入後の有効化確認は [README のインストール案内](README.md#インストール)を参照してください。
+<!-- BEGIN GENERATED:userguide-node-requirement -->
+**Node.js 要件**: Node.js >= 26.13.0 が必要です。フックのホスト要件と導入後の有効化確認は [README のインストール案内](README.md#インストール)を参照してください。
+<!-- END GENERATED:userguide-node-requirement -->
 
 #### 対象リポジトリの指定
 
@@ -305,7 +309,9 @@ claude mcp add ci-mcp --scope user -- node <install-root>/mcp/ci-mcp/dist/index.
 
 - クライアント設定ディレクトリが存在しない場合（クライアント未導入）: そのクライアントのみ登録をスキップし、他のクライアントの登録は継続します
 - 設定ファイルが壊れた JSON の場合: 上書きしない（データ破壊を防止）。エラー通知を表示し、該当クライアントの登録のみ中断します
-- Node.js が使えない、または 20.0.0 LTS 未満の場合: MCP 登録を警告付きでスキップします。導入後に Node や PATH が変わった場合も、実際のクライアント環境を復旧してから起動を確認してください
+<!-- BEGIN GENERATED:userguide-node-mcp-skip -->
+- Node.js が使えない、または 26.13.0 未満の場合: MCP 登録を警告付きでスキップします。導入後に Node や PATH が変わった場合も、実際のクライアント環境を復旧してから起動を確認してください
+<!-- END GENERATED:userguide-node-mcp-skip -->
 
 **ロールバック手順**
 

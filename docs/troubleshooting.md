@@ -167,11 +167,9 @@ Codex の `.codex-plugin` manifest、marketplace、agent TOML の配布経路は
 `VALIDATE_CONCEPT_TEST_RUNTIME_UNAVAILABLE` で止まる。`sdd-gate` は `checks.conceptTest` が `BLOCK` になり、
 `Concept Test runtime not found next to sdd-quality-loop` と表示する。
 
-**原因：** Codex はプラグインごと・版ごとのフォルダー（`<cache>/sdd-plugins/<plugin>/<version>/`）に導入します。
-`./install.sh --target Codex` も `codex plugin add` を使うため同じ配置になります。Concept Test は別プラグインと
-共通の `contracts/` を相対パスで読むため、この配置では見つかりません。DDD を使わない機能（`domain/` なし）は影響を受けません。
+**原因：** v2.3.0 以降、`run-sdd-gate.mjs` は隣の `sdd-domain` に加えて、プラグインごと・版ごとのフォルダー（`<cache>/sdd-plugins/<plugin>/<version>/`）にある**同じ版**の `sdd-domain` も探します（#812 / #1000）。この表示が出るのは、そのどちらも見つからない場合だけです。たとえば `sdd-domain` を導入していない、または `sdd-quality-loop` と版が違う場合です。DDD を使わない機能（`domain/` なし）は影響を受けません。
 
-**回避策：** DDD の機能では、Concept Test とゲートを sdd-forge のソース（`install.sh` に渡すリポジトリ）から直接実行します。
+**回避策：** `sdd-domain` を `sdd-quality-loop` と同じリリースから導入します。すぐに導入できない場合は、Concept Test とゲートを sdd-forge のソース（`install.sh` に渡すリポジトリ）から直接実行します。
 ```bash
 sh <sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.sh --root <project> --feature <feature>
 node <sdd-forge>/plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs --root <project> --feature <feature> --task <T-NNN>

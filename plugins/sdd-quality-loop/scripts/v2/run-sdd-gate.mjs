@@ -1279,14 +1279,15 @@ function checkConceptTest(root, feature) {
     }
     // Execute buildless erasable TypeScript validator directly on Node.js (zero pwsh/sh/python spawn, ADR-0055).
     if (!fs.existsSync(conceptScript)) {
-      // Codex's per-plugin, per-version cache has no sibling sdd-domain (#812).
+      // Neither a sibling sdd-domain nor a same-version sdd-domain in a
+      // per-plugin, per-version cache was found (#812, v23-audit-remediation T-008).
       return {
         passed: false,
         status: 'BLOCK',
         error: 'Concept Test runtime not found next to sdd-quality-loop (expected '
           + path.relative(path.dirname(fileURLToPath(import.meta.url)), conceptScript)
-          + '). Per-version plugin caches, such as Codex plugin installs, cannot run the Concept Test yet (#812).'
-          + ' For a DDD project, run sdd-gate from the sdd-forge source checkout:'
+          + '): no sdd-domain plugin directory of the same version as sdd-quality-loop was found (#812).'
+          + ' Install sdd-domain from the same release, or run sdd-gate from the sdd-forge source checkout:'
           + ' node <sdd-forge>/plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs.',
       };
     }

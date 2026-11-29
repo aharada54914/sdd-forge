@@ -1,5 +1,5 @@
 {
-  "description": "SDD Forge v2 Lightweight Soft Guardrails for Claude Code (ADR-0051 / ADR-0055 amended by v23-audit-remediation). Runs the single zero-dependency Node.js ESM soft guard under the Node permission model passed as CLI flags (independent of NODE_OPTIONS), with a read-only portable Compile Cache. Repository files never feed the launcher (no env-file or config-file launcher flags).",
+  "description": "SDD Forge v2 Lightweight Soft Guardrails for Claude Code (ADR-0051 / ADR-0055 amended by v23-audit-remediation). Runs the single zero-dependency Node.js ESM soft guard under the Node permission model passed as CLI flags (independent of NODE_OPTIONS). Repository files never feed the launcher (no env-file or config-file launcher flags). Claude Code hook handlers have no env field (code.claude.com/docs/en/hooks), so no Compile Cache variables are set here.",
   "hooks": {
     "PreToolUse": [
       {
@@ -17,12 +17,7 @@
               "${CLAUDE_PLUGIN_ROOT}/scripts/v2/sdd-soft-guard.mjs",
               "--emit",
               "exit"
-            ],
-            "env": {
-              "NODE_COMPILE_CACHE": "${CLAUDE_PLUGIN_ROOT}/../../.sdd-compile-cache",
-              "NODE_COMPILE_CACHE_PORTABLE": "1",
-              "NODE_COMPILE_CACHE_READONLY": "1"
-            }
+            ]
           }
         ]
       }

@@ -61,7 +61,7 @@ export declare function parseSimpleYaml(text: string): Record<string, any>;
 export declare function normalizeGuardrailsConfig(parsed: any, sourcePath?: string | null): GuardrailsConfig;
 export declare function globToRegExp(glob: string): RegExp;
 export declare function matchProtectedSpecRelPath(relPath: string, config?: GuardrailsConfig | null): ProtectedSpecMatch | null;
-export declare function countPrimaryApprovals(text: string): number;
+export declare function countPrimaryApprovals(text: string, options?: { conservative?: boolean }): number;
 export declare function countDomainModelApprovals(text: string): number;
 export declare function splitSpecAmendments(text: string): SpecAmendmentsSplit;
 export declare function extractAmendmentEntriesWithLines(text: string, sourceFile?: string | null): AmendmentEntryWithLine[];

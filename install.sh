@@ -809,7 +809,10 @@ upsert_mcp_json() {
     # output is stable 2-space JSON, so re-running produces a byte-identical
     # file. Fail-safes (security-spec B3): a present-but-invalid JSON file is
     # never overwritten (error notice, installer continues with other
-    # clients). Node >= 20.0.0 is guaranteed here by the MCP gate (MCP_NODE_OK).
+    # clients).
+    # BEGIN GENERATED:install-mcp-node-comment
+    # Node >= 26.13.0 is guaranteed here by the MCP gate (MCP_NODE_OK).
+# END GENERATED:install-mcp-node-comment
     local client_label="$1"
     local config_file="$2"
     local top_key="$3"

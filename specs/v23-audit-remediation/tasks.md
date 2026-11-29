@@ -123,7 +123,7 @@ Risk: standard
 ## T-007 文書の Node 下限を SSOT から生成する
 Audit: M6, L6
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: low
 
 ### Scope
@@ -140,7 +140,7 @@ Risk: low
 ## T-008 リリース記載と ADR を実態に合わせる
 Audit: H2（Breaking 記載）, L2, L3, L5
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: low
 
 ### Scope
@@ -169,7 +169,7 @@ Audit: M7
 
 ## T-010 MCP の承認判定を `isApprovedValue` に一本化する
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 Audit: M8
 
@@ -184,7 +184,7 @@ Audit: M8
 
 ## T-011 レビュー強制の主張と、予告した削除の記載を実態に合わせる
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: low
 Audit: M9, L7
 

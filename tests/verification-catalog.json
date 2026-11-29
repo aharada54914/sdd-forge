@@ -1566,7 +1566,14 @@
         "contracts/release-manifest.json",
         "tests/verification-catalog.json",
         "tests/ghost-reference-allowlist.json",
-        "sdd/approved-test-retirements.json"
+        "sdd/approved-test-retirements.json",
+        "CHANGELOG.md",
+        "USERGUIDE.md",
+        "docs/adr/0051-*.md",
+        "docs/adr/0055-*.md",
+        "docs/adr/0056-*.md",
+        ".github/rulesets/main.json",
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs"
       ]
     },
     {
@@ -1576,7 +1583,8 @@
         "contracts/release-manifest.json",
         "plugins/sdd-quality-loop/scripts/v2/**",
         "mcp/*/package.json",
-        "tsconfig.json"
+        "tsconfig.json",
+        "plugins/sdd-quality-loop/hooks/**"
       ]
     },
     {
@@ -1755,7 +1763,9 @@
       "triggers": [
         "mcp/sdd-forge-mcp/src/**",
         "mcp/sdd-forge-mcp/dist/index.js",
-        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*"
+        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*",
+        "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs"
       ]
     },
     {

@@ -35,8 +35,8 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/structure-check-feature-mode.tests.sh` | `v2-guardrails` | `plugins/sdd-bootstrap/scripts/check-sdd-structure.*` |
 | `tests/uninstall.tests.sh` | `installers` | `uninstall.sh`, `install-payload.txt` |
 | `tests/workflow-state-session.tests.py` | `cloud-and-ddd` | `plugins/sdd-quality-loop/scripts/check-workflow-state.*` |
-| `tests/ssot-unification-v22.test.mjs` | `ssot-sync-check`, `v2-guardrails` | `scripts/sync-ssot.mjs`, `scripts/check-ecosystem-impact.mjs`, `contracts/release-manifest.json`, `tests/verification-catalog.json`, `tests/ghost-reference-allowlist.json`, `sdd/approved-test-retirements.json` |
-| `tests/node26-ts7-optimization.test.mjs` | `v2-guardrails` | `contracts/release-manifest.json`, `plugins/sdd-quality-loop/scripts/v2/**`, `mcp/*/package.json`, `tsconfig.json` |
+| `tests/ssot-unification-v22.test.mjs` | `ssot-sync-check`, `v2-guardrails` | `scripts/sync-ssot.mjs`, `scripts/check-ecosystem-impact.mjs`, `contracts/release-manifest.json`, `tests/verification-catalog.json`, `tests/ghost-reference-allowlist.json`, `sdd/approved-test-retirements.json`, `CHANGELOG.md`, `USERGUIDE.md`, `docs/adr/0051-*.md`, `docs/adr/0055-*.md`, `docs/adr/0056-*.md`, `.github/rulesets/main.json`, `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` |
+| `tests/node26-ts7-optimization.test.mjs` | `v2-guardrails` | `contracts/release-manifest.json`, `plugins/sdd-quality-loop/scripts/v2/**`, `mcp/*/package.json`, `tsconfig.json`, `plugins/sdd-quality-loop/hooks/**` |
 | `tests/v2-formal-gate.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs`, `plugins/sdd-quality-loop/scripts/v2/formal-*.mjs`, `specs/self-verification/formal/**`, `scripts/run-formal-models.mjs`, `contracts/release-manifest.json`, `tests/fixtures/project-skills/formal-review-reservation/**` |
 | `tests/v2-agent-lint.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs`, `plugins/sdd-quality-loop/rules/**` |
 | `tests/v2-agent-lint-bundle.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs`, `plugins/sdd-quality-loop/rules/**` |
@@ -54,7 +54,7 @@ v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除�
 | `tests/v2-sdd-doctor.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*`, `plugins/sdd-quality-loop/scripts/v2/compile-cache.mjs` |
 | `tests/v2-software-factory.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/scripts/v2/factory-*.mjs`, `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` |
 | `tests/v2-prompts-and-delegation.test.mjs` | `v2-guardrails` | `contracts/agents/**`, `plugins/*/agents/**`, `plugins/*/skills/**` |
-| `tests/v2-mcp-server.test.mjs` | `v2-guardrails` | `mcp/sdd-forge-mcp/src/**`, `mcp/sdd-forge-mcp/dist/index.js`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*` |
+| `tests/v2-mcp-server.test.mjs` | `v2-guardrails` | `mcp/sdd-forge-mcp/src/**`, `mcp/sdd-forge-mcp/dist/index.js`, `plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*`, `plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs`, `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` |
 | `tests/v2-antigravity-and-factory.test.mjs` | `v2-guardrails` | `plugins/sdd-quality-loop/hooks.json`, `plugins/*/plugin.manifest.json`, `plugins/sdd-quality-loop/scripts/v2/factory-*.mjs` |
 | `tests/v2-suite-freshness.test.mjs` | `test-lifecycle-check` | `scripts/run-catalog-suites.mjs`, `scripts/check-suite-freshness.mjs`, `.github/workflows/full-regression.yml`, `tests/verification-catalog.json` |
 

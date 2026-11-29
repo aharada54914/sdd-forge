@@ -128,8 +128,14 @@ describe('ADR-0055: Node.js 26.13+, TypeScript 7.0 & MCP SDK v2 unified optimiza
     assert.match(installSh, /compile-cache\.mjs/);
     assert.match(installPs1, /compile-cache\.mjs/);
 
+    // v23-audit-remediation T-008: Claude Code command hooks have no `env`
+    // field (code.claude.com/docs/en/hooks), so the unsupported field was
+    // removed and the Claude launcher sets no Compile Cache variables.
+    const claude = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/hooks/claude-hooks.json'), 'utf8'));
+    const handlers = Object.values(claude.hooks).flat().flatMap((m) => m.hooks);
+    assert.ok(handlers.length > 0);
+    for (const h of handlers) assert.equal(Object.hasOwn(h, 'env'), false, 'claude hook handler must not carry an unsupported env field');
     for (const rel of [
-      'plugins/sdd-quality-loop/hooks/claude-hooks.json',
       'plugins/sdd-quality-loop/hooks/codex-hooks.json',
       'plugins/sdd-quality-loop/hooks/copilot-hooks.json',
       'plugins/sdd-quality-loop/gemini/hooks/hooks.json',

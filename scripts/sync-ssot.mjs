@@ -981,6 +981,25 @@ function syncRelease(ctx) {
     );
   }
 
+  // 4b'. Documentation and installer comments state the same floor
+  // (v23-audit-remediation REQ-010 / AC-016). Hand edits fail --check.
+  const docFloor = [
+    ['USERGUIDE.md', 'html', [
+      ['userguide-node-servers', `いずれのサーバーも **Node.js >= ${minNodeVersion}** が必要です（\`contracts/release-manifest.json\` の \`minNodeVersion\`）。`],
+      ['userguide-node-requirement', `**Node.js 要件**: Node.js >= ${minNodeVersion} が必要です。フックのホスト要件と導入後の有効化確認は [README のインストール案内](README.md#インストール)を参照してください。`],
+      ['userguide-node-mcp-skip', `- Node.js が使えない、または ${minNodeVersion} 未満の場合: MCP 登録を警告付きでスキップします。導入後に Node や PATH が変わった場合も、実際のクライアント環境を復旧してから起動を確認してください`],
+    ]],
+    ['docs/architecture/mcp-v2-spec.md', 'html', [
+      ['mcp-v2-runtime', `- **Runtime Requirement**: Node.js >= ${minNodeVersion} (\`contracts/release-manifest.json\` \`minNodeVersion\`; zero runtime drift from \`plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.mjs\`)`],
+    ]],
+    ['install.sh', 'hash', [['install-mcp-node-comment', `    # Node >= ${minNodeVersion} is guaranteed here by the MCP gate (MCP_NODE_OK).`]]],
+    ['install.ps1', 'hash', [['install-mcp-node-comment', `    # Node >= ${minNodeVersion} is guaranteed here by the MCP gate (McpNodeOk).`]]],
+  ];
+  for (const [rel, style, blocks] of docFloor) {
+    if (!fs.existsSync(path.join(ctx.root, rel))) continue;
+    ctx.updateMarkedFile(rel, blocks, { source: 'contracts/release-manifest.json', target: 'release', style });
+  }
+
   // 4c. Pinned TLC for the formal-models job (v23-audit-remediation T-006).
   const { tlcReleaseTag, tlcVersion, tlcSha256 } = release;
   if (tlcReleaseTag !== undefined || tlcVersion !== undefined || tlcSha256 !== undefined) {

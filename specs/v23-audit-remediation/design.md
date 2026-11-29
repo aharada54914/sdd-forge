@@ -125,7 +125,7 @@ Node 22.13 未満では `--permission` 自体が `bad option` で失敗する。
 
 - 照合は `test` と `path` の組で行う。
 - 初期エントリは、現行の試験で不在を検査している参照から作る。抽出には `assert.equal(fs.existsSync(...), false)` などを grep で使う。
-- 許可リストは `CODEOWNERS` の対象に加える。
+- 許可リストは `CODEOWNERS` の対象に加える。目的はレビュー依頼の自動化である（`require_code_owner_review` は `false` のため、コードオーナーの承認は強制されない。13 章・Q4 (b)）。
 
 ## 5. カタログと TIA（REQ-007 / M1・M3）
 
