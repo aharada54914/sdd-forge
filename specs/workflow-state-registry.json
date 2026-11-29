@@ -469,6 +469,10 @@
     {
       "feature": "self-verification",
       "profile": "lite"
+    },
+    {
+      "feature": "v23-audit-remediation",
+      "profile": "core"
     }
   ]
 }

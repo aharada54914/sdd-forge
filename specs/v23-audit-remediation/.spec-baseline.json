@@ -1,0 +1,617 @@
+{
+  "schema": "sdd-spec-baseline/v1",
+  "feature": "v23-audit-remediation",
+  "recordedAt": "2026-11-29T11:44:14.931Z",
+  "gitHead": "4a850903b657a4626fc5f0341bc6619cabfe60d2",
+  "amendmentCount": 0,
+  "files": {
+    "specs/v23-audit-remediation/design.md": {
+      "fileName": "design.md",
+      "rawSha256": "038542cad18e1516c90ecbb6fa8877aceaf8b81a0d146e7d3e26fe449e2b1cdb",
+      "contractSha256": "646f42f646045fabb3e430a28b4b196851a8dd0328390a9c50fc09ca40c0e3d4",
+      "identifiers": {},
+      "amendmentCount": 0
+    },
+    "specs/v23-audit-remediation/requirements.md": {
+      "fileName": "requirements.md",
+      "rawSha256": "e8a31e92db58c1d2c78ca4a846a46314e73869dcb6da44d591b720c69f0b13fb",
+      "contractSha256": "9835005f079c25b75b874a2c695a7574eb5639939092d145567ba6b07998498b",
+      "identifiers": {
+        "REQ-016": {
+          "line": "- **REQ-016（分類 C: 仲介の不変条件を TLA+ で検査する）**: 「ガードされたツールの経路では、エージェントは保護対象の承認を上げられない」を、TLA+ モデル `GuardMediation` の不変条件として定義する。M7 の各すり抜けを再現する負の構成とあわせて、`formal-models` ジョブで検査する。",
+          "hash": "c6383afee30a67930f190515bd8bcdb528e91d6ca2d03e838b8d04dc9dff1dec"
+        },
+        "REQ-017": {
+          "line": "- **REQ-017（分類 C: モデルと実装の対応を全探索試験で確かめる）**: `GuardMediation` と同じ操作の語彙（アクション）を、実際の `sdd-soft-guard.mjs` と一時ディレクトリのファイルシステムに対して、長さ 3 以下の全系列で実行する。各系列の後で不変条件を検査する。モデルのアクションの一覧と試験の語彙が一致していることも、CI で検査する。",
+          "hash": "d9c36f4f1e264db3a6c0740f4acbaca277ee961074a5326a704c83bcff7db811"
+        },
+        "REQ-018": {
+          "line": "- **REQ-018（分類 A・B: フック起動の敵対環境試験を、ホストの追加に追随させる）**: フック定義は、一覧を手で書かず、リポジトリから自動で発見する。発見した全ての定義を、敵対的な環境で起動して検査する。敵対的な環境とは、`NODE_OPTIONS` の設定、`.sdd/env` の設置、下限未満の Node の3つである。あわせて、フックの起動引数がプロジェクト内のファイル（`--env-file*`・`--config-file`・`--import` など）を参照しないことを、静的に検査する。",
+          "hash": "8ef821f1d3dde3c47f0a40de81ae2c014531540fa6ff0954ae619425299f51af"
+        },
+        "REQ-019": {
+          "line": "- **REQ-019（分類 D: 承認の判定を単一の関数に限定する）**: `Approval:` の値を正規表現で直接判定するコードを、`isApprovedValue` の定義以外では禁止する。禁止は、既存の ast-grep 規則（`plugins/sdd-quality-loop/rules/`）として追加する。全ての解析器に、文法から生成した入力を与える差分試験を置く。",
+          "hash": "19171d0953be3047a64635b060616bb5b05f0a126e6d3aafbbac7c45ce38af06"
+        },
+        "REQ-020": {
+          "line": "- **REQ-020（分類 E: 主張台帳）**: v2.3.1 以降の CHANGELOG の主張（Added・Changed・Fixed・Security・Breaking の各項目）と、ADR の決定には、台帳 `contracts/claims.json` の ID を付ける。台帳の各主張には、CI で実行される検査（`verified_by`）と、その検査が失敗できることを示す負例（`negative`）を登録する。",
+          "hash": "4181c0c388e3badcfc297ab8d3f9dd351a5a038b79dad65f5f7a3d65482cc2d2"
+        },
+        "REQ-021": {
+          "line": "- **REQ-021（分類 F: 実行鮮度）**: カタログの全スイートについて、最後に実行された日時と結果を記録する。退役していないスイートで、14 日以上どこでも実行されていないものがあれば、リリースを止める。",
+          "hash": "e1eb424659e036ea61e9dfe8d0be43a7c203452fb49993c64095c12bb903f3e0"
+        },
+        "REQ-022": {
+          "line": "- **REQ-022（分類 E・F・G: 監査の再生とリリースの関門）**: 本監査で再現した指摘は、指摘の ID を名前に含む回帰試験（監査再生スイート）にする。`publish-release.yml` は、次の4つを全て満たした場合だけリリースする。",
+          "hash": "9ddbb557bca8a7e2e2385e368cb36955cf10d8915de45219f7ea921e3b1c2339"
+        },
+        "AC-024": {
+          "line": "- **AC-024 (REQ-016)**: `GuardMediation` の正の構成は、TLC で違反なしに完了する。3 つの負の構成（実体のパスを使わない、`Move to` を評価しない、未知のツールを評価しない）は、それぞれ不変条件 `NoAgentSelfApproval` の違反で終わる。`formal-models` ジョブが、この4構成を検査する。",
+          "hash": "e3e882e3bee828cffc062bcf5b5b90aa5a799019be3160132772c6d4b5eef42f"
+        },
+        "AC-025": {
+          "line": "- **AC-025 (REQ-017)**: 全探索試験は、T-009 を適用する前のガードに対して、M7 の 3 経路それぞれの反例を報告して失敗する。T-009 を適用した後のガードでは合格する。`mapping.json` の `GuardMediation.actions` のキーと、試験の語彙が一致しない場合、試験は失敗する。",
+          "hash": "232f5650eadc61684698d859b9671febcda0dba806387ec79f450e0e40a40a32"
+        },
+        "AC-026": {
+          "line": "- **AC-026 (REQ-018)**: 権限フラグを持たないフック定義を一時的に追加すると、試験は失敗する（Antigravity と同じ漏れを検出できることの確認）。いずれかのフック定義に `--env-file-if-exists=.sdd/env` を戻すと、静的検査は失敗する。",
+          "hash": "3af3a872852fd52be8be890aac69d1f283557dec23618ff69322195672d69856"
+        },
+        "AC-027": {
+          "line": "- **AC-027 (REQ-019)**: `isApprovedValue` の外に `/Approved/` を判定する正規表現を書くと、Agent Lint が失敗する。差分試験は、M8 を修正する前の `task-validation.ts` に対して不一致を報告して失敗する。",
+          "hash": "8079a7e1db992a06ffe6e297e7dde5f4c0f35d836fa32fe830ffd3992266f2ef"
+        },
+        "AC-028": {
+          "line": "- **AC-028 (REQ-020)**: 台帳の ID を持たない項目を CHANGELOG の v2.3.1 以降の節に追加すると、検査は失敗する。`verified_by` のスイートがどの CI ジョブからも実行されない場合も、`negative` が失敗しない（検査が空振りしている）場合も、検査は失敗する。M1（`triggers` が 0 件）を負例として登録すると、TIA の主張の検査は失敗する。",
+          "hash": "e1e72df6932dd68280fc4e758a2b61eec22f9bbeffdfa2d67843047605f2561b"
+        },
+        "AC-029": {
+          "line": "- **AC-029 (REQ-021)**: 最終実行が 14 日より前のスイートがある状態で、`publish-release.yml` を手動で起動すると、リリースの前に停止する。",
+          "hash": "c9595cdc5e01bd69fd9bffd0014545d17141685a1260548d64064dda5133a391"
+        },
+        "AC-030": {
+          "line": "- **AC-030 (REQ-022)**: 監査再生スイートは、指摘 H1〜H3a・M1〜M9 のうち、試験で再現できるもの全てを含む。各試験の名前は指摘の ID を含む。`publish-release.yml` は、REQ-022 の4条件のどれか1つでも欠けると停止する。",
+          "hash": "c2ded131b9fce3d5423b54aed07c7ce6508b26126a393d2a77bcfab88f30bf49"
+        },
+        "REQ-023": {
+          "line": "- **REQ-023（合否を機械可読に判定する）**: 形式ゲートは、TLC の終了コードと `-tool` のメッセージで合否を判定する。英文の正規表現では判定しない。反例は `-dumpTrace json` で証跡に残し、TLC の版の文字列を記録する。",
+          "hash": "484e978859141bad4dba16ec03a5ef117db65d80b99dad7df275378ebe4e9013"
+        },
+        "REQ-024": {
+          "line": "- **REQ-024（空振りを検出する）**: 正の構成では、遷移数が 0 のアクションと、状態数が下限（`mapping.json` の `min_distinct_states`）を下回ることを、どちらも失敗として扱う。",
+          "hash": "729446a21012a495e4f658524f56850ebc25d49cb8ab50d4d35976b135875840"
+        },
+        "REQ-025": {
+          "line": "- **REQ-025（状態グラフから適合試験を作る）**: 正の構成の全状態グラフ（`-dump dot,actionlabels`）から、全ての遷移を通る系列を作り、モデルごとのドライバで実装に適用する。また、`formal-trace.mjs` のトレース検証を、7 モデル全てに広げる。",
+          "hash": "e91fcc613e9629f804c6f4cbea6c0d1902c47cc608151c1282f37766039180c2"
+        },
+        "REQ-026": {
+          "line": "- **REQ-026（時相の性質を検査する）**: TaskLock と GateLifecycle に、公平性と `PROPERTY` を追加する。それぞれの負の構成で、活性の違反を検出できることを確かめる。",
+          "hash": "acd0599e60f3850cfd17e21aca16d5bb7d46b06b44719e1eba7cad398bb97775"
+        },
+        "REQ-027": {
+          "line": "- **REQ-027（規模を上げた検査）**: 各モデルの集合を `CONSTANT` に出す。週次ジョブで、規模を上げた構成の全状態の検査と、シードを記録したランダムな深い探索を行う。",
+          "hash": "1c630a99196bcc9efb8538b5200ce86c3852582b6c8367a20b4e8a01c957d1f9"
+        },
+        "AC-031": {
+          "line": "- **AC-031 (REQ-023)**: `run-formal-gate.mjs` に、違反の文言を変えた（終了コードは 12 のままの）TLC の出力を与えても、違反として判定される。表にない終了コード（例: 75）を与えると、ゲートが失敗する。証跡に `TLC2 Version` と、`-dumpTrace json` の反例ファイルが含まれる。",
+          "hash": "c3dfa32f10fd19a9e7cdcbd911a7c07e5a0d7503cb4b8028a00529d30a10d0c7"
+        },
+        "AC-032": {
+          "line": "- **AC-032 (REQ-024)**: 正の構成から1つのアクションを到達不能にする（ガードを `FALSE` にする）と、カバレッジの検査が失敗する。`Init` を絞って状態数を下限未満にすると、`-postCondition` の検査が失敗する。現在の 7 モデルは、どちらの検査にも合格する。",
+          "hash": "4afe8f076ff20697784b0d98091435296f8f2694bb657716c490163f7c30377f"
+        },
+        "AC-033": {
+          "line": "- **AC-033 (REQ-025)**: 7 モデルそれぞれで、状態グラフの全ての遷移が、生成された系列のどれかに含まれる（遷移の網羅率 100%）。ドライバのアクション名と `mapping.json` の `actions` が一致しない場合、試験は失敗する。7 モデル全てに `trace.fields` と `actor_actions` がある。",
+          "hash": "bf5d608a471a8cf09fcc8c7af96071f64f2d76226012f4db3595e613da862a77"
+        },
+        "AC-034": {
+          "line": "- **AC-034 (REQ-026)**: TaskLock と GateLifecycle の正の構成は、`PROPERTY` を含めて違反なしに完了する。公平性または上限を外した負の構成は、活性の違反（終了コードは EC.java の表の値）で終わる。",
+          "hash": "034ce1ab37f3e36277445b46445be878414d0107767f1a61da70480aa9826bfd"
+        },
+        "AC-035": {
+          "line": "- **AC-035 (REQ-027)**: 週次ジョブの証跡に、規模を上げた構成の状態数と、ランダムな探索のシード・系列数・平均の長さが記録されている。違反が出た場合、記録したシードで再実行すると同じ違反が再現する。",
+          "hash": "cbcf2e8c054178a48cbb1ad6a35a0568f5aee32e8c96a5b9382e782472d8e2db"
+        },
+        "REQ-001": {
+          "line": "- **REQ-001（権限サンドボックスを NODE_OPTIONS から独立させる）**: 全ホストのフックは、Node の権限を CLI フラグで直接渡す。`--config-file` は使わない。`hook.node.json` と `readonly.node.json` は削除する。",
+          "hash": "490dfefdeb49ec8b6f1eee3d673f61a824f0a8a60624d9bb6f0dc321e348e207"
+        },
+        "REQ-002": {
+          "line": "- **REQ-002（フックはリポジトリ由来の環境ファイルを読まない）**: フックと `sdd-doctor` の起動コマンドから `--env-file-if-exists=.sdd/env` を除く。`SDD_ALLOW_SPEC_EDIT` は、ホストのプロセス環境から渡された場合だけ有効にする。",
+          "hash": "4afc8fa372eaac1d1d0403c0f6105b65fd10381ad2f44e1c86beb486330aff91"
+        },
+        "REQ-003": {
+          "line": "- **REQ-003（書込範囲を仕様どおりにする）**: フックの書込許可は、`.sdd` ディレクトリの作成と `.sdd/drift-events.jsonl` の追記だけにする。`.sdd/env` と `.sdd/` 配下のその他のファイルには書けない。",
+          "hash": "19a1dcd9cbb20715e78b30cee75da219273e228ba53b29d9d0baecc7ef80f7b2"
+        },
+        "REQ-004": {
+          "line": "- **REQ-004（ランタイム下限を明示的に失敗させる）**: Node が `minNodeVersion` 未満のとき、ガードは `AGENT_STOP` を判定した後に、利用者に見えるエラーで終了する。インストーラ・`sdd-doctor`・CHANGELOG も同じ下限を明示する。",
+          "hash": "b2c5db46e56790081f3fc57e35bc7f6138322c1f4d059420c34dbb5e0473cd12"
+        },
+        "REQ-005": {
+          "line": "- **REQ-005（テスト改廃ガードがリネームを検査する）**: `tests/` のテストを `tests/` の外へ移すリネームは、削除と同じく `sdd/approved-test-retirements.json` の承認を必要とする。",
+          "hash": "cca1318041e9b1131bc1d72d8f119a6907fb8d70f9c79293d3744464d4cef3ad"
+        },
+        "REQ-006": {
+          "line": "- **REQ-006（ゴーストテストの判定を明示的にする）**: 「テスト本文に `retired` か `existsSync` を含むか」による除外をやめる。不在を意図して検査する参照は、許可リストに登録した場合だけ除外する。許可リストの保護の範囲は REQ-014 に従う。",
+          "hash": "32becb644ef9e404d571739ae4088b881c84e45521df4480c58a5eae6e3634ba"
+        },
+        "REQ-007": {
+          "line": "- **REQ-007（カタログと TIA を実態に合わせる）**: CI で実行するスイートには `triggers` を必須にする。`ci_jobs` フィールドは削除する。実行状態は `verification-catalog-status.mjs` が workflow から算出する。",
+          "hash": "bfbfb4f4b0442bb4119a576ae60682ea411c79698020f071625d10c6c7ecb750"
+        },
+        "REQ-008": {
+          "line": "- **REQ-008（壊れたテストの解消と常時シグナル）**: 監査で特定した 3 スイートを修復するか、正式に退役させる。全カタログスイートを定期実行するジョブを追加する。",
+          "hash": "5961756a6052cddcb21730982abaeb639c0fd5b905353683bf6279dfbffed835"
+        },
+        "REQ-009": {
+          "line": "- **REQ-009（形式モデルを CI で検査する）**: 7 モデル 18 構成を、固定版の TLC で検査する CI 必須ジョブを追加する。",
+          "hash": "8c26aaa11d824b409eef38f2ff11698e0e80dbfddefe1c5b5f4eaaa73158aaa8"
+        },
+        "REQ-010": {
+          "line": "- **REQ-010（文書の Node 下限を SSOT から生成する）**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・インストーラ内コメントの Node 下限を `contracts/release-manifest.json` から生成し、`sync-ssot --check` の対象に加える。",
+          "hash": "67cf0e516624a1e69693b9ece2a33ccc254af53c8158b34e7788e16159e59846"
+        },
+        "REQ-011": {
+          "line": "- **REQ-011（リリース記載を実態に合わせる）**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（遡及の記載）とテスト退役を記載する。ADR-0055 に改訂を追記する。#812 のエラー文言を現状に合わせる。",
+          "hash": "e300aae2863d7683c9d90d5ad7b809c2c806c7b726c1d4c15e7b3b58c343e043"
+        },
+        "REQ-012": {
+          "line": "- **REQ-012（ソフトガードのすり抜け経路を塞ぐ）**: ガードは、保護対象かどうかを実体のパスで判定する。`apply_patch` の `Move to` を、移動先への書込として評価する。ファイルパスの引数を持つ未知のツールを、書込として評価する。",
+          "hash": "0e9671074969f97725214e539eb41987aae11e18c24ff145490e094f00021cd9"
+        },
+        "REQ-013": {
+          "line": "- **REQ-013（承認文法を一本化する）**: MCP の `parsers/task-validation.ts` を含む全系統が、`v2-readonly-core` の `isApprovedValue` で承認を判定する。",
+          "hash": "2f6c9a3802ea0662ab4c098bd2f1b21ed0c7f2494becae985db8c904c06c74e6"
+        },
+        "REQ-014": {
+          "line": "- **REQ-014（レビュー強制の主張を実設定に合わせる）**: ADR-0051・ADR-0056・本仕様が述べる CODEOWNERS の保証を、`.github/rulesets/main.json` の実設定と一致させる（Q4 で方式を決める）。",
+          "hash": "de4d848372279aadabaf83fc4820435d9f605819dfc314533401ab96b1599b17"
+        },
+        "REQ-015": {
+          "line": "- **REQ-015（予告した削除を実施するか、延期を告知する）**: v2.1.0 が v2.2.0 で削除すると予告した `local-env-mcp` について、削除するか、延期を CHANGELOG に記載する。",
+          "hash": "fc80a9eeac521e126071b3eaa64db09d820d14902cb69b049fb03034132287e6"
+        },
+        "AC-001": {
+          "line": "- **AC-001 (REQ-001)**: `NODE_OPTIONS=--max-old-space-size=4096` を設定した状態で、全ホストのフックコマンドが起動するプロセスについて、`process.permission` が有効で、許可外の書込と `child_process` の起動が `ERR_ACCESS_DENIED` になる。この試験を CI の `v2-guardrails` ジョブで実行する。",
+          "hash": "0c9a5b2ceb8e3db1d964765e8ed4cd551b16481bbe0f6ee701e3e40bd40ad213"
+        },
+        "AC-002": {
+          "line": "- **AC-002 (REQ-001)**: `plugins/sdd-quality-loop/config/hook.node.json` と `readonly.node.json` が存在しない。`--config-file` という文字列が、フックマニフェスト・workflow・インストーラのどこにも残っていない。",
+          "hash": "c5d866f1f86f32018f8a3d3322c43f5ab0a92ef288fa2535f7ccac8cd3c21161"
+        },
+        "AC-003": {
+          "line": "- **AC-003 (REQ-001)**: 7 か所のフック起動定義（Claude、Codex POSIX、Codex Windows、Copilot bash、Copilot PowerShell、Gemini、Antigravity）が、同じ権限フラグ列を同じ順で持つ。パリティ試験がこれを検査する。",
+          "hash": "970553b10dd002e0d003a2b9cc22c8db8d192b132c572f445069952c5514402a"
+        },
+        "AC-004": {
+          "line": "- **AC-004 (REQ-002)**: `.sdd/env` に `NODE_OPTIONS=--import=./evil.mjs` を置いても、フック実行時に `evil.mjs` が実行されない。",
+          "hash": "d2849972e61f0f81304bf0a85eb390fcf368885d83c7dc81567f71813722258c"
+        },
+        "AC-005": {
+          "line": "- **AC-005 (REQ-002)**: `strict` モードで、`.sdd/env` に `SDD_ALLOW_SPEC_EDIT=1` を置いても、承認済み仕様の本文編集は exit 2 で止まる。プロセス環境に `SDD_ALLOW_SPEC_EDIT=1` がある場合は、従来どおり許可して `allow_override` を記録する。",
+          "hash": "4305b3334593eca5443de9975175e6922500f3f6b6509269b5534c7f48f0a1ab"
+        },
+        "AC-006": {
+          "line": "- **AC-006 (REQ-003)**: フックプロセスから、`.sdd` の作成と `.sdd/drift-events.jsonl` の追記は成功する。`.sdd/env`・`.sdd/guardrails.yaml`・プロジェクト直下への書込は `ERR_ACCESS_DENIED` になる。`.sdd` が既にある場合も、ない場合も追記が成功する。",
+          "hash": "9586334497de78d8fad75c8fbb5be2ed9a38941cfdae824ef43c362696fd2211"
+        },
+        "AC-007": {
+          "line": "- **AC-007 (REQ-004)**: Node が `minNodeVersion` 未満で `AGENT_STOP` があるとき、ガードは exit 2 で止める。`AGENT_STOP` がないとき、ガードは exit 1 で終了し、標準エラーに現在の版・必要な版・「ガードは動作していない」ことを日英で出す。",
+          "hash": "aa2527ec31324a2393acaf7d13616886bc113381d1ff743d50a1de6a047e4939"
+        },
+        "AC-008": {
+          "line": "- **AC-008 (REQ-004)**: `install.sh` と `install.ps1` の Node 下限未満の警告文が、「ソフトガードと AGENT_STOP は動作しない」ことを明記する。`sdd-doctor` は下限未満を `ng` として報告する。",
+          "hash": "8e4db210727d3361e20ebdca4efd60fa4103fff2b584fc021505c18a159c59ea"
+        },
+        "AC-009": {
+          "line": "- **AC-009 (REQ-005)**: `check-ecosystem-impact` は、`R tests/x.tests.py → attic/x.py` に承認がなければ違反を報告し、exit 1 で終わる。`tests/` 内でのリネームは、新しいパスがカタログにあれば違反にしない。",
+          "hash": "f748c7427e8c9ef6b9523e37ea3011e089d2a8c3785213ca16e204105e4c3e34"
+        },
+        "AC-010": {
+          "line": "- **AC-010 (REQ-006)**: ゴースト判定は `tests/ghost-reference-allowlist.json` に登録した組だけを除外する。テスト本文の単語では除外しない。既存の正当な不在検査は、許可リストに全て登録されている。",
+          "hash": "6460a2c3a75a6a81a63497ae54f450c74558f15af387b04b3d944b9226f62596"
+        },
+        "AC-011": {
+          "line": "- **AC-011 (REQ-007)**: `test.yml` が実行する全スイートが、カタログで1件以上の `triggers` を持つ。持たない場合、`verification-catalog-status --check` が失敗する。カタログに `ci_jobs` フィールドが残っていない。",
+          "hash": "3f6f1a07ae8a7e7ecf08cbf5859f521f20d6aa4f886b2c9885f2acb6481f1554"
+        },
+        "AC-012": {
+          "line": "- **AC-012 (REQ-007)**: `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` を変更した差分に対して、`check-ecosystem-impact` が1件以上の影響スイートを報告する。",
+          "hash": "9974099f81aef415c0c5a7ba8a021e7fa5142de6d1530ace2571c6e4febc525a"
+        },
+        "AC-013": {
+          "line": "- **AC-013 (REQ-008)**: 監査で特定した 3 スイートが、修復されて合格するか、`sdd/approved-test-retirements.json` の承認つきで退役している。",
+          "hash": "12188272a169c796803c985d1fd934c9f9bc765996a6db1a9736d22a537a8da5"
+        },
+        "AC-014": {
+          "line": "- **AC-014 (REQ-008)**: 週1回の定期ジョブが、カタログの全スイートを runtime ごとに実行し、失敗したスイートの一覧を成果物に残す。このジョブは `required-checks` に含めない。",
+          "hash": "b53c92f237887be0038b6d2a7a510d873fe42f764d65120be3ef3169af9cd66e"
+        },
+        "AC-015": {
+          "line": "- **AC-015 (REQ-009)**: `formal-models` ジョブが、SHA-256 を検証した固定版の `tla2tools.jar`（design.md 7.1 の日付つきナイトリー版の複製）で 18 構成を検査する。正の構成は exit 0、負の構成は exit 12 で、かつ違反した不変条件が期待と一致した場合に合格とする。このジョブは `required-checks` に含める。",
+          "hash": "5f66a55e3a9c353ec826dc400508850f3dd2c4809e4f403e05b6945c130f5305"
+        },
+        "AC-016": {
+          "line": "- **AC-016 (REQ-010)**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・`install.sh`・`install.ps1` の Node 下限が、`release-manifest.json` の `minNodeVersion` と一致する。手で書き換えると `sync-ssot --check` が失敗する。",
+          "hash": "270b6d74b5311c676c91fa7173a408ae99350a7f37fd76ae2139051ff03b6cb3"
+        },
+        "AC-017": {
+          "line": "- **AC-017 (REQ-011)**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（Node 下限の引き上げ）、本修正の Breaking（フック起動方式の変更、`.sdd/env` を読まない）、v2.3.0 で退役した 8 本のテストが記載されている。ADR-0055 に、REQ-007 の改訂（`--config-file` から CLI フラグへの変更）が追記されている。`run-sdd-gate.mjs` の #812 エラー文言が、残る制約だけを述べている。",
+          "hash": "4004d232b05133260a6742156d4806a97391b964f595bce5351317cbfa9834ff"
+        },
+        "AC-018": {
+          "line": "- **AC-018 (REQ-012)**: シンボリックリンク経由で `tasks.md` と `domain/context-map.md` に承認を追加する Edit と Write は、exit 2 で止まる。",
+          "hash": "65260dee9a067c516326807cb5e23239fbe087a088e882b42511ecc1d842cb65"
+        },
+        "AC-019": {
+          "line": "- **AC-019 (REQ-012)**: `apply_patch` の `*** Update File: <別名>` と `*** Move to: <保護対象>` で承認を持ち込む変更は、exit 2 で止まる。承認を増やさない移動は、従来どおり許可する。",
+          "hash": "dc928824fb6079954e779fd854cfa97d03fda4fdb62887b05d18ee55a458f4a7"
+        },
+        "AC-020": {
+          "line": "- **AC-020 (REQ-012)**: `file_path`・`path`・`notebook_path` のいずれかを持つ未知のツール（例: `mcp__filesystem__write_file`）が承認を追加する場合、exit 2 で止まる。これらの引数を持たない未知のツールは、従来どおり許可する。",
+          "hash": "e7eb7aa84da82543bbba974435be485f906a9f088d081690a5f26d0ed4809993"
+        },
+        "AC-021": {
+          "line": "- **AC-021 (REQ-013)**: `Approved`、`Approved (owner)`、`Approved (2026-11-01 owner)`、`Approved (alice 2026-11-01T00:00:00Z)`、`approved`、`Approved now` の 6 入力について、ゲート（`parseTaskBlock`）・計画（`parseTasksSummary`）・MCP（`parseTaskState`）・ソフトガードの判定が一致する。パリティ試験がこれを検査する。",
+          "hash": "93910cf6aa72159ff8248fb87ed717a90ab20990e6a2ac2cdcd332ade4f601a3"
+        },
+        "AC-022": {
+          "line": "- **AC-022 (REQ-014)**: ADR-0051・ADR-0056・README・THREAT-MODEL・本仕様の CODEOWNERS に関する記述が、`.github/rulesets/main.json` の `require_code_owner_review` の値と矛盾しない。",
+          "hash": "27d899a536244cd4a78f2be0ec90ba75f1ae2fe1809ba4308af5b6cdb6d1d8ea"
+        },
+        "AC-023": {
+          "line": "- **AC-023 (REQ-015)**: `mcp/local-env-mcp/` が削除されている。または、CHANGELOG の v2.3.1 の節に、延期とその理由・新しい予定版が記載されている。",
+          "hash": "c1553a591b4f29e1c2eba26f3f875bd953b6e56f5918cb1eb3a0d4f45bf8233b"
+        }
+      },
+      "amendmentCount": 0
+    },
+    "specs/v23-audit-remediation/tasks.md": {
+      "fileName": "tasks.md",
+      "rawSha256": "d020c595cd124495552e10193f057234c8c2eb8dcdf1604368ac35e91fc1276f",
+      "contractSha256": "65b0dba060894c75cba0457c001e4b2ed654ff91b069cf46ad10cd08941ca277",
+      "identifiers": {},
+      "amendmentCount": 0,
+      "approvalContractSha256": "8c96114da35fd7f7b7b09bce7f8b55f78be97e1191c86cf50d9103d3080d5abb",
+      "taskApprovals": {
+        "T-001": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-002": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-003": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-004": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-005": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-006": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-007": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-008": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-009": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-010": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-011": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-012": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-013": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-014": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-015": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-016": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-017": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-018": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-019": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-020": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-021": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-022": "Approved (aharada54914 2026-11-29T12:00:00Z)",
+        "T-023": "Approved (aharada54914 2026-11-29T12:00:00Z)"
+      }
+    }
+  },
+  "identifiers": {
+    "REQ-016": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-016（分類 C: 仲介の不変条件を TLA+ で検査する）**: 「ガードされたツールの経路では、エージェントは保護対象の承認を上げられない」を、TLA+ モデル `GuardMediation` の不変条件として定義する。M7 の各すり抜けを再現する負の構成とあわせて、`formal-models` ジョブで検査する。",
+      "hash": "c6383afee30a67930f190515bd8bcdb528e91d6ca2d03e838b8d04dc9dff1dec"
+    },
+    "REQ-017": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-017（分類 C: モデルと実装の対応を全探索試験で確かめる）**: `GuardMediation` と同じ操作の語彙（アクション）を、実際の `sdd-soft-guard.mjs` と一時ディレクトリのファイルシステムに対して、長さ 3 以下の全系列で実行する。各系列の後で不変条件を検査する。モデルのアクションの一覧と試験の語彙が一致していることも、CI で検査する。",
+      "hash": "d9c36f4f1e264db3a6c0740f4acbaca277ee961074a5326a704c83bcff7db811"
+    },
+    "REQ-018": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-018（分類 A・B: フック起動の敵対環境試験を、ホストの追加に追随させる）**: フック定義は、一覧を手で書かず、リポジトリから自動で発見する。発見した全ての定義を、敵対的な環境で起動して検査する。敵対的な環境とは、`NODE_OPTIONS` の設定、`.sdd/env` の設置、下限未満の Node の3つである。あわせて、フックの起動引数がプロジェクト内のファイル（`--env-file*`・`--config-file`・`--import` など）を参照しないことを、静的に検査する。",
+      "hash": "8ef821f1d3dde3c47f0a40de81ae2c014531540fa6ff0954ae619425299f51af"
+    },
+    "REQ-019": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-019（分類 D: 承認の判定を単一の関数に限定する）**: `Approval:` の値を正規表現で直接判定するコードを、`isApprovedValue` の定義以外では禁止する。禁止は、既存の ast-grep 規則（`plugins/sdd-quality-loop/rules/`）として追加する。全ての解析器に、文法から生成した入力を与える差分試験を置く。",
+      "hash": "19171d0953be3047a64635b060616bb5b05f0a126e6d3aafbbac7c45ce38af06"
+    },
+    "REQ-020": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-020（分類 E: 主張台帳）**: v2.3.1 以降の CHANGELOG の主張（Added・Changed・Fixed・Security・Breaking の各項目）と、ADR の決定には、台帳 `contracts/claims.json` の ID を付ける。台帳の各主張には、CI で実行される検査（`verified_by`）と、その検査が失敗できることを示す負例（`negative`）を登録する。",
+      "hash": "4181c0c388e3badcfc297ab8d3f9dd351a5a038b79dad65f5f7a3d65482cc2d2"
+    },
+    "REQ-021": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-021（分類 F: 実行鮮度）**: カタログの全スイートについて、最後に実行された日時と結果を記録する。退役していないスイートで、14 日以上どこでも実行されていないものがあれば、リリースを止める。",
+      "hash": "e1eb424659e036ea61e9dfe8d0be43a7c203452fb49993c64095c12bb903f3e0"
+    },
+    "REQ-022": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-022（分類 E・F・G: 監査の再生とリリースの関門）**: 本監査で再現した指摘は、指摘の ID を名前に含む回帰試験（監査再生スイート）にする。`publish-release.yml` は、次の4つを全て満たした場合だけリリースする。",
+      "hash": "9ddbb557bca8a7e2e2385e368cb36955cf10d8915de45219f7ea921e3b1c2339"
+    },
+    "AC-024": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-024 (REQ-016)**: `GuardMediation` の正の構成は、TLC で違反なしに完了する。3 つの負の構成（実体のパスを使わない、`Move to` を評価しない、未知のツールを評価しない）は、それぞれ不変条件 `NoAgentSelfApproval` の違反で終わる。`formal-models` ジョブが、この4構成を検査する。",
+      "hash": "e3e882e3bee828cffc062bcf5b5b90aa5a799019be3160132772c6d4b5eef42f"
+    },
+    "AC-025": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-025 (REQ-017)**: 全探索試験は、T-009 を適用する前のガードに対して、M7 の 3 経路それぞれの反例を報告して失敗する。T-009 を適用した後のガードでは合格する。`mapping.json` の `GuardMediation.actions` のキーと、試験の語彙が一致しない場合、試験は失敗する。",
+      "hash": "232f5650eadc61684698d859b9671febcda0dba806387ec79f450e0e40a40a32"
+    },
+    "AC-026": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-026 (REQ-018)**: 権限フラグを持たないフック定義を一時的に追加すると、試験は失敗する（Antigravity と同じ漏れを検出できることの確認）。いずれかのフック定義に `--env-file-if-exists=.sdd/env` を戻すと、静的検査は失敗する。",
+      "hash": "3af3a872852fd52be8be890aac69d1f283557dec23618ff69322195672d69856"
+    },
+    "AC-027": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-027 (REQ-019)**: `isApprovedValue` の外に `/Approved/` を判定する正規表現を書くと、Agent Lint が失敗する。差分試験は、M8 を修正する前の `task-validation.ts` に対して不一致を報告して失敗する。",
+      "hash": "8079a7e1db992a06ffe6e297e7dde5f4c0f35d836fa32fe830ffd3992266f2ef"
+    },
+    "AC-028": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-028 (REQ-020)**: 台帳の ID を持たない項目を CHANGELOG の v2.3.1 以降の節に追加すると、検査は失敗する。`verified_by` のスイートがどの CI ジョブからも実行されない場合も、`negative` が失敗しない（検査が空振りしている）場合も、検査は失敗する。M1（`triggers` が 0 件）を負例として登録すると、TIA の主張の検査は失敗する。",
+      "hash": "e1e72df6932dd68280fc4e758a2b61eec22f9bbeffdfa2d67843047605f2561b"
+    },
+    "AC-029": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-029 (REQ-021)**: 最終実行が 14 日より前のスイートがある状態で、`publish-release.yml` を手動で起動すると、リリースの前に停止する。",
+      "hash": "c9595cdc5e01bd69fd9bffd0014545d17141685a1260548d64064dda5133a391"
+    },
+    "AC-030": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-030 (REQ-022)**: 監査再生スイートは、指摘 H1〜H3a・M1〜M9 のうち、試験で再現できるもの全てを含む。各試験の名前は指摘の ID を含む。`publish-release.yml` は、REQ-022 の4条件のどれか1つでも欠けると停止する。",
+      "hash": "c2ded131b9fce3d5423b54aed07c7ce6508b26126a393d2a77bcfab88f30bf49"
+    },
+    "REQ-023": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-023（合否を機械可読に判定する）**: 形式ゲートは、TLC の終了コードと `-tool` のメッセージで合否を判定する。英文の正規表現では判定しない。反例は `-dumpTrace json` で証跡に残し、TLC の版の文字列を記録する。",
+      "hash": "484e978859141bad4dba16ec03a5ef117db65d80b99dad7df275378ebe4e9013"
+    },
+    "REQ-024": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-024（空振りを検出する）**: 正の構成では、遷移数が 0 のアクションと、状態数が下限（`mapping.json` の `min_distinct_states`）を下回ることを、どちらも失敗として扱う。",
+      "hash": "729446a21012a495e4f658524f56850ebc25d49cb8ab50d4d35976b135875840"
+    },
+    "REQ-025": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-025（状態グラフから適合試験を作る）**: 正の構成の全状態グラフ（`-dump dot,actionlabels`）から、全ての遷移を通る系列を作り、モデルごとのドライバで実装に適用する。また、`formal-trace.mjs` のトレース検証を、7 モデル全てに広げる。",
+      "hash": "e91fcc613e9629f804c6f4cbea6c0d1902c47cc608151c1282f37766039180c2"
+    },
+    "REQ-026": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-026（時相の性質を検査する）**: TaskLock と GateLifecycle に、公平性と `PROPERTY` を追加する。それぞれの負の構成で、活性の違反を検出できることを確かめる。",
+      "hash": "acd0599e60f3850cfd17e21aca16d5bb7d46b06b44719e1eba7cad398bb97775"
+    },
+    "REQ-027": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-027（規模を上げた検査）**: 各モデルの集合を `CONSTANT` に出す。週次ジョブで、規模を上げた構成の全状態の検査と、シードを記録したランダムな深い探索を行う。",
+      "hash": "1c630a99196bcc9efb8538b5200ce86c3852582b6c8367a20b4e8a01c957d1f9"
+    },
+    "AC-031": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-031 (REQ-023)**: `run-formal-gate.mjs` に、違反の文言を変えた（終了コードは 12 のままの）TLC の出力を与えても、違反として判定される。表にない終了コード（例: 75）を与えると、ゲートが失敗する。証跡に `TLC2 Version` と、`-dumpTrace json` の反例ファイルが含まれる。",
+      "hash": "c3dfa32f10fd19a9e7cdcbd911a7c07e5a0d7503cb4b8028a00529d30a10d0c7"
+    },
+    "AC-032": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-032 (REQ-024)**: 正の構成から1つのアクションを到達不能にする（ガードを `FALSE` にする）と、カバレッジの検査が失敗する。`Init` を絞って状態数を下限未満にすると、`-postCondition` の検査が失敗する。現在の 7 モデルは、どちらの検査にも合格する。",
+      "hash": "4afe8f076ff20697784b0d98091435296f8f2694bb657716c490163f7c30377f"
+    },
+    "AC-033": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-033 (REQ-025)**: 7 モデルそれぞれで、状態グラフの全ての遷移が、生成された系列のどれかに含まれる（遷移の網羅率 100%）。ドライバのアクション名と `mapping.json` の `actions` が一致しない場合、試験は失敗する。7 モデル全てに `trace.fields` と `actor_actions` がある。",
+      "hash": "bf5d608a471a8cf09fcc8c7af96071f64f2d76226012f4db3595e613da862a77"
+    },
+    "AC-034": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-034 (REQ-026)**: TaskLock と GateLifecycle の正の構成は、`PROPERTY` を含めて違反なしに完了する。公平性または上限を外した負の構成は、活性の違反（終了コードは EC.java の表の値）で終わる。",
+      "hash": "034ce1ab37f3e36277445b46445be878414d0107767f1a61da70480aa9826bfd"
+    },
+    "AC-035": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-035 (REQ-027)**: 週次ジョブの証跡に、規模を上げた構成の状態数と、ランダムな探索のシード・系列数・平均の長さが記録されている。違反が出た場合、記録したシードで再実行すると同じ違反が再現する。",
+      "hash": "cbcf2e8c054178a48cbb1ad6a35a0568f5aee32e8c96a5b9382e782472d8e2db"
+    },
+    "REQ-001": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-001（権限サンドボックスを NODE_OPTIONS から独立させる）**: 全ホストのフックは、Node の権限を CLI フラグで直接渡す。`--config-file` は使わない。`hook.node.json` と `readonly.node.json` は削除する。",
+      "hash": "490dfefdeb49ec8b6f1eee3d673f61a824f0a8a60624d9bb6f0dc321e348e207"
+    },
+    "REQ-002": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-002（フックはリポジトリ由来の環境ファイルを読まない）**: フックと `sdd-doctor` の起動コマンドから `--env-file-if-exists=.sdd/env` を除く。`SDD_ALLOW_SPEC_EDIT` は、ホストのプロセス環境から渡された場合だけ有効にする。",
+      "hash": "4afc8fa372eaac1d1d0403c0f6105b65fd10381ad2f44e1c86beb486330aff91"
+    },
+    "REQ-003": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-003（書込範囲を仕様どおりにする）**: フックの書込許可は、`.sdd` ディレクトリの作成と `.sdd/drift-events.jsonl` の追記だけにする。`.sdd/env` と `.sdd/` 配下のその他のファイルには書けない。",
+      "hash": "19a1dcd9cbb20715e78b30cee75da219273e228ba53b29d9d0baecc7ef80f7b2"
+    },
+    "REQ-004": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-004（ランタイム下限を明示的に失敗させる）**: Node が `minNodeVersion` 未満のとき、ガードは `AGENT_STOP` を判定した後に、利用者に見えるエラーで終了する。インストーラ・`sdd-doctor`・CHANGELOG も同じ下限を明示する。",
+      "hash": "b2c5db46e56790081f3fc57e35bc7f6138322c1f4d059420c34dbb5e0473cd12"
+    },
+    "REQ-005": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-005（テスト改廃ガードがリネームを検査する）**: `tests/` のテストを `tests/` の外へ移すリネームは、削除と同じく `sdd/approved-test-retirements.json` の承認を必要とする。",
+      "hash": "cca1318041e9b1131bc1d72d8f119a6907fb8d70f9c79293d3744464d4cef3ad"
+    },
+    "REQ-006": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-006（ゴーストテストの判定を明示的にする）**: 「テスト本文に `retired` か `existsSync` を含むか」による除外をやめる。不在を意図して検査する参照は、許可リストに登録した場合だけ除外する。許可リストの保護の範囲は REQ-014 に従う。",
+      "hash": "32becb644ef9e404d571739ae4088b881c84e45521df4480c58a5eae6e3634ba"
+    },
+    "REQ-007": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-007（カタログと TIA を実態に合わせる）**: CI で実行するスイートには `triggers` を必須にする。`ci_jobs` フィールドは削除する。実行状態は `verification-catalog-status.mjs` が workflow から算出する。",
+      "hash": "bfbfb4f4b0442bb4119a576ae60682ea411c79698020f071625d10c6c7ecb750"
+    },
+    "REQ-008": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-008（壊れたテストの解消と常時シグナル）**: 監査で特定した 3 スイートを修復するか、正式に退役させる。全カタログスイートを定期実行するジョブを追加する。",
+      "hash": "5961756a6052cddcb21730982abaeb639c0fd5b905353683bf6279dfbffed835"
+    },
+    "REQ-009": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-009（形式モデルを CI で検査する）**: 7 モデル 18 構成を、固定版の TLC で検査する CI 必須ジョブを追加する。",
+      "hash": "8c26aaa11d824b409eef38f2ff11698e0e80dbfddefe1c5b5f4eaaa73158aaa8"
+    },
+    "REQ-010": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-010（文書の Node 下限を SSOT から生成する）**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・インストーラ内コメントの Node 下限を `contracts/release-manifest.json` から生成し、`sync-ssot --check` の対象に加える。",
+      "hash": "67cf0e516624a1e69693b9ece2a33ccc254af53c8158b34e7788e16159e59846"
+    },
+    "REQ-011": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-011（リリース記載を実態に合わせる）**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（遡及の記載）とテスト退役を記載する。ADR-0055 に改訂を追記する。#812 のエラー文言を現状に合わせる。",
+      "hash": "e300aae2863d7683c9d90d5ad7b809c2c806c7b726c1d4c15e7b3b58c343e043"
+    },
+    "REQ-012": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-012（ソフトガードのすり抜け経路を塞ぐ）**: ガードは、保護対象かどうかを実体のパスで判定する。`apply_patch` の `Move to` を、移動先への書込として評価する。ファイルパスの引数を持つ未知のツールを、書込として評価する。",
+      "hash": "0e9671074969f97725214e539eb41987aae11e18c24ff145490e094f00021cd9"
+    },
+    "REQ-013": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-013（承認文法を一本化する）**: MCP の `parsers/task-validation.ts` を含む全系統が、`v2-readonly-core` の `isApprovedValue` で承認を判定する。",
+      "hash": "2f6c9a3802ea0662ab4c098bd2f1b21ed0c7f2494becae985db8c904c06c74e6"
+    },
+    "REQ-014": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-014（レビュー強制の主張を実設定に合わせる）**: ADR-0051・ADR-0056・本仕様が述べる CODEOWNERS の保証を、`.github/rulesets/main.json` の実設定と一致させる（Q4 で方式を決める）。",
+      "hash": "de4d848372279aadabaf83fc4820435d9f605819dfc314533401ab96b1599b17"
+    },
+    "REQ-015": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **REQ-015（予告した削除を実施するか、延期を告知する）**: v2.1.0 が v2.2.0 で削除すると予告した `local-env-mcp` について、削除するか、延期を CHANGELOG に記載する。",
+      "hash": "fc80a9eeac521e126071b3eaa64db09d820d14902cb69b049fb03034132287e6"
+    },
+    "AC-001": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-001 (REQ-001)**: `NODE_OPTIONS=--max-old-space-size=4096` を設定した状態で、全ホストのフックコマンドが起動するプロセスについて、`process.permission` が有効で、許可外の書込と `child_process` の起動が `ERR_ACCESS_DENIED` になる。この試験を CI の `v2-guardrails` ジョブで実行する。",
+      "hash": "0c9a5b2ceb8e3db1d964765e8ed4cd551b16481bbe0f6ee701e3e40bd40ad213"
+    },
+    "AC-002": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-002 (REQ-001)**: `plugins/sdd-quality-loop/config/hook.node.json` と `readonly.node.json` が存在しない。`--config-file` という文字列が、フックマニフェスト・workflow・インストーラのどこにも残っていない。",
+      "hash": "c5d866f1f86f32018f8a3d3322c43f5ab0a92ef288fa2535f7ccac8cd3c21161"
+    },
+    "AC-003": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-003 (REQ-001)**: 7 か所のフック起動定義（Claude、Codex POSIX、Codex Windows、Copilot bash、Copilot PowerShell、Gemini、Antigravity）が、同じ権限フラグ列を同じ順で持つ。パリティ試験がこれを検査する。",
+      "hash": "970553b10dd002e0d003a2b9cc22c8db8d192b132c572f445069952c5514402a"
+    },
+    "AC-004": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-004 (REQ-002)**: `.sdd/env` に `NODE_OPTIONS=--import=./evil.mjs` を置いても、フック実行時に `evil.mjs` が実行されない。",
+      "hash": "d2849972e61f0f81304bf0a85eb390fcf368885d83c7dc81567f71813722258c"
+    },
+    "AC-005": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-005 (REQ-002)**: `strict` モードで、`.sdd/env` に `SDD_ALLOW_SPEC_EDIT=1` を置いても、承認済み仕様の本文編集は exit 2 で止まる。プロセス環境に `SDD_ALLOW_SPEC_EDIT=1` がある場合は、従来どおり許可して `allow_override` を記録する。",
+      "hash": "4305b3334593eca5443de9975175e6922500f3f6b6509269b5534c7f48f0a1ab"
+    },
+    "AC-006": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-006 (REQ-003)**: フックプロセスから、`.sdd` の作成と `.sdd/drift-events.jsonl` の追記は成功する。`.sdd/env`・`.sdd/guardrails.yaml`・プロジェクト直下への書込は `ERR_ACCESS_DENIED` になる。`.sdd` が既にある場合も、ない場合も追記が成功する。",
+      "hash": "9586334497de78d8fad75c8fbb5be2ed9a38941cfdae824ef43c362696fd2211"
+    },
+    "AC-007": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-007 (REQ-004)**: Node が `minNodeVersion` 未満で `AGENT_STOP` があるとき、ガードは exit 2 で止める。`AGENT_STOP` がないとき、ガードは exit 1 で終了し、標準エラーに現在の版・必要な版・「ガードは動作していない」ことを日英で出す。",
+      "hash": "aa2527ec31324a2393acaf7d13616886bc113381d1ff743d50a1de6a047e4939"
+    },
+    "AC-008": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-008 (REQ-004)**: `install.sh` と `install.ps1` の Node 下限未満の警告文が、「ソフトガードと AGENT_STOP は動作しない」ことを明記する。`sdd-doctor` は下限未満を `ng` として報告する。",
+      "hash": "8e4db210727d3361e20ebdca4efd60fa4103fff2b584fc021505c18a159c59ea"
+    },
+    "AC-009": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-009 (REQ-005)**: `check-ecosystem-impact` は、`R tests/x.tests.py → attic/x.py` に承認がなければ違反を報告し、exit 1 で終わる。`tests/` 内でのリネームは、新しいパスがカタログにあれば違反にしない。",
+      "hash": "f748c7427e8c9ef6b9523e37ea3011e089d2a8c3785213ca16e204105e4c3e34"
+    },
+    "AC-010": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-010 (REQ-006)**: ゴースト判定は `tests/ghost-reference-allowlist.json` に登録した組だけを除外する。テスト本文の単語では除外しない。既存の正当な不在検査は、許可リストに全て登録されている。",
+      "hash": "6460a2c3a75a6a81a63497ae54f450c74558f15af387b04b3d944b9226f62596"
+    },
+    "AC-011": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-011 (REQ-007)**: `test.yml` が実行する全スイートが、カタログで1件以上の `triggers` を持つ。持たない場合、`verification-catalog-status --check` が失敗する。カタログに `ci_jobs` フィールドが残っていない。",
+      "hash": "3f6f1a07ae8a7e7ecf08cbf5859f521f20d6aa4f886b2c9885f2acb6481f1554"
+    },
+    "AC-012": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-012 (REQ-007)**: `plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs` を変更した差分に対して、`check-ecosystem-impact` が1件以上の影響スイートを報告する。",
+      "hash": "9974099f81aef415c0c5a7ba8a021e7fa5142de6d1530ace2571c6e4febc525a"
+    },
+    "AC-013": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-013 (REQ-008)**: 監査で特定した 3 スイートが、修復されて合格するか、`sdd/approved-test-retirements.json` の承認つきで退役している。",
+      "hash": "12188272a169c796803c985d1fd934c9f9bc765996a6db1a9736d22a537a8da5"
+    },
+    "AC-014": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-014 (REQ-008)**: 週1回の定期ジョブが、カタログの全スイートを runtime ごとに実行し、失敗したスイートの一覧を成果物に残す。このジョブは `required-checks` に含めない。",
+      "hash": "b53c92f237887be0038b6d2a7a510d873fe42f764d65120be3ef3169af9cd66e"
+    },
+    "AC-015": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-015 (REQ-009)**: `formal-models` ジョブが、SHA-256 を検証した固定版の `tla2tools.jar`（design.md 7.1 の日付つきナイトリー版の複製）で 18 構成を検査する。正の構成は exit 0、負の構成は exit 12 で、かつ違反した不変条件が期待と一致した場合に合格とする。このジョブは `required-checks` に含める。",
+      "hash": "5f66a55e3a9c353ec826dc400508850f3dd2c4809e4f403e05b6945c130f5305"
+    },
+    "AC-016": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-016 (REQ-010)**: `USERGUIDE.md`・`docs/architecture/mcp-v2-spec.md`・`install.sh`・`install.ps1` の Node 下限が、`release-manifest.json` の `minNodeVersion` と一致する。手で書き換えると `sync-ssot --check` が失敗する。",
+      "hash": "270b6d74b5311c676c91fa7173a408ae99350a7f37fd76ae2139051ff03b6cb3"
+    },
+    "AC-017": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-017 (REQ-011)**: CHANGELOG の v2.3.1 の節に、v2.3.0 の Breaking（Node 下限の引き上げ）、本修正の Breaking（フック起動方式の変更、`.sdd/env` を読まない）、v2.3.0 で退役した 8 本のテストが記載されている。ADR-0055 に、REQ-007 の改訂（`--config-file` から CLI フラグへの変更）が追記されている。`run-sdd-gate.mjs` の #812 エラー文言が、残る制約だけを述べている。",
+      "hash": "4004d232b05133260a6742156d4806a97391b964f595bce5351317cbfa9834ff"
+    },
+    "AC-018": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-018 (REQ-012)**: シンボリックリンク経由で `tasks.md` と `domain/context-map.md` に承認を追加する Edit と Write は、exit 2 で止まる。",
+      "hash": "65260dee9a067c516326807cb5e23239fbe087a088e882b42511ecc1d842cb65"
+    },
+    "AC-019": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-019 (REQ-012)**: `apply_patch` の `*** Update File: <別名>` と `*** Move to: <保護対象>` で承認を持ち込む変更は、exit 2 で止まる。承認を増やさない移動は、従来どおり許可する。",
+      "hash": "dc928824fb6079954e779fd854cfa97d03fda4fdb62887b05d18ee55a458f4a7"
+    },
+    "AC-020": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-020 (REQ-012)**: `file_path`・`path`・`notebook_path` のいずれかを持つ未知のツール（例: `mcp__filesystem__write_file`）が承認を追加する場合、exit 2 で止まる。これらの引数を持たない未知のツールは、従来どおり許可する。",
+      "hash": "e7eb7aa84da82543bbba974435be485f906a9f088d081690a5f26d0ed4809993"
+    },
+    "AC-021": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-021 (REQ-013)**: `Approved`、`Approved (owner)`、`Approved (2026-11-01 owner)`、`Approved (alice 2026-11-01T00:00:00Z)`、`approved`、`Approved now` の 6 入力について、ゲート（`parseTaskBlock`）・計画（`parseTasksSummary`）・MCP（`parseTaskState`）・ソフトガードの判定が一致する。パリティ試験がこれを検査する。",
+      "hash": "93910cf6aa72159ff8248fb87ed717a90ab20990e6a2ac2cdcd332ade4f601a3"
+    },
+    "AC-022": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-022 (REQ-014)**: ADR-0051・ADR-0056・README・THREAT-MODEL・本仕様の CODEOWNERS に関する記述が、`.github/rulesets/main.json` の `require_code_owner_review` の値と矛盾しない。",
+      "hash": "27d899a536244cd4a78f2be0ec90ba75f1ae2fe1809ba4308af5b6cdb6d1d8ea"
+    },
+    "AC-023": {
+      "file": "specs/v23-audit-remediation/requirements.md",
+      "line": "- **AC-023 (REQ-015)**: `mcp/local-env-mcp/` が削除されている。または、CHANGELOG の v2.3.1 の節に、延期とその理由・新しい予定版が記載されている。",
+      "hash": "c1553a591b4f29e1c2eba26f3f875bd953b6e56f5918cb1eb3a0d4f45bf8233b"
+    }
+  }
+}

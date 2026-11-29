@@ -76,6 +76,7 @@ Map for human contributors and AI agents. Standardizes on `AGENTS.md` across all
 - `specs/ssot-unification-v22/`
 - `specs/node26-ts7-mcpv2-optimization/`
 - `specs/self-verification/`
+- `specs/v23-audit-remediation/`
 
 ## Project Settings
 
