@@ -70,7 +70,7 @@ Risk: standard
 ## T-004 カタログの `ci_jobs` を削除し、CI スイートに `triggers` を付ける
 Audit: M1, M3
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 
 ### Scope
@@ -85,7 +85,7 @@ Risk: standard
 
 ### Done When
 - AC-011, AC-012
-- `git grep ci_jobs` の結果が、監査証跡（`docs/contributor/coding-standards/audit/`）だけになる
+- ライブのカタログ（`tests/verification-catalog.json`）に `ci_jobs` が残っていない。`ci_jobs` を参照してよいのは、監査証跡と、`tests/verification-workflow.py` の比較関数とそのフィクスチャ（入力として受け取るだけで、ライブのカタログには依存しない）に限る（改訂 A-3）
 
 ## T-005 壊れた 3 スイートを解消し、週次のフル回帰ジョブを追加する
 Audit: M4（解消と常時シグナル）
@@ -429,3 +429,4 @@ Audit: 分類 F（検査の規模）
 ## Spec Amendments
 - **A-1（2026-11-29、T-001 の実装中）**: REQ-003・AC-006・design.md 2.2 を改訂した。`--allow-fs-write=.sdd` は、起動時に `.sdd` が存在すると配下の全ファイルへの書込を許す（Node 26.13 で再現。`.sdd/env` の書換えを許してしまう）。そのため、書込の許可を `.sdd/drift-events.jsonl` のみに絞り、`.sdd` が存在しない場合の作成は拒否される仕様に改めた。要件の目的（`.sdd/env` などへの書込を防ぐ）は強まる方向の改訂であり、弱めていない。
 - **A-2（2026-11-29、T-002 の実装中）**: AC-008 の文言を改訂した。旧文言の「ソフトガードと AGENT_STOP は動作しない」は、design.md 3.1（下限未満でも AGENT_STOP は先に判定する）と矛盾していた。実際には、AGENT_STOP は `--permission` を受け付ける Node 22.13 以上で有効であり、それより古い Node ではフック自体が起動しない。警告文はこの事実どおりに書く。
+- **A-3（2026-11-29、T-004 の実装中）**: T-004 の完了条件「`git grep ci_jobs` が監査証跡だけ」を改訂した。`tests/verification-workflow.py` の `coverage_errors` は、宣言されたジョブと実際の実行を比べる汎用関数で、`tests/required-checks-posix.tests.py` がフィクスチャの `ci_jobs` で検証している。ライブのカタログから `ci_jobs` を除けば、この関数がライブの状態を誤って判定することはない。関数の能力は残し、ライブのカタログとそれを読む CI の検査からだけ取り除く。

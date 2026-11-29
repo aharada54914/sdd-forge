@@ -60,7 +60,10 @@ def load_catalog(path, root):
     for name, row in suites.items():
         if set(row.get('optional_in', [])) - data['profiles'].keys():
             raise ValueError('unknown optional profile')
-        if row.get('ci_jobs'):
+        # v23-audit-remediation REQ-007: `ci_jobs` was removed from the catalog;
+        # CI execution is derived from the workflow (tests/verification-catalog-status.mjs).
+        # A suite outside every profile is catalog-only, unless it delegates elsewhere.
+        if name not in assigned and not row.get('delegated_to') and not row.get('excluded'):
             assigned.add(name)
     for name, row in suites.items():
         seen = set()

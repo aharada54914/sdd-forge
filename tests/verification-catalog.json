@@ -89,22 +89,26 @@
     {
       "path": "tests/check-evidence-bundle-parity.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-and-ddd"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/check-evidence-bundle.*"
       ]
     },
     {
       "path": "tests/codex-versioned-cache.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-and-ddd"
+      "triggers": [
+        "install.sh",
+        "install.ps1",
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs",
+        "plugins/sdd-domain/**"
       ]
     },
     {
       "path": "tests/sql-development-contract.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "sql-contract"
+      "triggers": [
+        "plugins/sdd-implementation/skills/sql-develop/**",
+        "plugins/**/*sql*"
       ]
     },
     {
@@ -113,9 +117,6 @@
       "args": [
         "--output",
         "../sql-postgres-proof.json"
-      ],
-      "ci_jobs": [
-        "sql-postgres"
       ]
     },
     {
@@ -124,9 +125,6 @@
       "args": [
         "--output",
         "../sql-mysql-proof.json"
-      ],
-      "ci_jobs": [
-        "sql-mysql"
       ]
     },
     {
@@ -137,199 +135,129 @@
         "../sql-tsql-proof.json",
         "--sqlpackage",
         "../sql-tsql-tools/sqlpackage"
-      ],
-      "ci_jobs": [
-        "sql-tsql"
       ]
     },
     {
       "path": "tests/cloud-orchestration-contracts.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/cloud_*.py",
+        "plugins/sdd-quality-loop/references/cloud-verification-registry.json"
       ]
     },
     {
       "path": "tests/cloud-orchestration-routing.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/cloud_*.py",
+        "plugins/sdd-bootstrap/scripts/cloud-*.py"
       ]
     },
     {
       "path": "tests/cloud-orchestration-execution.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/cloud_*.py"
       ]
     },
     {
       "path": "tests/cloud-orchestration-verification.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/cloud_*.py"
       ]
     },
     {
       "path": "tests/install-cloud.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/sdd-domain-multitarget-foundation.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "cloud-native"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/codex-mcp-config.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/guard-stop-inspection.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/mcp-diagnostics-sharing.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/python-input-boundaries.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/coding-standards.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "coding-standards"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/coding-standards-audit.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "coding-standards"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/benchmark-gates.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/factory-workflow.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/run-measurement.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/run-measurement-integration.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/project-evidence-collector.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/project-skill-lifecycle.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/project-skill-profiles.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/project-skill-observation.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/research-owner-integration.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/research-discovery.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/research-consumers.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/research-acquire.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/research-evidence.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/golden-eval.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/project-skill-formal.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/a9-advisory-evidence.tests.py",
@@ -338,11 +266,7 @@
     },
     {
       "path": "tests/a9-dogfood.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test-windows-heavy",
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/a9-dogfood.tests.py",
@@ -369,45 +293,27 @@
     },
     {
       "path": "tests/agent-capabilities-v2.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/agent-capabilities-v2.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/agent-model-routing.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/agent-model-routing.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/apply-branch-protection.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/approver-registry-schema.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/bootstrap-cross-layer-index.tests.sh",
@@ -423,10 +329,7 @@
     },
     {
       "path": "tests/boundary-reference-authorization-parity.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/boundary-reference-authorization-parity.tests.sh",
@@ -434,31 +337,19 @@
     },
     {
       "path": "tests/capability-registry-parity.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/capability-registry-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/capability-registry-schema.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/capability-registry-schema.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/capability-summary-schema.tests.ps1",
@@ -478,10 +369,7 @@
     },
     {
       "path": "tests/check-installed-plugin-drift.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/check-installed-plugin-drift.tests.sh",
@@ -489,17 +377,11 @@
     },
     {
       "path": "tests/check-placeholders-brownfield.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/check-placeholders-brownfield.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/check-placeholders.tests.sh",
@@ -520,24 +402,15 @@
     },
     {
       "path": "tests/claude-manifest-validation.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "installers"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/claude-registration.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "installers"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/compatibility-byte-identical.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/compatibility-byte-identical.tests.sh",
@@ -545,59 +418,39 @@
     },
     {
       "path": "tests/component-path-diff-basis.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/component-path-diff-basis.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/component-path-ownership-parity.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/component-path-ownership-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/component-path-resolver.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/component-path-resolver.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/concept-review-continuity.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/concept-test.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "posix-regression",
-        "test"
+      "triggers": [
+        "plugins/sdd-domain/scripts/validate-concept-test.ts",
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs",
+        "contracts/*concept*"
       ]
     },
     {
@@ -614,17 +467,11 @@
     },
     {
       "path": "tests/criterion-freeze.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/crlf-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/cross-model-empty-phase.tests.ps1",
@@ -643,18 +490,11 @@
     },
     {
       "path": "tests/cross-model.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/cross-model.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/cross-runtime-cli-contract.tests.sh",
@@ -663,10 +503,7 @@
     },
     {
       "path": "tests/cross-runtime-handoff.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/cross-runtime-handoff.tests.sh",
@@ -679,11 +516,7 @@
     },
     {
       "path": "tests/current-byte-capture.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression",
-        "test-windows-heavy"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/design-sync-policy.tests.py",
@@ -703,17 +536,11 @@
     },
     {
       "path": "tests/design-sync-standing-consent.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/design-sync-standing-consent.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/design-system-compliance.tests.ps1",
@@ -726,31 +553,19 @@
     },
     {
       "path": "tests/design-system-contract.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/design-system-contract.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/detect-policy-weakening.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/detect-policy-weakening.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/doc-diagrams.tests.ps1",
@@ -767,40 +582,26 @@
     },
     {
       "path": "tests/deterministic-lane-selfcheck.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/domain-review-finalize.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "test",
-        "cloud-and-ddd"
+      "triggers": [
+        "plugins/sdd-domain/**"
       ]
     },
     {
       "path": "tests/downstream-review-precheck-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/downstream-review-precheck.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/downstream-review-precheck.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/effort-policy-flip.tests.ps1",
@@ -814,10 +615,7 @@
     },
     {
       "path": "tests/emit-run-record-feature-scope.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/emit-run-record-feature-scope.tests.sh",
@@ -830,24 +628,15 @@
     },
     {
       "path": "tests/eval.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/evaluate-predicate.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/evaluate-predicate.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/evaluator-scratch-metrics.tests.py",
@@ -888,108 +677,63 @@
     },
     {
       "path": "tests/fixed-review-inputs.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/codex-review-launcher.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/session-models.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/gemini-environment-loops.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/model-discovery.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/fixed-review-launch.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/fixed-review-precheck-bash.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/fixed-review-precheck-ps.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/fixed-review-state.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/gates.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/generate-gate-capabilities.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/generate-gate-capabilities.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/generate-registry-digest.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/generate-registry-digest.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/golden-baseline-contract.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/golden-baseline-contract.tests.sh",
@@ -997,17 +741,11 @@
     },
     {
       "path": "tests/hitl-wfi-terminal.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/hitl-wfi-terminal.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/hooks/domain-model-visibility.Tests.ps1",
@@ -1020,25 +758,15 @@
     },
     {
       "path": "tests/human-copy-runner-contract.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/impl-layer-review-inputs.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/impl-layer-review-inputs.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/impl-review-adr-inputs.tests.sh",
@@ -1060,23 +788,24 @@
     {
       "path": "tests/install.tests.ps1",
       "runtime": "powershell",
-      "ci_jobs": [
-        "installers"
+      "triggers": [
+        "install.ps1",
+        "install-payload.txt",
+        "contracts/release-manifest.json"
       ]
     },
     {
       "path": "tests/install.tests.sh",
       "runtime": "bash",
-      "ci_jobs": [
-        "installers"
+      "triggers": [
+        "install.sh",
+        "install-payload.txt",
+        "contracts/release-manifest.json"
       ]
     },
     {
       "path": "tests/installer-idempotency.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "installers"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/installer-idempotency.tests.sh",
@@ -1085,9 +814,6 @@
     {
       "path": "tests/issue311-scratch-isolation.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ],
       "args": [
         "--repo",
         "."
@@ -1102,9 +828,6 @@
     {
       "path": "tests/review-implementation-binding.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ],
       "args": [
         "--repo",
         "."
@@ -1118,17 +841,11 @@
     },
     {
       "path": "tests/lite-gate-summary-absent.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/lite-gate-summary-absent.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/lite-registry-contract.tests.py",
@@ -1137,75 +854,43 @@
     },
     {
       "path": "tests/loop-consistency.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/loop-consistency.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/loop-driver.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/loop-driver.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/loop-escalation.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/loop-escalation.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/loop-inventory.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/loop-inventory.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/model-observation.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/model-identity.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/model-selector-package.tests.py",
@@ -1213,10 +898,6 @@
       "requires": [
         "bash",
         "powershell"
-      ],
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
       ]
     },
     {
@@ -1225,26 +906,15 @@
       "requires": [
         "bash",
         "powershell"
-      ],
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
       ]
     },
     {
       "path": "tests/model-policy-launch-platform.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/model-policy-launch.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/model-policy-installed.tests.py",
@@ -1252,38 +922,23 @@
       "requires": [
         "bash",
         "powershell"
-      ],
-      "ci_jobs": [
-        "posix-regression"
       ]
     },
     {
       "path": "tests/model-freshness-check.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/model-freshness-check.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/ownership-digest.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/ownership-digest.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/p0-hardening.tests.sh",
@@ -1299,24 +954,15 @@
     },
     {
       "path": "tests/project-context-schema.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/project-context-schema.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/promote-golden-baseline-ci-guard.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/promote-golden-baseline-ci-guard.tests.sh",
@@ -1324,10 +970,7 @@
     },
     {
       "path": "tests/quality-gate-cycle-limit.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/quality-loop-calibration.tests.sh",
@@ -1335,24 +978,15 @@
     },
     {
       "path": "tests/quality-nontty-transport.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/registry-discovery.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/registry-discovery.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/registry-migration-cli.tests.sh",
@@ -1366,50 +1000,36 @@
     {
       "path": "tests/release-host-smoke.sh",
       "runtime": "bash",
-      "excluded": "Manual release host smoke requiring an opt-in host/environment; CI performs syntax validation only."
+      "excluded": "Manual release host smoke requiring an opt-in host/environment; CI performs syntax validation only.",
+      "triggers": [
+        ".github/workflows/release.yml",
+        "install.sh",
+        "contracts/release-manifest.json"
+      ]
     },
     {
       "path": "tests/release-loop-gate.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/release-loop-gate.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates",
-        "version-gates-windows-bump"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/render-agent-frontmatter.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/render-agent-frontmatter.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/repository-release-validation.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/required-checks-posix.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/resolve-project-context-block.tests.ps1",
@@ -1489,17 +1109,11 @@
     },
     {
       "path": "tests/review-agent-isolation.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/review-conditional-inputs.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/review-context-anchors.tests.py",
@@ -1512,32 +1126,19 @@
     },
     {
       "path": "tests/review-contract-foundation-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/review-contract-foundation.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/review-contract-foundation.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/review-hash-normalization.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/review-investigation-completeness.tests.py",
@@ -1580,17 +1181,11 @@
     },
     {
       "path": "tests/scenario.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/scenario.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/schema-engine-identity.tests.sh",
@@ -1598,18 +1193,11 @@
     },
     {
       "path": "tests/scripts.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/sdd-domain-multitarget-T-003.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/sdd-domain-multitarget-T-004.tests.sh",
@@ -1617,10 +1205,7 @@
     },
     {
       "path": "tests/sdd-domain.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/sdd-domain/absence-regression.Tests.ps1",
@@ -1684,21 +1269,19 @@
     },
     {
       "path": "tests/self-improvement-guard.tests.sh",
-      "runtime": "bash"
+      "runtime": "bash",
+      "triggers": [
+        ".github/self-improvement-prompt.md",
+        ".github/workflows/*.yml"
+      ]
     },
     {
       "path": "tests/shared-launch-build.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/skip-allowlist-manifest.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/skip-allowlist-manifest.tests.sh",
@@ -1706,31 +1289,19 @@
     },
     {
       "path": "tests/spec-review-interrupted-recovery.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "interrupted-recovery"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/spec-review-interrupted-recovery.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "interrupted-recovery"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/spec-review-loop.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/spec-review-verify-inputs.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/structural-activation.tests.sh",
@@ -1749,10 +1320,7 @@
     },
     {
       "path": "tests/structural-compatibility.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/structural-compatibility.tests.sh",
@@ -1761,27 +1329,24 @@
     {
       "path": "tests/structure-check-feature-mode.tests.ps1",
       "runtime": "powershell",
-      "ci_jobs": [
-        "test"
+      "triggers": [
+        "plugins/sdd-bootstrap/scripts/check-sdd-structure.*"
       ]
     },
     {
       "path": "tests/structure-check-feature-mode.tests.sh",
-      "runtime": "bash"
+      "runtime": "bash",
+      "triggers": [
+        "plugins/sdd-bootstrap/scripts/check-sdd-structure.*"
+      ]
     },
     {
       "path": "tests/supplemental-delivery-declaration.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/t001-evaluation-preparation.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/task-context-isolation.tests.ps1",
@@ -1793,25 +1358,15 @@
     },
     {
       "path": "tests/task-layer-full-profile.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/task-layer-review-inputs.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/task-layer-review-inputs.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/task-lifecycle-enum-parity.tests.sh",
@@ -1823,11 +1378,7 @@
     },
     {
       "path": "tests/task-prior-pass-receipt.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test",
-        "test-windows-heavy"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/task-prior-pass-receipt.tests.py",
@@ -1840,10 +1391,7 @@
     },
     {
       "path": "tests/task-review-precheck.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/task-state-grammar-parity.tests.sh",
@@ -1851,31 +1399,19 @@
     },
     {
       "path": "tests/task-structured-output.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/template-validator-parity.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/template-validator-parity.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "loops-routing"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/traceability-freeze-contract.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/turn-first-workflow.tests.sh",
@@ -1883,30 +1419,22 @@
     },
     {
       "path": "tests/unified-launch-order.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/unified-task-launch.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/uninstall.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "installers"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/uninstall.tests.sh",
       "runtime": "bash",
-      "ci_jobs": [
-        "installers"
+      "triggers": [
+        "uninstall.sh",
+        "install-payload.txt"
       ]
     },
     {
@@ -1919,17 +1447,11 @@
     },
     {
       "path": "tests/validate-capability-registry.tests.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/validate-capability-registry.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "version-gates"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/validate-live-host-proof.tests.ps1",
@@ -1941,17 +1463,11 @@
     },
     {
       "path": "tests/validate-repository.ps1",
-      "runtime": "powershell",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "powershell"
     },
     {
       "path": "tests/validate-repository.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "test"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/validate-resolver-evidence.tests.ps1",
@@ -1964,31 +1480,19 @@
     {
       "path": "tests/verification-catalog.tests.py",
       "runtime": "python",
-      "delegated_to": "tests/ci-suite-wiring.tests.sh",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "delegated_to": "tests/ci-suite-wiring.tests.sh"
     },
     {
       "path": "tests/verification-ci-plan.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/verification-ci.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/verification-impact.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/wfi-034-scratch-metric.tests.sh",
@@ -2004,10 +1508,7 @@
     },
     {
       "path": "tests/workflow-conditional-inputs.tests.py",
-      "runtime": "python",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "python"
     },
     {
       "path": "tests/workflow-documentation.tests.sh",
@@ -2015,10 +1516,7 @@
     },
     {
       "path": "tests/workflow-scenarios/workflow-scenarios.tests.sh",
-      "runtime": "bash",
-      "ci_jobs": [
-        "posix-regression"
-      ]
+      "runtime": "bash"
     },
     {
       "path": "tests/workflow-state-ci-integration.tests.sh",
@@ -2027,8 +1525,8 @@
     {
       "path": "tests/workflow-state-session.tests.py",
       "runtime": "python",
-      "ci_jobs": [
-        "cloud-and-ddd"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/check-workflow-state.*"
       ]
     },
     {
@@ -2062,57 +1560,71 @@
     {
       "path": "tests/ssot-unification-v22.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "scripts/sync-ssot.mjs",
+        "scripts/check-ecosystem-impact.mjs",
+        "contracts/release-manifest.json",
+        "tests/verification-catalog.json",
+        "tests/ghost-reference-allowlist.json",
+        "sdd/approved-test-retirements.json"
       ]
     },
     {
       "path": "tests/node26-ts7-optimization.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "contracts/release-manifest.json",
+        "plugins/sdd-quality-loop/scripts/v2/**",
+        "mcp/*/package.json",
+        "tsconfig.json"
       ]
     },
     {
       "path": "tests/v2-formal-gate.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/formal-*.mjs",
+        "specs/self-verification/formal/**"
       ]
     },
     {
       "path": "tests/v2-agent-lint.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs",
+        "plugins/sdd-quality-loop/rules/**"
       ]
     },
     {
       "path": "tests/v2-agent-lint-bundle.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/run-agent-lint.mjs",
+        "plugins/sdd-quality-loop/rules/**"
       ]
     },
     {
       "path": "tests/self-fitness.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/**",
+        "scripts/**"
       ]
     },
     {
       "path": "tests/self-security-adversarial.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/**",
+        "scripts/**"
       ]
     },
     {
       "path": "tests/v2-wave3-integration.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/**"
       ]
     },
     {
@@ -2123,7 +1635,13 @@
         "formal-verification",
         "state-machines"
       ],
-      "reason": "Wave 1-3 explicit state machine hardening: 4 new TLA+ self-verification models (ReviewReservation, CloudDeployment, SessionModelSelection, ConceptTestLifecycle) plus pure transition tables and fail-closed guards across all 10 plugin state machines."
+      "reason": "Wave 1-3 explicit state machine hardening: 4 new TLA+ self-verification models (ReviewReservation, CloudDeployment, SessionModelSelection, ConceptTestLifecycle) plus pure transition tables and fail-closed guards across all 10 plugin state machines.",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/cloud_contracts.py",
+        "plugins/sdd-implementation/scripts/session-models.py",
+        "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs",
+        "specs/self-verification/formal/**"
+      ]
     },
     {
       "path": "tests/v2-workflow-state-core.test.mjs",
@@ -2132,13 +1650,118 @@
         "workflow-state",
         "contracts"
       ],
-      "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement)."
+      "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement).",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/check-workflow-state.*",
+        "specs/workflow-state-registry.json"
+      ]
     },
     {
       "path": "tests/v2-hook-launch-adversarial.test.mjs",
       "runtime": "node",
-      "ci_jobs": [
-        "v2-guardrails"
+      "triggers": [
+        "plugins/sdd-quality-loop/hooks/**",
+        "plugins/sdd-quality-loop/hooks.json",
+        "plugins/sdd-quality-loop/gemini/hooks/**",
+        "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs",
+        ".github/workflows/sdd-guardrails.yml",
+        "tests/lib/hook-launch.mjs"
+      ]
+    },
+    {
+      "path": "tests/v2-soft-guard.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/guardrails-lib.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs",
+        "plugins/sdd-quality-loop/hooks/**",
+        "plugins/sdd-quality-loop/hooks.json",
+        "plugins/sdd-quality-loop/gemini/hooks/**"
+      ]
+    },
+    {
+      "path": "tests/v2-spec-drift.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/record-spec-baseline.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*"
+      ]
+    },
+    {
+      "path": "tests/v2-sdd-core-flow.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/check-traceability.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*"
+      ]
+    },
+    {
+      "path": "tests/v2-hooks-and-ci.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/hooks/**",
+        "plugins/sdd-quality-loop/hooks.json",
+        "plugins/sdd-quality-loop/gemini/hooks/**",
+        "install.sh",
+        "install.ps1",
+        "install-payload.txt",
+        ".github/workflows/*.yml"
+      ]
+    },
+    {
+      "path": "tests/v2-real-flows-e2e.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/**"
+      ]
+    },
+    {
+      "path": "tests/v2-sdd-doctor.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*",
+        "plugins/sdd-quality-loop/scripts/v2/compile-cache.mjs"
+      ]
+    },
+    {
+      "path": "tests/v2-software-factory.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/factory-*.mjs",
+        "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs"
+      ]
+    },
+    {
+      "path": "tests/v2-prompts-and-delegation.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "contracts/agents/**",
+        "plugins/*/agents/**",
+        "plugins/*/skills/**"
+      ]
+    },
+    {
+      "path": "tests/v2-mcp-server.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "mcp/sdd-forge-mcp/src/**",
+        "mcp/sdd-forge-mcp/dist/index.js",
+        "plugins/sdd-quality-loop/scripts/v2/v2-readonly-core.*"
+      ]
+    },
+    {
+      "path": "tests/v2-antigravity-and-factory.test.mjs",
+      "runtime": "node",
+      "triggers": [
+        "plugins/sdd-quality-loop/hooks.json",
+        "plugins/*/plugin.manifest.json",
+        "plugins/sdd-quality-loop/scripts/v2/factory-*.mjs"
       ]
     }
   ],

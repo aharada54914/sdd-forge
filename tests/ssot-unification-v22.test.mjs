@@ -602,3 +602,30 @@ describe('v23-audit-remediation REQ-005/006 / T-003: renames and the ghost allow
     }
   });
 });
+
+describe('v23-audit-remediation REQ-007 / T-004: catalog and TIA match reality (audit M1, M3)', () => {
+  it('AC-011: the live catalog has no ci_jobs, registers every test.yml suite, and gives run suites non-vacuous triggers', async () => {
+    const status = await import(pathToFileURL(path.join(REPO_ROOT, 'tests/verification-catalog-status.mjs')).href);
+    const classified = status.classifyCatalog(REPO_ROOT);
+    assert.deepEqual(status.checkCatalog(classified), []);
+    assert.ok(classified.suites.filter((s) => s.state === 'run').length >= 30);
+  });
+
+  it('AC-011: checkCatalog rejects ci_jobs, missing triggers, vacuous triggers, and unregistered suites', async () => {
+    const status = await import(pathToFileURL(path.join(REPO_ROOT, 'tests/verification-catalog-status.mjs')).href);
+    const base = { path: 'tests/a.test.mjs', runIn: ['job'], state: 'run', triggers: ['scripts/a.mjs'], vacuousTriggers: [], hasCiJobs: false };
+    const check = (suite, unregisteredRun = []) => status.checkCatalog({ jobs: ['job'], suites: [suite], unregisteredRun });
+    assert.deepEqual(check(base), []);
+    assert.match(check({ ...base, hasCiJobs: true }).join('\n'), /ci_jobs/);
+    assert.match(check({ ...base, triggers: [] }).join('\n'), /without triggers/);
+    assert.match(check({ ...base, vacuousTriggers: ['nothing/**'] }).join('\n'), /match no tracked file/);
+    assert.match(check(base, ['tests/b.test.mjs']).join('\n'), /not in the catalog/);
+  });
+
+  it('AC-012: changing run-sdd-gate.mjs selects at least one impacted suite', async () => {
+    const { evaluateEcosystemImpact } = await import(pathToFileURL(path.join(REPO_ROOT, 'scripts/check-ecosystem-impact.mjs')).href);
+    const out = evaluateEcosystemImpact({ root: REPO_ROOT, changes: [{ status: 'M', path: 'plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs' }] });
+    assert.ok(out.impactedSuites.length >= 1, 'TIA must select suites for the gate');
+    assert.ok(out.impactedSuites.includes('tests/v2-sdd-core-flow.test.mjs'));
+  });
+});

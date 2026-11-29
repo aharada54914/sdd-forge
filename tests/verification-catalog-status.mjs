@@ -1,14 +1,21 @@
 #!/usr/bin/env node
 /**
  * Compares tests/verification-catalog.json with what .github/workflows/test.yml
- * actually runs (#862). The catalog is a v1 asset: its `ci_jobs` names mostly
- * no longer exist, so a catalog link never counts as "run in CI". A suite is
- * "run" only when a current job's steps name its path.
+ * actually runs (#862). A suite is "run" only when a current job's steps name
+ * its path. The v1 `ci_jobs` field was removed (v23-audit-remediation REQ-007):
+ * the workflow is the only source of truth for execution.
+ *
+ * `--check` also enforces (REQ-007 / AC-011):
+ *   - no suite carries `ci_jobs`;
+ *   - every test file test.yml runs is registered in the catalog;
+ *   - every "run" suite has at least one `triggers` glob (used by TIA);
+ *   - every trigger glob matches at least one tracked file (no vacuous triggers).
  *
  * Usage:
  *   node tests/verification-catalog-status.mjs           # print the report
  *   node tests/verification-catalog-status.mjs --write   # update docs/operations/verification-catalog-status.md
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,49 +42,92 @@ export function parseWorkflowJobs(workflowText) {
   return jobs;
 }
 
+export function globToRegExp(pattern) {
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*/g, '\u0000')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\u0000/g, '.*');
+  return new RegExp(`^${escaped}$`);
+}
+
+function trackedFiles(root) {
+  try {
+    return execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+const SUITE_FILE = /tests\/[A-Za-z0-9_./-]+\.(?:test\.mjs|tests\.(?:py|sh|ps1))/g;
+
 export function classifyCatalog(root = REPO_ROOT) {
   const catalog = JSON.parse(fs.readFileSync(path.join(root, 'tests/verification-catalog.json'), 'utf8'));
-  const jobs = parseWorkflowJobs(fs.readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8'));
+  const workflowText = fs.readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8');
+  const jobs = parseWorkflowJobs(workflowText);
+  const files = trackedFiles(root);
   const suites = catalog.suites.map((suite) => {
     const runIn = [...jobs].filter(([, text]) => text.includes(suite.path)).map(([id]) => id);
     let state = 'not-in-ci';
     if (!fs.existsSync(path.join(root, suite.path))) state = 'file-missing';
     else if (runIn.length > 0) state = 'run';
-    return { path: suite.path, catalogJobs: suite.ci_jobs || [], runIn, state };
+    const triggers = Array.isArray(suite.triggers) ? suite.triggers : [];
+    const vacuousTriggers = files.length === 0 ? [] : triggers.filter((t) => !files.some((f) => globToRegExp(t).test(f)));
+    return { path: suite.path, runIn, state, triggers, vacuousTriggers, hasCiJobs: Object.prototype.hasOwnProperty.call(suite, 'ci_jobs') };
   });
-  const catalogJobNames = [...new Set(suites.flatMap((s) => s.catalogJobs))].sort();
-  return { jobs: [...jobs.keys()], catalogJobNames, suites };
+  const registered = new Set(catalog.suites.map((suite) => suite.path));
+  const unregisteredRun = [...new Set(workflowText.match(SUITE_FILE) || [])].filter((p) => !registered.has(p)).sort();
+  return { jobs: [...jobs.keys()], suites, unregisteredRun };
 }
 
 const STATE_LABEL = { run: '実行中', 'not-in-ci': 'CI 外（ファイルあり・現行ジョブは実行しない）', 'file-missing': '廃止（ファイルなし）' };
 
-export function renderReport({ jobs, catalogJobNames, suites }) {
+export function checkCatalog(classified) {
+  const errors = [];
+  const missing = classified.suites.filter((s) => s.state === 'file-missing');
+  if (missing.length > 0) errors.push(`file-missing suites (${missing.length}): ${missing.map((s) => s.path).join(', ')}`);
+  const withCiJobs = classified.suites.filter((s) => s.hasCiJobs);
+  if (withCiJobs.length > 0) errors.push(`retired field ci_jobs is still present on ${withCiJobs.length} suite(s), e.g. ${withCiJobs[0].path}`);
+  if (classified.unregisteredRun.length > 0) errors.push(`test.yml runs suites that are not in the catalog: ${classified.unregisteredRun.join(', ')}`);
+  const noTriggers = classified.suites.filter((s) => s.state === 'run' && s.triggers.length === 0);
+  if (noTriggers.length > 0) errors.push(`run suites without triggers (TIA cannot select them): ${noTriggers.map((s) => s.path).join(', ')}`);
+  const vacuous = classified.suites.filter((s) => s.vacuousTriggers.length > 0);
+  if (vacuous.length > 0) errors.push(`trigger globs that match no tracked file: ${vacuous.map((s) => `${s.path} -> ${s.vacuousTriggers.join(', ')}`).join('; ')}`);
+  return errors;
+}
+
+export function renderReport({ jobs, suites }) {
+  const count = (state) => suites.filter((s) => s.state === state).length;
   const out = [
     '# Verification catalog status',
     '',
     '<!-- Generated by `node tests/verification-catalog-status.mjs --write`. Do not edit by hand. -->',
     '',
-    '`tests/verification-catalog.json` は v1 の CI 構成の資産です。`ci_jobs` に書かれたジョブ名は現行の',
-    '`.github/workflows/test.yml` にほとんど存在しません。カタログのリンクだけでは「CI で実行済み」と数えず、',
-    '現行ジョブの手順がそのパスを実行している場合だけ「実行中」とします（#862）。',
+    '実行状態は `.github/workflows/test.yml` の手順だけから判定します。カタログの登録だけでは「CI で実行済み」と数えません（#862）。',
+    'v1 の `ci_jobs` フィールドは v23-audit-remediation（REQ-007）で削除しました。',
     '',
     `現行ジョブ: ${jobs.map((j) => `\`${j}\``).join(', ')}`,
     '',
-    '## カタログのジョブ名と現行ジョブ',
+    '## 集計',
     '',
-    '| カタログのジョブ名 | 現行に存在 | 登録数 | 実行中 | CI 外 | 廃止 |',
-    '|---|---|---|---|---|---|',
+    '| 状態 | スイート数 |',
+    '|---|---|',
+    `| 実行中 | ${count('run')} |`,
+    `| CI 外 | ${count('not-in-ci')} |`,
+    `| 廃止 | ${count('file-missing')} |`,
+    `| 合計 | ${suites.length} |`,
+    '',
+    '## 実行中のスイートと TIA の triggers',
+    '',
+    '| スイート | 実行している現行ジョブ | triggers |',
+    '|---|---|---|',
   ];
-  for (const name of catalogJobNames) {
-    const listed = suites.filter((s) => s.catalogJobs.includes(name));
-    const count = (state) => listed.filter((s) => s.state === state).length;
-    out.push(`| \`${name}\` | ${jobs.includes(name) ? 'yes' : 'no'} | ${listed.length} | ${count('run')} | ${count('not-in-ci')} | ${count('file-missing')} |`);
+  for (const s of suites.filter((x) => x.state === 'run')) {
+    out.push(`| \`${s.path}\` | ${s.runIn.map((j) => `\`${j}\``).join(', ')} | ${s.triggers.map((t) => `\`${t}\``).join(', ') || '—'} |`);
   }
-  out.push('', '## `posix-regression` に登録されたスイート', '', '| スイート | 状態 | 実行している現行ジョブ |', '|---|---|---|');
-  for (const s of suites.filter((x) => x.catalogJobs.includes('posix-regression'))) {
-    out.push(`| \`${s.path}\` | ${STATE_LABEL[s.state]} | ${s.runIn.map((j) => `\`${j}\``).join(', ') || '—'} |`);
-  }
-  out.push('');
+  out.push('', `CI 外のスイート（${count('not-in-ci')} 件）は週次の \`full-regression\` ジョブで実行します（v23-audit-remediation REQ-008）。`, '');
   return out.join('\n');
 }
 
@@ -88,13 +138,9 @@ if (invokedDirectly) {
   if (process.argv.includes('--write')) {
     fs.writeFileSync(path.join(REPO_ROOT, REPORT_PATH), report, 'utf8');
   } else if (process.argv.includes('--check')) {
-    const missing = classified.suites.filter((s) => s.state === 'file-missing');
     const reportPath = path.join(REPO_ROOT, REPORT_PATH);
     const current = fs.existsSync(reportPath) ? fs.readFileSync(reportPath, 'utf8') : '';
-    const errors = [];
-    if (missing.length > 0) {
-      errors.push(`file-missing suites in verification-catalog.json (${missing.length}): ${missing.map((s) => s.path).join(', ')}`);
-    }
+    const errors = checkCatalog(classified);
     if (current !== report) {
       errors.push(`${REPORT_PATH} is out of date. Run: node tests/verification-catalog-status.mjs --write`);
     }

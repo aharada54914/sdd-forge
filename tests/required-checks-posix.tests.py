@@ -194,7 +194,8 @@ class RequiredChecksTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 23, run.stdout + run.stderr)
 
     def test_catalog_declared_ci_jobs_have_actual_execution(self):
-        self.assertEqual(WF.coverage_errors(self.workflow, self.catalog), [])
+        # v23-audit-remediation REQ-007: `ci_jobs` is retired; the catalog must not carry it.
+        self.assertFalse(any('ci_jobs' in row for row in self.catalog['suites']))
 
     def assert_a9_private_workflow(self, workflow):
         jobs = {name: workflow['jobs'][name] for name in ('a9-advisory-inputs', 'a9-advisory')}

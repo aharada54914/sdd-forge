@@ -50,3 +50,12 @@
 
 - 正本 1 箇所の変更と `node scripts/sync-ssot.mjs` 実行のみで全 7 ドメインがバイト再現可能となり、CI の `ssot-sync-check` および `test-lifecycle-check` がドリフト・未承認テスト削除・`CLAUDE.md` 混在を自動ブロックする。
 - 利用者プロジェクトでも `sdd-bootstrap` 初期化初日から同じ SSOT・DDD ティア・ピットフォール循環・動的テスト改廃ループが動作する。
+
+## 改訂（2026-11、v23-audit-remediation）
+
+本 ADR の決定時点の記述は残し、2026-11-29 のリリース監査で判明した実態との差と、その是正をここに記録する（`specs/v23-audit-remediation/`）。
+
+- **TIA は報告のみ**: 決定 5 の TIA は、`check-ecosystem-impact.mjs` が影響を受けるスイートを報告するだけで、実行するテストの選別には使わない。監査時点ではカタログの全スイートに `triggers` がなく、影響範囲は常に 0 件だった（監査 M1）。CI で実行するスイートには `triggers` を必須とし、空振りする glob も `verification-catalog-status.mjs --check` で拒否する（REQ-007）。
+- **`ci_jobs` の削除**: カタログの `ci_jobs` は v1 の資産で、192 件中 170 件が現行ジョブと一致しなかった（監査 M3）。実行状態の正本は workflow とし、`ci_jobs` はライブのカタログから削除した。
+- **`not-in-ci` の増加のブロック**: 決定 5 は `--check` で `not-in-ci` の増加をブロックすると述べるが、実装されていなかった。代わりに、カタログの全スイートを週次の `full-regression` で実行し、実行鮮度を記録する（REQ-008・REQ-021）。
+- **テスト改廃**: リネームで `tests/` の外へ移す変更も、削除と同じ承認を必要とする（監査 M2、REQ-005）。ゴースト判定の除外は、テスト本文の単語ではなく `tests/ghost-reference-allowlist.json` の明示的な組で行う（REQ-006）。
