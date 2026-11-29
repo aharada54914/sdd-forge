@@ -49,11 +49,15 @@ export function retiredV1Action(feature: string, observation: string): BlockedAc
 export function conceptStopAction(feature: string, status: Stop, source: string, diagnostic?: string): BlockedAction {
   const observation = `${source} の Concept Test の記録は ${status} です。`;
   if (status === "BLOCK" && diagnostic !== undefined && LEFTOVER_APPROVAL.test(diagnostic)) {
-    const action = leftoverApprovalAction(feature, observation);
     if (diagnostic.includes(LEFTOVER_INDEX_NOTE)) {
-      action.rationale += " Git のインデックスにも残っているため、その削除もステージしてください。";
+      // The gate checks the working tree first, so only the index still holds it.
+      const approval = `specs/${feature}/concept-test.approval.json`;
+      return {
+        phase: "blocked", command: `human: stage the removal of ${approval} from the Git index`,
+        rationale: `${observation} ${approval} は廃止された concept-test/v1 の承認ファイルで、作業ツリーにはなく Git のインデックスだけに残っています。このファイルをインデックスから外し、削除をステージしてください。Concept Test の記録がある場合は、その後に配布版の validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。記録がない場合は、そのまま品質ゲートを再実行してください。`,
+      };
     }
-    return action;
+    return leftoverApprovalAction(feature, observation);
   }
   if (status === "BLOCK" && diagnostic?.startsWith(V1_RETIRED)) {
     const action = retiredV1Action(feature, observation);
@@ -101,6 +105,8 @@ interface GateStop {
   missingDecision: boolean;
   /** The stop was the v1 retirement (a v1 record, or its approval left behind), seen in the working tree or only in the Git index. */
   retiredV1?: "working-tree" | "index";
+  /** The retirement stop was a leftover v1 approval file, not a v1 record. */
+  leftoverApproval?: boolean;
   action: BlockedAction;
 }
 
@@ -127,7 +133,7 @@ export function recordedConceptStop(root: SddRoot, feature: string, tasks: reado
       const retiredV1 = check.status !== "BLOCK" || !(leftover || error.startsWith(V1_RETIRED)) ? undefined
         : error.includes(leftover ? LEFTOVER_INDEX_NOTE : V1_INDEX_NOTE) ? "index" as const : "working-tree" as const;
       return {
-        status: check.status, path, action, retiredV1,
+        status: check.status, path, action, retiredV1, leftoverApproval: retiredV1 !== undefined && leftover,
         missingDecision: error === "concept-test: BLOCK: run --confirm in a separate human-operated terminal",
       };
     }
