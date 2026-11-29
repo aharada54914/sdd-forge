@@ -69,7 +69,8 @@ function resolveGitChanges(root, baseRef, headRef) {
 
   for (const base of candidates) {
     try {
-      const out = execFileSync('git', ['diff', '--name-status', `${base}...${headRef}`], {
+      // -M is explicit so a user's diff.renames=false cannot hide renames (v23 REQ-005).
+      const out = execFileSync('git', ['diff', '--name-status', '-M', `${base}...${headRef}`], {
         cwd: root,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -77,7 +78,7 @@ function resolveGitChanges(root, baseRef, headRef) {
       return { base, changes: parseNameStatus(out) };
     } catch {
       try {
-        const out = execFileSync('git', ['diff', '--name-status', `${base}..${headRef}`], {
+        const out = execFileSync('git', ['diff', '--name-status', '-M', `${base}..${headRef}`], {
           cwd: root,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'ignore'],
@@ -104,7 +105,33 @@ function getGitBlobSha(root, baseRef, relPath) {
   }
 }
 
-function findGhostTestsReferencingDeleted(root, deletedPaths) {
+const GHOST_ALLOWLIST_REL = 'tests/ghost-reference-allowlist.json';
+
+/**
+ * Explicit (test, path) pairs where a test intentionally references a removed
+ * file, e.g. to assert that it stays retired (v23 REQ-006). Replaces the former
+ * exemption of any test whose text contained "retired" or "existsSync".
+ */
+export function loadGhostAllowlist(root) {
+  const abs = path.join(root, GHOST_ALLOWLIST_REL);
+  if (!fs.existsSync(abs)) return { ok: true, pairs: new Set(), entries: [] };
+  try {
+    const parsed = JSON.parse(fs.readFileSync(abs, 'utf8'));
+    if (parsed.schema !== 'sdd-ghost-allowlist/v1' || !Array.isArray(parsed.entries)) {
+      return { ok: false, error: `${GHOST_ALLOWLIST_REL}: expected schema sdd-ghost-allowlist/v1 with an entries array` };
+    }
+    for (const e of parsed.entries) {
+      if (!e || typeof e.test !== 'string' || typeof e.path !== 'string' || typeof e.reason !== 'string' || !e.reason.trim()) {
+        return { ok: false, error: `${GHOST_ALLOWLIST_REL}: every entry needs test, path, and a non-empty reason` };
+      }
+    }
+    return { ok: true, pairs: new Set(parsed.entries.map((e) => `${e.test}\u0000${e.path}`)), entries: parsed.entries };
+  } catch (err) {
+    return { ok: false, error: `${GHOST_ALLOWLIST_REL}: malformed JSON (${err instanceof Error ? err.message : String(err)})` };
+  }
+}
+
+function findGhostTestsReferencingDeleted(root, deletedPaths, allowPairs = new Set()) {
   const ghosts = [];
   const deletedTargets = deletedPaths.filter((p) => !isTestFile(p) && (p.startsWith('plugins/') || p.startsWith('scripts/') || p.startsWith('contracts/')));
   if (deletedTargets.length === 0) return ghosts;
@@ -119,10 +146,7 @@ function findGhostTestsReferencingDeleted(root, deletedPaths) {
     const text = fs.readFileSync(path.join(root, testRel), 'utf8');
     for (const del of deletedTargets) {
       if (text.includes(del)) {
-        // Ignore explicit retirement-verification tests that assert absence
-        if (text.includes('retired') || text.includes('existsSync') || text.includes('assert.equal(fs.existsSync')) {
-          continue;
-        }
+        if (allowPairs.has(`${testRel}\u0000${del}`)) continue;
         ghosts.push({ test: testRel, deletedTarget: del });
       }
     }
@@ -170,12 +194,17 @@ export function evaluateEcosystemImpact({
     }
   }
   const retirementByPath = new Map(retirements.map((r) => [r.test_path, r]));
+  const ghostAllow = loadGhostAllowlist(absRoot);
+  if (!ghostAllow.ok) {
+    return { exitCode: 2, error: ghostAllow.error, violations: [], warnings: [], impactedSuites: [] };
+  }
 
   // Load verification catalog if present
   const catalogAbs = path.join(absRoot, 'tests/verification-catalog.json');
   const catalog = fs.existsSync(catalogAbs)
     ? JSON.parse(fs.readFileSync(catalogAbs, 'utf8'))
     : { suites: [] };
+  const catalogSuitePaths = new Set((catalog.suites || []).map((suite) => suite.path));
 
   const resolved = changes !== null ? { base: baseRef, changes } : resolveGitChanges(absRoot, baseRef, headRef);
   const diffChanges = resolved.changes;
@@ -191,6 +220,40 @@ export function evaluateEcosystemImpact({
         impactedSuites.add(suite.path);
         break;
       }
+    }
+  }
+
+  function checkRetirement(testPath, event) {
+    const approval = retirementByPath.get(testPath);
+    const expectedSha = Object.prototype.hasOwnProperty.call(blobShaOverrides, testPath)
+      ? blobShaOverrides[testPath]
+      : getGitBlobSha(absRoot, resolved.base, testPath);
+    const verb = event === 'R' ? 'Unapproved test retirement by rename' : 'Unapproved test deletion';
+    if (!approval) {
+      violations.push({
+        event,
+        file: testPath,
+        reason: `${verb} detected: ${testPath} has no entry in ${retireRel}`,
+        remediation: `Restore ${testPath}, or add a CODEOWNERS-approved retirement entry to ${retireRel} with git_blob_sha=${expectedSha || '<blob-sha>'} and negative_parity_verified: true`,
+      });
+      return;
+    }
+    const requiredFields = ['test_path', 'git_blob_sha', 'reason', 'replaced_by_or_retired_feature', 'approved_by'];
+    const missing = requiredFields.filter((f) => !approval[f] || typeof approval[f] !== 'string');
+    if (missing.length > 0 || approval.negative_parity_verified !== true) {
+      violations.push({
+        event,
+        file: testPath,
+        reason: `Incomplete test retirement entry in ${retireRel} for ${testPath} (missing: ${missing.join(', ') || 'none'}; negative_parity_verified=${String(approval.negative_parity_verified)})`,
+        remediation: `Complete all required fields and set negative_parity_verified: true in ${retireRel}`,
+      });
+    } else if (expectedSha && approval.git_blob_sha !== expectedSha) {
+      violations.push({
+        event,
+        file: testPath,
+        reason: `git_blob_sha mismatch for retired test ${testPath}: expected ${expectedSha}, got ${approval.git_blob_sha}`,
+        remediation: `Update git_blob_sha in ${retireRel} to ${expectedSha}`,
+      });
     }
   }
 
@@ -233,43 +296,28 @@ export function evaluateEcosystemImpact({
     // Event D: deletion — enforce safe test retirement & ghost-test detection
     if (ch.status === 'D') {
       deletedPaths.push(ch.path);
-      if (isTestFile(ch.path)) {
-        const approval = retirementByPath.get(ch.path);
-        const expectedSha = Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)
-          ? blobShaOverrides[ch.path]
-          : getGitBlobSha(absRoot, resolved.base, ch.path);
-        if (!approval) {
-          violations.push({
-            event: 'D',
-            file: ch.path,
-            reason: `Unapproved test deletion detected: ${ch.path} has no entry in ${retireRel}`,
-            remediation: `Restore ${ch.path}, or add a CODEOWNERS-approved retirement entry to ${retireRel} with git_blob_sha=${expectedSha || '<blob-sha>'} and negative_parity_verified: true`,
-          });
-        } else {
-          const requiredFields = ['test_path', 'git_blob_sha', 'reason', 'replaced_by_or_retired_feature', 'approved_by'];
-          const missing = requiredFields.filter((f) => !approval[f] || typeof approval[f] !== 'string');
-          if (missing.length > 0 || approval.negative_parity_verified !== true) {
-            violations.push({
-              event: 'D',
-              file: ch.path,
-              reason: `Incomplete test retirement entry in ${retireRel} for ${ch.path} (missing: ${missing.join(', ') || 'none'}; negative_parity_verified=${String(approval.negative_parity_verified)})`,
-              remediation: `Complete all required fields and set negative_parity_verified: true in ${retireRel}`,
-            });
-          } else if (expectedSha && approval.git_blob_sha !== expectedSha) {
-            violations.push({
-              event: 'D',
-              file: ch.path,
-              reason: `git_blob_sha mismatch for retired test ${ch.path}: expected ${expectedSha}, got ${approval.git_blob_sha}`,
-              remediation: `Update git_blob_sha in ${retireRel} to ${expectedSha}`,
-            });
-          }
-        }
+      if (isTestFile(ch.path)) checkRetirement(ch.path, 'D');
+    }
+
+    // Event R: a rename removes the old path (v23 REQ-005 / audit M2). Moving a
+    // test out of the test tree retires it just like a deletion does.
+    if (ch.status === 'R' && ch.oldPath) {
+      if (!isTestFile(ch.path)) deletedPaths.push(ch.oldPath);
+      if (isTestFile(ch.oldPath) && !isTestFile(ch.path)) {
+        checkRetirement(ch.oldPath, 'R');
+      } else if (isTestFile(ch.oldPath) && isTestFile(ch.path) && catalogSuitePaths.has(ch.oldPath) && !catalogSuitePaths.has(ch.path)) {
+        violations.push({
+          event: 'R',
+          file: ch.path,
+          reason: `Renamed test ${ch.oldPath} -> ${ch.path} is not registered in tests/verification-catalog.json under its new path`,
+          remediation: `Update the suite path in tests/verification-catalog.json and run: node tests/verification-catalog-status.mjs --write`,
+        });
       }
     }
   }
 
   // Ghost test check: deleted non-test files still referenced by remaining active tests
-  for (const ghost of findGhostTestsReferencingDeleted(absRoot, deletedPaths)) {
+  for (const ghost of findGhostTestsReferencingDeleted(absRoot, deletedPaths, ghostAllow.pairs)) {
     violations.push({
       event: 'D',
       file: ghost.test,

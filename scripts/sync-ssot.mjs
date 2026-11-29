@@ -973,11 +973,13 @@ function syncRelease(ctx) {
 
   // 4b. Shared runtime floor for the guard, sdd-doctor, and the read-only core
   // (v23-audit-remediation REQ-004 / T-002).
-  ctx.updateMarkedFile(
-    'plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs',
-    [['min-node', `export const MIN_NODE_VERSION = '${minNodeVersion}';`]],
-    { source: 'contracts/release-manifest.json', target: 'release', style: 'slash' },
-  );
+  if (fs.existsSync(path.join(ctx.root, 'plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs'))) {
+    ctx.updateMarkedFile(
+      'plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs',
+      [['min-node', `export const MIN_NODE_VERSION = '${minNodeVersion}';`]],
+      { source: 'contracts/release-manifest.json', target: 'release', style: 'slash' },
+    );
+  }
 
   // 5. Verify CI workflows pin node-version to nodeCiVersion
   const ciWorkflows = [

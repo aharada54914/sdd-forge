@@ -1,0 +1,131 @@
+{
+  "schema": "sdd-ghost-allowlist/v1",
+  "description": "Explicit (test, path) pairs where a test intentionally references a removed file, e.g. to assert it stays retired. Consumed by scripts/check-ecosystem-impact.mjs (v23-audit-remediation REQ-006). Changes need review.",
+  "entries": [
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-domain/scripts/validate-concept-test.ps1",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-domain/scripts/validate-concept-test.sh",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/check-contract.ps1",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/check-contract.py",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/check-contract.sh",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/lib/py-dispatch.ps1",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/lib/py-dispatch.sh",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/node26-ts7-optimization.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/validate_path.py",
+      "reason": "asserts ADR-0055 retired wrappers and py-dispatch scripts stay removed (AC-017)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/references/guard-invariants.json",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/check-hook-activation-handshake.py",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/sdd-hook-guard.js",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/sdd-hook-guard.ps1",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/sdd-hook-guard.py",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-hooks-and-ci.test.mjs",
+      "path": "plugins/sdd-quality-loop/scripts/sdd-hook-guard.sh",
+      "reason": "asserts the v1 hard-lock hook machinery stays removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-implementation/scripts/session-panelist.py",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-quality-loop/agents/panelist-gemini.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-quality-loop/agents/panelist-gpt.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-review-loop/agents/impl-reviewer-a.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-review-loop/agents/impl-reviewer-b.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-review-loop/agents/task-reviewer-a.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/v2-prompts-and-delegation.test.mjs",
+      "path": "plugins/sdd-review-loop/agents/task-reviewer-b.md",
+      "reason": "asserts retired v1 panelist and reviewer agents stay removed (ADR-0051)"
+    },
+    {
+      "test": "tests/ssot-unification-v22.test.mjs",
+      "path": "plugins/sdd-implementation/scripts/render-agent-frontmatter.ps1",
+      "reason": "asserts legacy render-agent-frontmatter wrappers stay removed (ADR-0056)"
+    },
+    {
+      "test": "tests/ssot-unification-v22.test.mjs",
+      "path": "plugins/sdd-implementation/scripts/render-agent-frontmatter.sh",
+      "reason": "asserts legacy render-agent-frontmatter wrappers stay removed (ADR-0056)"
+    },
+    {
+      "test": "tests/v2-hook-launch-adversarial.test.mjs",
+      "path": "plugins/sdd-quality-loop/config/hook.node.json",
+      "reason": "asserts the role permission config files stay removed (v23-audit-remediation REQ-001)"
+    },
+    {
+      "test": "tests/v2-hook-launch-adversarial.test.mjs",
+      "path": "plugins/sdd-quality-loop/config/readonly.node.json",
+      "reason": "asserts the role permission config files stay removed (v23-audit-remediation REQ-001)"
+    }
+  ]
+}

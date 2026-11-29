@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -532,6 +532,73 @@ describe('SSOT Unification v2.2 — Phase 5: User-Project Governance Productizat
       assert.ok(rules.has('context-hygiene-r04'), `Expected context-hygiene-r04, got ${[...rules]}`);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('v23-audit-remediation REQ-005/006 / T-003: renames and the ghost allowlist (audit M2, M4)', () => {
+  function sandbox() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-eco-'));
+    fs.mkdirSync(path.join(root, 'tests'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'sdd'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'tests/verification-catalog.json'),
+      JSON.stringify({ suites: [{ path: 'tests/keep.tests.py', runtime: 'python' }, { path: 'tests/old.test.mjs', runtime: 'node' }] }),
+    );
+    fs.writeFileSync(path.join(root, 'sdd/approved-test-retirements.json'), JSON.stringify({ retirements: [] }));
+    fs.writeFileSync(path.join(root, 'tests/absence.test.mjs'), "assert.equal(fs.existsSync('plugins/p/gone.mjs'), false);\n");
+    fs.writeFileSync(path.join(root, 'tests/user.test.mjs'), "import x from '../plugins/p/gone.mjs'; // plugins/p/gone.mjs\n");
+    return root;
+  }
+
+  it('AC-009: moving a test out of tests/ needs a retirement entry; in-tree renames need the catalog', async () => {
+    const { evaluateEcosystemImpact } = await import(pathToFileURL(path.join(REPO_ROOT, 'scripts/check-ecosystem-impact.mjs')).href);
+    const root = sandbox();
+    try {
+      const out = evaluateEcosystemImpact({ root, changes: [{ status: 'R', oldPath: 'tests/keep.tests.py', path: 'attic/keep.py' }], blobShaOverrides: { 'tests/keep.tests.py': 'abc' } });
+      assert.equal(out.exitCode, 1);
+      assert.ok(out.violations.some((v) => v.event === 'R' && /retirement by rename/.test(v.reason)));
+      const unregistered = evaluateEcosystemImpact({ root, changes: [{ status: 'R', oldPath: 'tests/old.test.mjs', path: 'tests/new.test.mjs' }] });
+      assert.equal(unregistered.exitCode, 1, 'renamed suite must be re-registered');
+      const catalog = JSON.parse(fs.readFileSync(path.join(root, 'tests/verification-catalog.json'), 'utf8'));
+      catalog.suites.push({ path: 'tests/new.test.mjs', runtime: 'node' });
+      fs.writeFileSync(path.join(root, 'tests/verification-catalog.json'), JSON.stringify(catalog));
+      const registered = evaluateEcosystemImpact({ root, changes: [{ status: 'R', oldPath: 'tests/old.test.mjs', path: 'tests/new.test.mjs' }] });
+      assert.equal(registered.exitCode, 0, JSON.stringify(registered.violations));
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-010: ghost detection exempts only allowlisted (test, path) pairs, not test wording', async () => {
+    const { evaluateEcosystemImpact } = await import(pathToFileURL(path.join(REPO_ROOT, 'scripts/check-ecosystem-impact.mjs')).href);
+    const root = sandbox();
+    try {
+      const change = [{ status: 'D', path: 'plugins/p/gone.mjs' }];
+      const noList = evaluateEcosystemImpact({ root, changes: change });
+      const ghosts = noList.violations.filter((v) => /Ghost test/.test(v.reason)).map((v) => v.file).sort();
+      // Before v23 the "existsSync" wording exempted tests/absence.test.mjs.
+      assert.deepEqual(ghosts, ['tests/absence.test.mjs', 'tests/user.test.mjs']);
+      fs.writeFileSync(
+        path.join(root, 'tests/ghost-reference-allowlist.json'),
+        JSON.stringify({ schema: 'sdd-ghost-allowlist/v1', entries: [{ test: 'tests/absence.test.mjs', path: 'plugins/p/gone.mjs', reason: 'asserts retirement' }] }),
+      );
+      const listed = evaluateEcosystemImpact({ root, changes: change });
+      assert.deepEqual(listed.violations.filter((v) => /Ghost test/.test(v.reason)).map((v) => v.file), ['tests/user.test.mjs']);
+      fs.writeFileSync(path.join(root, 'tests/ghost-reference-allowlist.json'), JSON.stringify({ schema: 'sdd-ghost-allowlist/v1', entries: [{ test: 'x', path: 'y' }] }));
+      assert.equal(evaluateEcosystemImpact({ root, changes: change }).exitCode, 2, 'entries without a reason are rejected');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-010: the live allowlist only names real tests and paths that are really absent', () => {
+    const list = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tests/ghost-reference-allowlist.json'), 'utf8'));
+    assert.equal(list.schema, 'sdd-ghost-allowlist/v1');
+    for (const entry of list.entries) {
+      assert.ok(fs.existsSync(path.join(REPO_ROOT, entry.test)), `allowlisted test missing: ${entry.test}`);
+      assert.equal(fs.existsSync(path.join(REPO_ROOT, entry.path)), false, `allowlisted path exists: ${entry.path}`);
+      assert.ok(fs.readFileSync(path.join(REPO_ROOT, entry.test), 'utf8').includes(entry.path), `${entry.test} does not reference ${entry.path}`);
     }
   });
 });

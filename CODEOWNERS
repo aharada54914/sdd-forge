@@ -12,6 +12,7 @@
 /contracts/guardrails.schema.json          @aharada54914
 /sdd/guardrails.yaml                       @aharada54914
 /sdd/approved-test-retirements.json        @aharada54914
+/tests/ghost-reference-allowlist.json        @aharada54914
 
 # SSOT sync, impact, and lifecycle gates
 /scripts/sync-ssot.mjs                     @aharada54914

@@ -54,7 +54,7 @@ Risk: high
 ## T-003 テスト改廃ガードにリネームと許可リストを導入する
 Audit: M2, M4（検出側）
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: standard
 
 ### Scope
