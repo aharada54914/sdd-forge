@@ -89,7 +89,7 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
     if (stopped?.retiredV1 === "working-tree") {
       return blocked(
         `human: re-run the quality gate for ${feature}`,
-        `${stopped.path} の前回判定は廃止された concept-test/v1 の記録による BLOCK です。${prefix} の記録は現在ありません。品質ゲートを再実行してください。`,
+        `${stopped.path} の前回判定は廃止された concept-test/v1 の${stopped.leftoverApproval ? "承認ファイル" : "記録"}による BLOCK です。${prefix} の記録は現在ありません。品質ゲートを再実行してください。`,
       );
     }
     if (inBootstrap && resolveGuarded(root, seedPath).ok) {

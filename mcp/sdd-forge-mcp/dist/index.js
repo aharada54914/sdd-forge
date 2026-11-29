@@ -39890,11 +39890,15 @@ function retiredV1Action(feature, observation) {
 function conceptStopAction(feature, status, source, diagnostic) {
   const observation = `${source} \u306E Concept Test \u306E\u8A18\u9332\u306F ${status} \u3067\u3059\u3002`;
   if (status === "BLOCK" && diagnostic !== void 0 && LEFTOVER_APPROVAL.test(diagnostic)) {
-    const action = leftoverApprovalAction(feature, observation);
     if (diagnostic.includes(LEFTOVER_INDEX_NOTE)) {
-      action.rationale += " Git \u306E\u30A4\u30F3\u30C7\u30C3\u30AF\u30B9\u306B\u3082\u6B8B\u3063\u3066\u3044\u308B\u305F\u3081\u3001\u305D\u306E\u524A\u9664\u3082\u30B9\u30C6\u30FC\u30B8\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+      const approval = `specs/${feature}/concept-test.approval.json`;
+      return {
+        phase: "blocked",
+        command: `human: stage the removal of ${approval} from the Git index`,
+        rationale: `${observation} ${approval} \u306F\u5EC3\u6B62\u3055\u308C\u305F concept-test/v1 \u306E\u627F\u8A8D\u30D5\u30A1\u30A4\u30EB\u3067\u3001\u4F5C\u696D\u30C4\u30EA\u30FC\u306B\u306F\u306A\u304F Git \u306E\u30A4\u30F3\u30C7\u30C3\u30AF\u30B9\u3060\u3051\u306B\u6B8B\u3063\u3066\u3044\u307E\u3059\u3002\u3053\u306E\u30D5\u30A1\u30A4\u30EB\u3092\u30A4\u30F3\u30C7\u30C3\u30AF\u30B9\u304B\u3089\u5916\u3057\u3001\u524A\u9664\u3092\u30B9\u30C6\u30FC\u30B8\u3057\u3066\u304F\u3060\u3055\u3044\u3002Concept Test \u306E\u8A18\u9332\u304C\u3042\u308B\u5834\u5408\u306F\u3001\u305D\u306E\u5F8C\u306B\u914D\u5E03\u7248\u306E validate-concept-test.sh\uFF08PowerShell \u306F .ps1\uFF09\u3092 --root . --feature ${feature} --require-v2 \u3067\u518D\u691C\u8A3C\u3057\u3001CONTINUE \u3092\u78BA\u8A8D\u5F8C\u306B\u54C1\u8CEA\u30B2\u30FC\u30C8\u3092\u518D\u5B9F\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u8A18\u9332\u304C\u306A\u3044\u5834\u5408\u306F\u3001\u305D\u306E\u307E\u307E\u54C1\u8CEA\u30B2\u30FC\u30C8\u3092\u518D\u5B9F\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002`
+      };
     }
-    return action;
+    return leftoverApprovalAction(feature, observation);
   }
   if (status === "BLOCK" && diagnostic?.startsWith(V1_RETIRED)) {
     const action = retiredV1Action(feature, observation);
@@ -39963,6 +39967,7 @@ function recordedConceptStop(root, feature, tasks) {
         path: path3,
         action,
         retiredV1,
+        leftoverApproval: retiredV1 !== void 0 && leftover,
         missingDecision: error62 === "concept-test: BLOCK: run --confirm in a separate human-operated terminal"
       };
     }
@@ -40037,7 +40042,7 @@ function conceptProposalAdvice(root, feature, inBootstrap, stopped) {
     if (stopped?.retiredV1 === "working-tree") {
       return blocked(
         `human: re-run the quality gate for ${feature}`,
-        `${stopped.path} \u306E\u524D\u56DE\u5224\u5B9A\u306F\u5EC3\u6B62\u3055\u308C\u305F concept-test/v1 \u306E\u8A18\u9332\u306B\u3088\u308B BLOCK \u3067\u3059\u3002${prefix} \u306E\u8A18\u9332\u306F\u73FE\u5728\u3042\u308A\u307E\u305B\u3093\u3002\u54C1\u8CEA\u30B2\u30FC\u30C8\u3092\u518D\u5B9F\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002`
+        `${stopped.path} \u306E\u524D\u56DE\u5224\u5B9A\u306F\u5EC3\u6B62\u3055\u308C\u305F concept-test/v1 \u306E${stopped.leftoverApproval ? "\u627F\u8A8D\u30D5\u30A1\u30A4\u30EB" : "\u8A18\u9332"}\u306B\u3088\u308B BLOCK \u3067\u3059\u3002${prefix} \u306E\u8A18\u9332\u306F\u73FE\u5728\u3042\u308A\u307E\u305B\u3093\u3002\u54C1\u8CEA\u30B2\u30FC\u30C8\u3092\u518D\u5B9F\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002`
       );
     }
     if (inBootstrap && resolveGuarded(root, seedPath).ok) {

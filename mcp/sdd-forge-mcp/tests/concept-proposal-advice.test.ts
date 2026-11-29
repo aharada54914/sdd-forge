@@ -277,14 +277,18 @@ test("a leftover v1 approval without its record is deleted, then the gate re-run
   f.recordGate("BLOCK", LEFTOVER_STOP);
   assert.equal(f.afterGate()?.command, "human: delete the leftover specs/orders/concept-test.approval.json");
   rmSync(join(f.dir, "specs/orders/concept-test.approval.json"));
-  assert.equal(f.afterGate()?.command, "human: re-run the quality gate for orders");
+  const rerun = f.afterGate();
+  assert.equal(rerun?.command, "human: re-run the quality gate for orders");
+  // The stop was the approval file, not a v1 record.
+  assert.match(rerun?.rationale ?? "", /concept-test\/v1 の承認ファイルによる BLOCK/);
   // Only the gate sees a copy left in the Git index.
   const g = fixture(t);
   g.recordGate("BLOCK", LEFTOVER_INDEXED_STOP);
   const indexed = g.afterGate();
-  assert.equal(indexed?.command, "human: delete the leftover specs/orders/concept-test.approval.json");
+  // The gate saw it only in the index, so the working tree has nothing to delete.
+  assert.equal(indexed?.command, "human: stage the removal of specs/orders/concept-test.approval.json from the Git index");
   assert.match(indexed?.rationale ?? "", /インデックス/);
-  assert.match(indexed?.rationale ?? "", /記録がない場合は、削除後にそのまま品質ゲートを再実行/);
+  assert.match(indexed?.rationale ?? "", /記録がない場合は、そのまま品質ゲートを再実行/);
 });
 
 test("a Markdown-only v2 proposal needs its companion JSON", t => {
