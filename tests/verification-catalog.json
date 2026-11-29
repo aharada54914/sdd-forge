@@ -2133,6 +2133,13 @@
         "contracts"
       ],
       "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement)."
+    },
+    {
+      "path": "tests/v2-hook-launch-adversarial.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "v2-guardrails"
+      ]
     }
   ],
   "profiles": {

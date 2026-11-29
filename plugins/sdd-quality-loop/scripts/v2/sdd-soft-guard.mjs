@@ -659,6 +659,12 @@ async function main() {
   }
   recordStartup('sdd-soft-guard');
   const { emit, projectRoot } = parseArgs(argv);
+  // Self-attestation (v23-audit-remediation design 2.6): every host launcher passes
+  // the Node permission flags. A missing sandbox means a launcher regressed; say so
+  // without changing the decision.
+  if (!process.permission && process.env.SDD_GUARD_QUIET_SANDBOX_WARNING !== '1') {
+    process.stderr.write('[sdd-soft-guard] warning: Node permission sandbox is inactive; the hook launcher must pass --permission.\n');
+  }
   const raw = await readStdin();
 
   let parsed = {};

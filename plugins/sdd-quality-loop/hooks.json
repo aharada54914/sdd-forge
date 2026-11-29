@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./scripts/v2/sdd-soft-guard.mjs --emit antigravity",
+            "command": "node --permission '--allow-fs-read=*' --allow-fs-write=.sdd/drift-events.jsonl --disable-proto=throw --disallow-code-generation-from-strings ./scripts/v2/sdd-soft-guard.mjs --emit antigravity",
             "timeout": 15
           }
         ]

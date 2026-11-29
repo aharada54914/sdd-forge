@@ -20,15 +20,10 @@ import { openScanCache } from '../plugins/sdd-quality-loop/scripts/v2/scan-cache
 import { collectRuntimeDiagnostics, runDoctor } from '../plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs';
 import { acquireTaskLockHandle, epochMsToIso, getLockStatus, nowEpochMs, parseIsoEpochMs } from '../plugins/sdd-quality-loop/scripts/v2/task-lock.mjs';
 import { escapeRegExp, sha256Text } from '../plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs';
+import { READONLY_PERMISSION_FLAGS } from './lib/hook-launch.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-function detectConfigFileFlag() {
-  const help = spawnSync(process.execPath, ['--help'], { encoding: 'utf8' }).stdout || '';
-  if (/(^|\s)--config-file=/.test(help)) return '--config-file';
-  return '--experimental-config-file';
-}
 
 describe('ADR-0055: Node.js 26.13+, TypeScript 7.0 & MCP SDK v2 unified optimization', () => {
   it('AC-001: CI workflows and MCP packages target Node.js 26.13.0+', () => {
@@ -143,10 +138,10 @@ describe('ADR-0055: Node.js 26.13+, TypeScript 7.0 & MCP SDK v2 unified optimiza
       assert.match(raw, /NODE_COMPILE_CACHE/);
       assert.match(raw, /NODE_COMPILE_CACHE_PORTABLE/);
       assert.match(raw, /NODE_COMPILE_CACHE_READONLY/);
-      assert.match(raw, /--config-file=/);
-      assert.match(raw, /hook\.node\.json/);
+      assert.match(raw, /--permission/);
+      assert.doesNotMatch(raw, /--(?:experimental-)?config-file=/);
       assert.match(raw, /--disallow-code-generation-from-strings/);
-      assert.match(raw, /--env-file-if-exists=\.sdd\/env/);
+      assert.doesNotMatch(raw, /--env-file/);
     }
   });
 
@@ -386,92 +381,32 @@ describe('ADR-0055: Node.js 26.13+, TypeScript 7.0 & MCP SDK v2 unified optimiza
     assert.match(sharedDiag, /RegExp/);
   });
 
-  it('AC-016: role permission config files boot cleanly on Node and enforce real read-only / hook-write / no-exec boundaries', () => {
-    const flag = detectConfigFileFlag();
-    const readonlyCfg = path.join(REPO_ROOT, 'plugins/sdd-quality-loop/config/readonly.node.json');
-    const hookCfg = path.join(REPO_ROOT, 'plugins/sdd-quality-loop/config/hook.node.json');
-
-    // 1. readonly.node.json allows sdd-doctor.mjs read-only run
+  it('AC-016 (amended by v23-audit-remediation REQ-001): the read-only permission profile boots sdd-doctor and denies write / exec / eval', () => {
+    // The role config files were removed: Node ignores --config-file entirely when
+    // NODE_OPTIONS is set (audit H1). Hook launchers are covered by
+    // tests/v2-hook-launch-adversarial.test.mjs; this case keeps the read-only
+    // profile honest under a hostile NODE_OPTIONS.
+    const env = { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' };
     const doctorRes = spawnSync(
       process.execPath,
-      [
-        `${flag}=${readonlyCfg}`,
-        '--disallow-code-generation-from-strings',
-        '--env-file-if-exists=.sdd/env',
-        path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs'),
-        '--root',
-        REPO_ROOT,
-        '--json',
-      ],
-      { cwd: REPO_ROOT, encoding: 'utf8' },
+      [...READONLY_PERMISSION_FLAGS, path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs'), '--root', REPO_ROOT, '--json'],
+      { cwd: REPO_ROOT, encoding: 'utf8', env },
     );
     assert.equal(doctorRes.status, 0, `readonly sdd-doctor failed:\n${doctorRes.stderr}`);
-    const parsedDoctor = JSON.parse(doctorRes.stdout);
-    assert.equal(parsedDoctor.summary.ng, 0);
+    assert.equal(JSON.parse(doctorRes.stdout).summary.ng, 0);
 
-    // 2. readonly.node.json denies fs write & child_process & eval
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-perm-test-'));
     try {
-      const denyWrite = spawnSync(
-        process.execPath,
-        [
-          `${flag}=${readonlyCfg}`,
-          '--disallow-code-generation-from-strings',
-          '-e',
-          `import fs from "node:fs"; fs.writeFileSync(${JSON.stringify(path.join(tmp, 'blocked.txt'))}, "x");`,
-        ],
-        { cwd: tmp, encoding: 'utf8' },
-      );
-      assert.notEqual(denyWrite.status, 0);
-      assert.match(denyWrite.stderr, /ERR_ACCESS_DENIED/);
-
-      const denyExec = spawnSync(
-        process.execPath,
-        [
-          `${flag}=${readonlyCfg}`,
-          '--disallow-code-generation-from-strings',
-          '-e',
-          'import { spawnSync } from "node:child_process"; spawnSync(process.execPath, ["-v"]);',
-        ],
-        { cwd: tmp, encoding: 'utf8' },
-      );
-      assert.notEqual(denyExec.status, 0);
-      assert.match(denyExec.stderr, /ERR_ACCESS_DENIED/);
-
-      const denyEval = spawnSync(
-        process.execPath,
-        [`${flag}=${readonlyCfg}`, '--disallow-code-generation-from-strings', '-e', 'eval("1+1")'],
-        { cwd: tmp, encoding: 'utf8' },
-      );
-      assert.notEqual(denyEval.status, 0);
-      assert.match(denyEval.stderr, /Code generation from strings disallowed/);
-
-      // 3. hook.node.json allows writing .sdd/drift-events.jsonl while denying writes elsewhere & child_process
-      fs.mkdirSync(path.join(tmp, '.sdd'), { recursive: true });
-      const allowDrift = spawnSync(
-        process.execPath,
-        [
-          `${flag}=${hookCfg}`,
-          '--disallow-code-generation-from-strings',
-          '-e',
-          'import fs from "node:fs"; fs.appendFileSync(".sdd/drift-events.jsonl", "{\\"ok\\":true}\\n");',
-        ],
-        { cwd: tmp, encoding: 'utf8' },
-      );
-      assert.equal(allowDrift.status, 0, allowDrift.stderr);
-
-      const denyOther = spawnSync(
-        process.execPath,
-        [
-          `${flag}=${hookCfg}`,
-          '--disallow-code-generation-from-strings',
-          '-e',
-          'import fs from "node:fs"; fs.writeFileSync("other.txt", "nope");',
-        ],
-        { cwd: tmp, encoding: 'utf8' },
-      );
-      assert.notEqual(denyOther.status, 0);
-      assert.match(denyOther.stderr, /ERR_ACCESS_DENIED/);
+      const cases = [
+        ['write', `import fs from "node:fs"; fs.writeFileSync(${JSON.stringify(path.join(tmp, 'blocked.txt'))}, "x");`, /ERR_ACCESS_DENIED/],
+        ['exec', 'import { spawnSync } from "node:child_process"; const r = spawnSync(process.execPath, ["-v"]); if (r.error) throw r.error;', /ERR_ACCESS_DENIED/],
+        ['eval', 'eval("1+1")', /Code generation from strings disallowed/],
+      ];
+      for (const [label, code, pattern] of cases) {
+        const res = spawnSync(process.execPath, [...READONLY_PERMISSION_FLAGS, '--input-type=module', '-e', code], { cwd: tmp, encoding: 'utf8', env });
+        assert.notEqual(res.status, 0, `${label} must be denied`);
+        assert.match(res.stderr, pattern, label);
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

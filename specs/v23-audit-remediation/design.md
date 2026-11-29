@@ -33,13 +33,14 @@ A を選ぶ理由は次の3つ。
 ```
 --permission
 --allow-fs-read=*
---allow-fs-write=.sdd
 --allow-fs-write=.sdd/drift-events.jsonl
 --disable-proto=throw
 --disallow-code-generation-from-strings
 ```
 
-- `.sdd` と `.sdd/drift-events.jsonl` を両方とも許可する。`.sdd` だけでは追記が拒否される。ファイルだけでは、`.sdd` がないときの作成と、`mkdirSync(recursive)` が拒否される。両方を許可すると、作成と追記が成功し、`.sdd/env` と `.sdd/guardrails.yaml` は拒否される（Node 22.23 と 26.13 で確認）。
+- 書込の許可は `.sdd/drift-events.jsonl` だけにする（改訂 A-1、2026-11-29）。
+  - 当初は `.sdd` ディレクトリも許可する案だった。しかし、起動時に `.sdd` が既に存在すると、Node はディレクトリへの許可として扱い、`.sdd/env` と `.sdd/guardrails.yaml` を含む配下の全ファイルへの書込を許す（Node 26.13 で確認）。`.sdd` が存在しない場合だけ、そのパスへの許可として扱う。攻撃が成立する状況では `.sdd` が既に存在するので、この案は採らない。
+  - 代わりに、`appendDriftEvent` は `.sdd` が存在しない場合にだけ作成を試みる。サンドボックスの下ではこの作成が拒否されるので、drift の記録は行われない（助言のための記録なので、判定には影響しない）。
 - 相対パスは、フックプロセスの作業ディレクトリを基準に解決される。どのホストもフックをプロジェクトのディレクトリで起動するので、これで足りる。入れ子プロジェクトは対象外（要件「対象外」を参照）。
 - `--env-file-if-exists=.sdd/env` は削除する（REQ-002）。
 

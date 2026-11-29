@@ -11,7 +11,7 @@
 ## T-001 権限フラグを CLI へ移し、`.sdd/env` の読み込みと設定ファイルを撤去する
 Audit: H1（Antigravity の追補を含む）, H3, H3a, L1
 Approval: Approved (aharada54914 2026-11-29T12:00:00Z)
-Status: Planned
+Status: Implementation Complete
 Risk: high
 
 ### Scope
@@ -427,4 +427,4 @@ Audit: 分類 F（検査の規模）
 - AC-035
 
 ## Spec Amendments
-- None
+- **A-1（2026-11-29、T-001 の実装中）**: REQ-003・AC-006・design.md 2.2 を改訂した。`--allow-fs-write=.sdd` は、起動時に `.sdd` が存在すると配下の全ファイルへの書込を許す（Node 26.13 で再現。`.sdd/env` の書換えを許してしまう）。そのため、書込の許可を `.sdd/drift-events.jsonl` のみに絞り、`.sdd` が存在しない場合の作成は拒否される仕様に改めた。要件の目的（`.sdd/env` などへの書込を防ぐ）は強まる方向の改訂であり、弱めていない。

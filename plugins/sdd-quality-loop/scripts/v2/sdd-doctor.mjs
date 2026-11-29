@@ -46,7 +46,8 @@ function isVersionAtLeast(actual, required) {
 /**
  * Reads Git repository config directly from `.git/config` (handling worktree
  * `.git` pointer files) without spawning a child process, so `sdd-doctor.mjs`
- * operates cleanly under Node.js Permission Model read-only mode (`readonly.node.json`).
+ * operates cleanly under the Node.js Permission Model in read-only mode
+ * (`--permission --allow-fs-read=*` with no write grant; v23-audit-remediation REQ-001).
  */
 export function readGitPerformanceConfig(root) {
   const result = {

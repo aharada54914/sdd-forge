@@ -374,7 +374,12 @@ export function validateGuardrailsFile(projectRoot) {
 export function appendDriftEvent(projectRoot, event) {
   try {
     const sddDir = path.join(projectRoot, '.sdd');
-    fs.mkdirSync(sddDir, { recursive: true });
+    // Under the hook sandbox only `.sdd/drift-events.jsonl` is writable
+    // (v23-audit-remediation REQ-003). A directory grant would cover every file
+    // under an existing `.sdd`, including `.sdd/env`, so the launcher grants the
+    // file alone: create the directory only when it is missing, and let the
+    // sandbox refuse that creation rather than widening the grant.
+    if (!fs.existsSync(sddDir)) fs.mkdirSync(sddDir, { recursive: true });
     const record = {
       timestamp: new Date().toISOString(),
       ...event,
