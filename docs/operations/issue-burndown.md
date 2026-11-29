@@ -31,6 +31,9 @@ settings, permissions, product judgement) are listed as **Deferred** and skipped
 | 14 | #989 | follow-up: a leftover v1 approval without its record blocks the gate; MCP advice says to delete it | merged (2442839) after 2 independent reviews |
 | 15 | #993 | owner decisions: v1 release suites removed; PowerShell installer suite realigned and in CI; approval-after-baseline stays a warning | merged (fe41bac) after independent review |
 | — | #996 | release v2.2.0 (owner decision 2026-11-28; #983 is breaking) | merged (6e04d34); tagged via publish-release.yml; tar.gz, SBOM and SHA256SUMS attached |
+| 16 | #999 | follow-up: a report in another feature's quality-gate folder is not Done evidence | merged (a08ce47) after independent review |
+| 17 | #1002 | follow-up: the formal gate's failing-trace test runs in a temporary project (no evidence left in the checkout) | merged (aca68b2) |
+| — | #1005 | release v2.3.0 (prepared and merged by the owner; #995 fixed by #1004) | tagged via publish-release.yml at 76949c2; tar.gz, SBOM and SHA256SUMS attached |
 
 ## Resolved
 
