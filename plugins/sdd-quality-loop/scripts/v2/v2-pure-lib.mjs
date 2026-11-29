@@ -9,6 +9,27 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 
+// Runtime floor shared by the soft guard, sdd-doctor, and the read-only core
+// (v23-audit-remediation REQ-004). Generated from contracts/release-manifest.json.
+// BEGIN GENERATED:min-node
+export const MIN_NODE_VERSION = '26.13.0';
+// END GENERATED:min-node
+
+/** True when `actual` (e.g. process.versions.node) is >= `required` (x.y.z). */
+export function isNodeVersionAtLeast(actual, required = MIN_NODE_VERSION) {
+  const parse = (v) => {
+    const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v ?? '').trim());
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+  const a = parse(actual);
+  const r = parse(required);
+  if (!a || !r) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== r[i]) return a[i] > r[i];
+  }
+  return true;
+}
+
 export const DEFAULT_CONFIG = Object.freeze({
   schema: 'sdd-guardrails/v1',
   spec_guard: {

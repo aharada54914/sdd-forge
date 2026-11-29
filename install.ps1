@@ -475,7 +475,7 @@ function Test-ClaudeHookRuntime {
         'sdd-quality-loop' -notin $Plugins -or -not $script:ResolvedClaudeCommand) { return }
 
     if (-not (Test-NodeVersionOk)) {
-        Write-Warning "Node.js >= $($script:MinNodeVersion) is recommended on PATH for v2 soft guardrail hooks (sdd-soft-guard.mjs)."
+        Write-Warning "Node.js >= $($script:MinNodeVersion) is required on PATH for the v2 soft guardrail hooks (sdd-soft-guard.mjs). Below it the soft guard does NOT protect specs or approvals: each hook exits with a visible error. AGENT_STOP is still honored on Node.js 22.13 or later; on older Node.js the hook cannot start at all."
     }
 }
 

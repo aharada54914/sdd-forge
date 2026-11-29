@@ -467,3 +467,124 @@ describe('human concept-test decisions', () => {
     assert.equal(runGuard(repo, { tool_name: 'Write', tool_input: { file_path: example, content: '{}' } }).status, 0);
   });
 });
+
+describe('v23-audit-remediation REQ-004 / T-002: runtime floor', () => {
+  it('AC-007: the kill switch is decided before the floor, and the floor before evaluation', async () => {
+    const guard = await import(pathToFileURL(GUARD_SCRIPT).href);
+    const { MIN_NODE_VERSION } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs')).href
+    );
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts/release-manifest.json'), 'utf8'));
+    assert.equal(MIN_NODE_VERSION, manifest.minNodeVersion, 'generated floor must match the release manifest');
+    assert.equal(guard.decideLaunch({ nodeVersion: '22.23.0', killSwitch: true }), 'kill-switch');
+    assert.equal(guard.decideLaunch({ nodeVersion: '22.23.0', killSwitch: false }), 'below-floor');
+    assert.equal(guard.decideLaunch({ nodeVersion: '26.12.9', killSwitch: false }), 'below-floor');
+    assert.equal(guard.decideLaunch({ nodeVersion: MIN_NODE_VERSION, killSwitch: false }), 'evaluate');
+    assert.equal(guard.decideLaunch({ nodeVersion: '27.0.0', killSwitch: false }), 'evaluate');
+    assert.equal(guard.decideLaunch({ nodeVersion: 'garbage', killSwitch: false }), 'below-floor', 'unparseable versions fail closed');
+    const message = guard.belowFloorMessage('24.13.0');
+    assert.match(message, /v24\.13\.0/);
+    assert.match(message, new RegExp(`v${MIN_NODE_VERSION.replaceAll('.', '\\.')}`));
+    assert.match(message, /\[EN\] SDD guard is NOT running/);
+    assert.equal(guard.BELOW_FLOOR_EXIT_CODE, 1);
+  });
+
+  it('AC-008: sdd-doctor reports a below-floor runtime as NG', async () => {
+    const doctor = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs')).href
+    );
+    const below = doctor.runDoctor({ root: REPO_ROOT, nodeVersion: '24.13.0', probeAdapters: false });
+    assert.ok(below.findings.some((f) => f.severity === 'NG' && f.category === 'runtime'), 'below-floor must be NG');
+    const atFloor = doctor.runDoctor({ root: REPO_ROOT, nodeVersion: doctor.MIN_NODE_VERSION, probeAdapters: false });
+    assert.ok(!atFloor.findings.some((f) => f.category === 'runtime' && f.severity === 'NG'));
+  });
+
+  it('AC-008: installers state that the guard does not protect below the floor', () => {
+    for (const rel of ['install.sh', 'install.ps1']) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+      assert.match(text, /soft guard does NOT protect specs or approvals/, rel);
+      assert.match(text, /AGENT_STOP is still honored on Node\.js 22\.13 or later/, rel);
+    }
+  });
+});
+
+describe('v23-audit-remediation REQ-012 / T-009: guard bypass paths (audit M7)', () => {
+  function makeRepo() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-m7-'));
+    fs.mkdirSync(path.join(dir, '.git'));
+    fs.mkdirSync(path.join(dir, 'specs/demo'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'domain'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'specs/demo/tasks.md'), '# T\n\n## T-001 x\nApproval: Draft\nStatus: Planned\nRisk: low\n');
+    fs.writeFileSync(path.join(dir, 'domain/context-map.md'), '# Context Map\n\nDomain-Model-Status: Draft\n');
+    return dir;
+  }
+  function run(dir, payload) {
+    return spawnSync(process.execPath, [GUARD_SCRIPT, '--emit', 'exit'], {
+      input: JSON.stringify({ cwd: dir, ...payload }),
+      encoding: 'utf8',
+      env: { ...process.env, SDD_GUARD_QUIET_SANDBOX_WARNING: '1', SDD_ALLOW_SPEC_EDIT: '' },
+    });
+  }
+  const approve = { old_string: 'Approval: Draft', new_string: 'Approval: Approved' };
+
+  it('AC-018: symlink aliases of tasks.md and domain/context-map.md are guarded', { skip: process.platform === 'win32' ? 'symlink creation needs elevation on Windows' : false }, () => {
+    const dir = makeRepo();
+    try {
+      fs.symlinkSync('specs/demo/tasks.md', path.join(dir, 'alias.md'));
+      fs.symlinkSync('domain/context-map.md', path.join(dir, 'map-alias.md'));
+      assert.equal(run(dir, { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'alias.md'), ...approve } }).status, 2);
+      assert.equal(
+        run(dir, { tool_name: 'Write', tool_input: { file_path: path.join(dir, 'alias.md'), content: '## T-001 x\nApproval: Approved\n' } }).status,
+        2,
+      );
+      assert.equal(
+        run(dir, {
+          tool_name: 'Edit',
+          tool_input: { file_path: path.join(dir, 'map-alias.md'), old_string: 'Domain-Model-Status: Draft', new_string: 'Domain-Model-Status: Approved' },
+        }).status,
+        2,
+      );
+      // A symlink to an unprotected file stays unguarded.
+      fs.writeFileSync(path.join(dir, 'notes.md'), 'Approval: Draft\n');
+      fs.symlinkSync('notes.md', path.join(dir, 'notes-alias.md'));
+      assert.equal(run(dir, { tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'notes-alias.md'), ...approve } }).status, 0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-019: apply_patch "*** Move to:" is evaluated as a write to the destination', () => {
+    const dir = makeRepo();
+    try {
+      fs.writeFileSync(path.join(dir, 'staged.md'), '# T\n\n## T-001 x\nApproval: Approved\nStatus: Planned\n');
+      fs.writeFileSync(path.join(dir, 'draft.md'), '# T\n\n## T-001 x\nApproval: Draft\nStatus: Planned\n');
+      const patch = (src, dst, hunk = '') =>
+        ['*** Begin Patch', `*** Update File: ${src}`, `*** Move to: ${dst}`, ...(hunk ? hunk.split('\n') : []), '*** End Patch'].join('\n');
+      const status = (command) => run(dir, { tool_name: 'apply_patch', tool_input: { command } }).status;
+      assert.equal(status(patch('staged.md', 'specs/demo/tasks.md')), 2, 'existing destination');
+      assert.equal(status(patch('staged.md', 'specs/new/tasks.md')), 2, 'new destination');
+      assert.equal(status(patch('staged.md', 'specs/demo/tasks.md', '@@\n-Status: Planned\n+Status: Planned')), 2, 'with a hunk');
+      assert.equal(status(patch('draft.md', 'specs/demo/tasks.md')), 0, 'a move that adds no approval stays allowed');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-020: unknown tools that carry a file path are evaluated as writes', () => {
+    const dir = makeRepo();
+    try {
+      const tasks = path.join(dir, 'specs/demo/tasks.md');
+      const status = (tool_name, tool_input) => run(dir, { tool_name, tool_input }).status;
+      assert.equal(status('mcp__filesystem__write_file', { path: tasks, content: '## T-001 x\nApproval: Approved\n' }), 2);
+      assert.equal(status('mcp__filesystem__edit_file', { path: tasks, edits: [{ oldText: 'Approval: Draft', newText: 'Approval: Approved' }] }), 2);
+      assert.equal(status('NotebookEdit', { notebook_path: tasks, new_source: 'Approval: Approved' }), 2);
+      assert.equal(status('mcp__acme__patch', { file_path: tasks, diff: '+Approval: Approved' }), 2, 'protected target with unknown content is soft-denied');
+      assert.equal(status('mcp__acme__patch', { file_path: path.join(dir, 'free.md'), diff: '+x' }), 0, 'unprotected target with unknown content passes');
+      assert.equal(status('mcp__filesystem__read_file', { path: tasks }), 0, 'read-style tools pass');
+      assert.equal(status('mcp__filesystem__write_file', { path: tasks, content: '# T\n\n## T-001 x\nApproval: Draft\nStatus: Planned\nRisk: low\n' }), 0, 'no approval change passes');
+      assert.equal(status('mcp__other__ping', { message: 'hi' }), 0, 'tools without a file path pass');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

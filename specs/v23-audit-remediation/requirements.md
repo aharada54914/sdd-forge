@@ -236,7 +236,7 @@ Medium は、直接の侵害にはつながらないが、品質ゲートが「�
 - **AC-005 (REQ-002)**: `strict` モードで、`.sdd/env` に `SDD_ALLOW_SPEC_EDIT=1` を置いても、承認済み仕様の本文編集は exit 2 で止まる。プロセス環境に `SDD_ALLOW_SPEC_EDIT=1` がある場合は、従来どおり許可して `allow_override` を記録する。
 - **AC-006 (REQ-003)**: `.sdd` が既にある場合、フックプロセスから `.sdd/drift-events.jsonl` への追記は成功し、`.sdd/env`・`.sdd/guardrails.yaml`・プロジェクト直下への書込は `ERR_ACCESS_DENIED` になる。`.sdd` がない場合、その作成は `ERR_ACCESS_DENIED` になり、`.sdd` は作られない（改訂 A-1）。
 - **AC-007 (REQ-004)**: Node が `minNodeVersion` 未満で `AGENT_STOP` があるとき、ガードは exit 2 で止める。`AGENT_STOP` がないとき、ガードは exit 1 で終了し、標準エラーに現在の版・必要な版・「ガードは動作していない」ことを日英で出す。
-- **AC-008 (REQ-004)**: `install.sh` と `install.ps1` の Node 下限未満の警告文が、「ソフトガードと AGENT_STOP は動作しない」ことを明記する。`sdd-doctor` は下限未満を `ng` として報告する。
+- **AC-008 (REQ-004)**: `install.sh` と `install.ps1` の Node 下限未満の警告文が、「ソフトガードは仕様と承認を保護しない」ことと、「AGENT_STOP は Node 22.13 以上でのみ有効で、それより古い Node ではフック自体が起動しない」ことを明記する。`sdd-doctor` は下限未満を `ng` として報告する（改訂 A-2）。
 - **AC-009 (REQ-005)**: `check-ecosystem-impact` は、`R tests/x.tests.py → attic/x.py` に承認がなければ違反を報告し、exit 1 で終わる。`tests/` 内でのリネームは、新しいパスがカタログにあれば違反にしない。
 - **AC-010 (REQ-006)**: ゴースト判定は `tests/ghost-reference-allowlist.json` に登録した組だけを除外する。テスト本文の単語では除外しない。既存の正当な不在検査は、許可リストに全て登録されている。
 - **AC-011 (REQ-007)**: `test.yml` が実行する全スイートが、カタログで1件以上の `triggers` を持つ。持たない場合、`verification-catalog-status --check` が失敗する。カタログに `ci_jobs` フィールドが残っていない。

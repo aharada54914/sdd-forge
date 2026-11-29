@@ -35,6 +35,7 @@ import {
   isMainModule,
 } from './guardrails-lib.mjs';
 import { recordStartup } from './runtime-profile.mjs';
+import { MIN_NODE_VERSION, isNodeVersionAtLeast } from './v2-pure-lib.mjs';
 
 const FILE_TOOLS = new Set([
   'edit',
@@ -308,7 +309,11 @@ function parsePatchSections(patchText) {
   let current = null;
   for (const line of normalizeNewlines(patchText).split('\n')) {
     const header = line.match(/^\*\*\* (Update File|Add File|Delete File|Move to): (.+)$/);
-    if (header) {
+    if (header && header[1] === 'Move to' && current && current.kind === 'Update File' && !current.moveTo) {
+      // "*** Move to:" renames the preceding Update File section (v23 REQ-012 / M7):
+      // its patched content lands at the destination, so it is a write there.
+      current.moveTo = header[2].trim();
+    } else if (header) {
       current = { kind: header[1], filePath: header[2].trim(), lines: [] };
       sections.push(current);
     } else if (current && line !== '*** End Patch' && line !== '*** Begin Patch') {
@@ -402,8 +407,11 @@ function evaluateSingleMutation({ filePath, oldContent, newContent, fallbackOldS
     receiptPath.test(toPosixPath(path.relative(root, target)))))) {
     return { decision: 'deny', reason: CONCEPT_DECISION_MSG, warning: null };
   }
-  const isTasksMd = normalizedTarget.toLowerCase().endsWith('tasks.md');
-  const isDomainContextMap = normalizedTarget.toLowerCase().endsWith('domain/context-map.md');
+  // Classify by the addressed path and its symlink-resolved forms, so an alias
+  // such as `alias.md -> specs/x/tasks.md` is still guarded (v23 REQ-012 / M7).
+  const classified = [normalizedTarget, ...targets.map(toPosixPath)].map((t) => t.toLowerCase());
+  const isTasksMd = classified.some((t) => t.endsWith('tasks.md'));
+  const isDomainContextMap = classified.some((t) => t.endsWith('domain/context-map.md'));
 
   // Check 2: Approval guard (never allow net increase of Approval: Approved in tasks.md)
   if (isTasksMd) {
@@ -426,7 +434,13 @@ function evaluateSingleMutation({ filePath, oldContent, newContent, fallbackOldS
   }
 
   // Check 3: Soft spec guard on approved features
-  const specMatch = matchProtectedSpecPath(filePath, effectiveRoot, effectiveConfig, cwd);
+  const specMatch =
+    matchProtectedSpecPath(filePath, effectiveRoot, effectiveConfig, cwd) ||
+    targets
+      .filter((t) => t !== path.resolve(filePath))
+      .map((t) => matchProtectedSpecPath(t, resolveEffectiveProjectRoot(t, projectRoot), loadGuardrailsConfig(resolveEffectiveProjectRoot(t, projectRoot)), cwd))
+      .find(Boolean) ||
+    null;
   if (!specMatch || !specMatch.feature || !isFeatureApproved(effectiveRoot, specMatch.feature)) {
     return { decision: 'allow', reason: null, warning: null };
   }
@@ -493,15 +507,48 @@ function evaluateSingleMutation({ filePath, oldContent, newContent, fallbackOldS
   };
 }
 
-export function evaluateHookPayload(rawPayload, options = {}) {
-  const emitMode = options.emitMode || 'exit';
-  const env = options.env || process.env;
+function resolveGuardContext(rawPayload, options = {}) {
   const workspaceCwd =
     Array.isArray(rawPayload?.workspacePaths) && typeof rawPayload.workspacePaths[0] === 'string'
       ? rawPayload.workspacePaths[0]
       : undefined;
   const cwd = options.cwd || rawPayload?.cwd || workspaceCwd || rawPayload?.tool_input?.cwd || process.cwd();
   const projectRoot = options.projectRoot || findProjectRoot(cwd);
+  return { cwd, projectRoot };
+}
+
+/** AGENT_STOP at the project root or cwd. Uses only fs.existsSync so it works on any Node. */
+export function isKillSwitchActive(rawPayload, options = {}) {
+  const { cwd, projectRoot } = resolveGuardContext(rawPayload, options);
+  return fs.existsSync(path.join(projectRoot, 'AGENT_STOP')) || fs.existsSync(path.join(cwd, 'AGENT_STOP'));
+}
+
+export const BELOW_FLOOR_EXIT_CODE = 1;
+
+/** Bilingual message printed when the runtime is below the floor (v23 REQ-004 / AC-007). */
+export function belowFloorMessage(nodeVersion, required = MIN_NODE_VERSION) {
+  return (
+    `[sdd-soft-guard] SDD ガードは動作していません: Node.js v${nodeVersion} は必要な v${required} 未満です。` +
+    `AGENT_STOP 以外の保護は無効です。Node.js を v${required} 以上に更新してください。\n` +
+    `[EN] SDD guard is NOT running: Node.js v${nodeVersion} is below the required v${required}. ` +
+    `Only AGENT_STOP is enforced. Upgrade Node.js to v${required} or later.`
+  );
+}
+
+/**
+ * Launch-order decision (design 3.1): the kill switch first, then the runtime floor,
+ * then the full evaluation. Pure apart from the kill-switch probe result passed in.
+ */
+export function decideLaunch({ nodeVersion, killSwitch, required = MIN_NODE_VERSION }) {
+  if (killSwitch) return 'kill-switch';
+  if (!isNodeVersionAtLeast(nodeVersion, required)) return 'below-floor';
+  return 'evaluate';
+}
+
+export function evaluateHookPayload(rawPayload, options = {}) {
+  const emitMode = options.emitMode || 'exit';
+  const env = options.env || process.env;
+  const { cwd, projectRoot } = resolveGuardContext(rawPayload, options);
 
   // Check 1: Kill switch (AGENT_STOP) — always fail-closed before payload parsing.
   if (fs.existsSync(path.join(projectRoot, 'AGENT_STOP')) || fs.existsSync(path.join(cwd, 'AGENT_STOP'))) {
@@ -556,6 +603,25 @@ export function evaluateHookPayload(rawPayload, options = {}) {
       });
       if (res.decision === 'deny') return res;
       if (res.warning) combinedWarning = combinedWarning ? `${combinedWarning}\n${res.warning}` : res.warning;
+      if (section.moveTo) {
+        // The source content (after its hunks) replaces the destination.
+        const destPath = resolveFilePath(section.moveTo, projectRoot, effectiveCwd);
+        const destOld = readDiskFile(destPath);
+        const moved = newContent ?? normalizeNewlines(oldContent ?? '');
+        const destRes = evaluateSingleMutation({
+          filePath: destPath,
+          oldContent: destOld,
+          newContent: moved,
+          fallbackOldSnippet: destOld ?? '',
+          fallbackNewSnippet: moved,
+          projectRoot,
+          config,
+          cwd: effectiveCwd,
+          env,
+        });
+        if (destRes.decision === 'deny') return destRes;
+        if (destRes.warning) combinedWarning = combinedWarning ? `${combinedWarning}\n${destRes.warning}` : destRes.warning;
+      }
     }
     return { decision: 'allow', reason: null, warning: combinedWarning };
   }
@@ -587,7 +653,87 @@ export function evaluateHookPayload(rawPayload, options = {}) {
     });
   }
 
+  // Unknown tools that carry a file path (e.g. mcp__filesystem__write_file) are
+  // evaluated as writes (v23 REQ-012 / M7). Read-style names pass through.
+  const unknownPath = [toolInput.file_path, toolInput.path, toolInput.notebook_path].find(
+    (v) => typeof v === 'string' && v.length > 0,
+  );
+  if (unknownPath && !READ_STYLE_TOOL_SUFFIX.test(toolName)) {
+    const absPath = resolveFilePath(unknownPath, projectRoot, effectiveCwd);
+    const oldContent = readDiskFile(absPath);
+    const newContent = computeUnknownToolContent(oldContent, toolInput);
+    if (newContent !== null) {
+      return evaluateSingleMutation({
+        filePath: absPath,
+        oldContent,
+        newContent,
+        fallbackOldSnippet: oldContent ?? '',
+        fallbackNewSnippet: newContent,
+        projectRoot,
+        config,
+        cwd: effectiveCwd,
+        env,
+      });
+    }
+    if (isGuardedTarget(absPath, projectRoot, config, effectiveCwd)) {
+      // The new content cannot be inferred: treat it like the confirm mode's soft deny.
+      return { decision: 'deny', reason: buildUnknownToolMessage(toolName, absPath, projectRoot), warning: null };
+    }
+  }
+
   return { decision: 'allow', reason: null, warning: null };
+}
+
+const READ_STYLE_TOOL_SUFFIX = /(?:^|[_:.-])(?:read|read_file|read_text_file|read_multiple_files|view|list|list_directory|list_allowed_directories|search|search_files|get_file_info|directory_tree|stat|glob|grep)$/i;
+
+function computeUnknownToolContent(oldContent, toolInput) {
+  for (const key of ['content', 'new_source', 'text', 'new_content']) {
+    if (typeof toolInput[key] === 'string') return normalizeNewlines(toolInput[key]);
+  }
+  if (Array.isArray(toolInput.edits) && toolInput.edits.length > 0) {
+    let result = normalizeNewlines(oldContent ?? '');
+    for (const edit of toolInput.edits) {
+      const from = edit?.oldText ?? edit?.old_string ?? edit?.old_text;
+      const to = edit?.newText ?? edit?.new_string ?? edit?.new_text;
+      if (typeof from !== 'string' || typeof to !== 'string') return null;
+      const normalizedFrom = normalizeNewlines(from);
+      if (!result.includes(normalizedFrom)) return null;
+      result = result.replace(normalizedFrom, normalizeNewlines(to));
+    }
+    return result;
+  }
+  if (typeof toolInput.new_string === 'string') {
+    const current = normalizeNewlines(oldContent ?? '');
+    const from = normalizeNewlines(toolInput.old_string ?? '');
+    if (!from || !current.includes(from)) return null;
+    return current.replace(from, normalizeNewlines(toolInput.new_string));
+  }
+  return null;
+}
+
+function isGuardedTarget(absPath, projectRoot, config, cwd) {
+  for (const candidate of resolvedTargetPaths(absPath)) {
+    const lower = toPosixPath(candidate).toLowerCase();
+    if (lower.endsWith('tasks.md') || lower.endsWith('domain/context-map.md')) return true;
+    if (matchProtectedSpecPath(candidate, resolveEffectiveProjectRoot(candidate, projectRoot), config, cwd)) return true;
+  }
+  return false;
+}
+
+function buildUnknownToolMessage(toolName, absPath, projectRoot) {
+  const rel = toPosixPath(path.relative(projectRoot, absPath));
+  return (
+    `SDD ガード: ツール "${toolName}" が保護対象 ${rel} を変更しようとしていますが、変更後の内容を判定できません。` +
+    `承認済みの仕様と承認欄を守るため停止しました。人間が確認して編集してください。\n` +
+    `[EN] SDD guard: tool "${toolName}" targets the protected file ${rel}, but its new content cannot be evaluated. ` +
+    'Stopped to protect approved specs and approval fields; a human should review and make the edit.'
+  );
+}
+
+/** The addressed path plus its symlink-resolved forms (file and parent). */
+function resolvedTargetPaths(filePath) {
+  const resolvedParent = safeRealpath(path.dirname(filePath));
+  return [...new Set([path.resolve(filePath), path.join(resolvedParent, path.basename(filePath)), safeRealpath(filePath)])];
 }
 
 function parseArgs(argv) {
@@ -677,6 +823,20 @@ async function main() {
     }
   }
 
+  const launch = decideLaunch({
+    nodeVersion: process.versions.node,
+    killSwitch: isKillSwitchActive(parsed, { projectRoot: projectRoot || undefined }),
+  });
+  if (launch === 'kill-switch') {
+    emitDecision({ decision: 'deny', reason: KILL_MSG, warning: null }, emit);
+    return;
+  }
+  if (launch === 'below-floor') {
+    // Exit 1 is a visible, non-blocking hook error on every host; exit 2 would
+    // block every tool call, and exit 0 would hide the disabled guard.
+    process.stderr.write(`${belowFloorMessage(process.versions.node)}\n`);
+    process.exit(BELOW_FLOOR_EXIT_CODE);
+  }
   const result = evaluateHookPayload(parsed, {
     emitMode: emit,
     projectRoot: projectRoot || undefined,

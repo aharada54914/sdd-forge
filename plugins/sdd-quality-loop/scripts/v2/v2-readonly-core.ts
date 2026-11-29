@@ -16,7 +16,9 @@ import {
   extractSpecIdentifiers,
   globToRegExp,
   isApprovedValue,
+  isNodeVersionAtLeast,
   matchProtectedSpecRelPath,
+  MIN_NODE_VERSION,
   normalizeGuardrailsConfig,
   normalizeNewlines,
   normalizeRelPath,
@@ -2329,15 +2331,14 @@ export function runDoctorCore(
   const findings: DoctorFinding[] = [];
 
   // 1. Runtime
-  const major = Number(String(nodeVersion || '').split('.')[0]);
-  if (Number.isNaN(major) || major < 20) {
+  if (!isNodeVersionAtLeast(nodeVersion, MIN_NODE_VERSION)) {
     addFinding(
       findings,
       'NG',
       'runtime',
-      `Node.js ${nodeVersion} は v2 推奨要件（>= 20 LTS）未満です`,
+      `Node.js ${nodeVersion} は必須要件（>= ${MIN_NODE_VERSION}）未満です。ソフトガードは AGENT_STOP 以外の保護を行いません`,
       null,
-      'Node.js 20 LTS 以上へアップグレードしてください',
+      `Node.js ${MIN_NODE_VERSION} 以上へアップグレードしてください`,
     );
   }
 

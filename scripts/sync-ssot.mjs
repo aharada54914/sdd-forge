@@ -217,10 +217,14 @@ export function parseSimpleYaml(text, relPath) {
 function replaceMarkerSection(content, markerId, generatedBody, relPath, ctx, style = 'html') {
   const beginTag = style === 'hash'
     ? `# BEGIN GENERATED:${markerId}`
-    : `<!-- BEGIN GENERATED:${markerId} -->`;
+    : style === 'slash'
+      ? `// BEGIN GENERATED:${markerId}`
+      : `<!-- BEGIN GENERATED:${markerId} -->`;
   const endTag = style === 'hash'
     ? `# END GENERATED:${markerId}`
-    : `<!-- END GENERATED:${markerId} -->`;
+    : style === 'slash'
+      ? `// END GENERATED:${markerId}`
+      : `<!-- END GENERATED:${markerId} -->`;
 
   const beginIdx = content.indexOf(beginTag);
   const endIdx = content.indexOf(endTag);
@@ -966,6 +970,14 @@ function syncRelease(ctx) {
       { source: 'contracts/release-manifest.json', target: 'release', style: 'hash' },
     );
   }
+
+  // 4b. Shared runtime floor for the guard, sdd-doctor, and the read-only core
+  // (v23-audit-remediation REQ-004 / T-002).
+  ctx.updateMarkedFile(
+    'plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs',
+    [['min-node', `export const MIN_NODE_VERSION = '${minNodeVersion}';`]],
+    { source: 'contracts/release-manifest.json', target: 'release', style: 'slash' },
+  );
 
   // 5. Verify CI workflows pin node-version to nodeCiVersion
   const ciWorkflows = [

@@ -67,6 +67,8 @@ export declare function splitSpecAmendments(text: string): SpecAmendmentsSplit;
 export declare function extractAmendmentEntriesWithLines(text: string, sourceFile?: string | null): AmendmentEntryWithLine[];
 export declare function extractAmendmentEntries(text: string): string[];
 export declare function isApprovedValue(value: unknown): boolean;
+export declare const MIN_NODE_VERSION: string;
+export declare function isNodeVersionAtLeast(actual: unknown, required?: string): boolean;
 export declare function canonicalSpecContractText(text: string, fileName?: string): string;
 export declare function normalizeTaskFields(
   text: string,

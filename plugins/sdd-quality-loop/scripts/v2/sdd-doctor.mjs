@@ -21,10 +21,16 @@ import { createFsReadonlyIo, validateGuardrailsFile, resolveExplicitOrAutoRoot, 
 import { inspectCompileCache, warmupCompileCache } from './compile-cache.mjs';
 import { profilePhase, recordStartup } from './runtime-profile.mjs';
 import { NON_CHECKS, runDoctorCore } from './v2-readonly-core.mjs';
+import { MIN_NODE_VERSION } from './v2-pure-lib.mjs';
 
 export { NON_CHECKS };
 
-export const RECOMMENDED_NODE_VERSION = '26.13.0';
+// The runtime floor is a requirement, not a recommendation (v23-audit-remediation
+// REQ-004): below it the soft guard enforces only AGENT_STOP. Single source:
+// MIN_NODE_VERSION in v2-pure-lib.mjs (generated from the release manifest).
+export { MIN_NODE_VERSION };
+/** @deprecated Use MIN_NODE_VERSION. Kept for callers of the v2.3.0 export. */
+export const RECOMMENDED_NODE_VERSION = MIN_NODE_VERSION;
 
 function parseSemver(ver) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(ver || '').trim());
@@ -104,13 +110,15 @@ export function readGitPerformanceConfig(root) {
 export function collectRuntimeDiagnostics(root, { nodeVersion = process.versions.node, cacheDir = null } = {}) {
   const findings = [];
 
-  if (!isVersionAtLeast(nodeVersion, RECOMMENDED_NODE_VERSION)) {
+  // The below-floor NG finding comes from runDoctorCore (category "runtime"), which
+  // the read-only MCP doctor shares; this INFO only adds the cache rebuild hint.
+  if (!isVersionAtLeast(nodeVersion, MIN_NODE_VERSION)) {
     findings.push({
       severity: 'INFO',
       category: 'runtime-node-version',
       path: null,
-      message: `Node.js v${nodeVersion} detected; Node.js >= ${RECOMMENDED_NODE_VERSION} (Active LTS) is recommended for full ADR-0055 optimizations.`,
-      action: `Upgrade local Node.js to >= ${RECOMMENDED_NODE_VERSION} and run: node plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs --rebuild-cache`,
+      message: `Node.js v${nodeVersion} is below the required v${MIN_NODE_VERSION}; after upgrading, rebuild the Compile Cache.`,
+      action: `Upgrade local Node.js to >= ${MIN_NODE_VERSION} and run: node plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs --rebuild-cache`,
     });
   }
 
@@ -147,8 +155,9 @@ export function collectRuntimeDiagnostics(root, { nodeVersion = process.versions
     findings,
     runtime: {
       nodeVersion,
-      recommendedNodeVersion: RECOMMENDED_NODE_VERSION,
-      nodeVersionOk: isVersionAtLeast(nodeVersion, RECOMMENDED_NODE_VERSION),
+      recommendedNodeVersion: MIN_NODE_VERSION,
+      minNodeVersion: MIN_NODE_VERSION,
+      nodeVersionOk: isVersionAtLeast(nodeVersion, MIN_NODE_VERSION),
       compileCache: cacheInfo,
       gitPerformanceConfig: gitPerf,
     },

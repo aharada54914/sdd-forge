@@ -35468,6 +35468,20 @@ import path2 from "node:path";
 // ../../plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs
 import crypto2 from "node:crypto";
 import path from "node:path";
+var MIN_NODE_VERSION = "26.13.0";
+function isNodeVersionAtLeast(actual, required2 = MIN_NODE_VERSION) {
+  const parse3 = (v) => {
+    const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v ?? "").trim());
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+  const a = parse3(actual);
+  const r = parse3(required2);
+  if (!a || !r) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== r[i]) return a[i] > r[i];
+  }
+  return true;
+}
 var DEFAULT_CONFIG = Object.freeze({
   schema: "sdd-guardrails/v1",
   spec_guard: {
@@ -37809,15 +37823,14 @@ function runDoctorCore(io, {
   scanExtendedRepo = true
 } = {}) {
   const findings = [];
-  const major = Number(String(nodeVersion || "").split(".")[0]);
-  if (Number.isNaN(major) || major < 20) {
+  if (!isNodeVersionAtLeast(nodeVersion, MIN_NODE_VERSION)) {
     addFinding(
       findings,
       "NG",
       "runtime",
-      `Node.js ${nodeVersion} \u306F v2 \u63A8\u5968\u8981\u4EF6\uFF08>= 20 LTS\uFF09\u672A\u6E80\u3067\u3059`,
+      `Node.js ${nodeVersion} \u306F\u5FC5\u9808\u8981\u4EF6\uFF08>= ${MIN_NODE_VERSION}\uFF09\u672A\u6E80\u3067\u3059\u3002\u30BD\u30D5\u30C8\u30AC\u30FC\u30C9\u306F AGENT_STOP \u4EE5\u5916\u306E\u4FDD\u8B77\u3092\u884C\u3044\u307E\u305B\u3093`,
       null,
-      "Node.js 20 LTS \u4EE5\u4E0A\u3078\u30A2\u30C3\u30D7\u30B0\u30EC\u30FC\u30C9\u3057\u3066\u304F\u3060\u3055\u3044"
+      `Node.js ${MIN_NODE_VERSION} \u4EE5\u4E0A\u3078\u30A2\u30C3\u30D7\u30B0\u30EC\u30FC\u30C9\u3057\u3066\u304F\u3060\u3055\u3044`
     );
   }
   if (io.exists("AGENT_STOP")) {

@@ -593,7 +593,7 @@ preflight_claude_hook_runtime() {
     case ",$PLUGINS," in *,sdd-quality-loop,*) ;; *) return 0 ;; esac
     command -v claude >/dev/null 2>&1 || return 0
     if ! node_version_ok >/dev/null 2>&1; then
-        echo "Warning: Node.js >= 26.13.0 is recommended on PATH for v2 soft guardrail hooks (sdd-soft-guard.mjs)." >&2
+        echo "Warning: Node.js on PATH is missing or below minNodeVersion (contracts/release-manifest.json), which the v2 soft guardrail hooks require (sdd-soft-guard.mjs). Below it the soft guard does NOT protect specs or approvals: each hook exits with a visible error. AGENT_STOP is still honored on Node.js 22.13 or later; on older Node.js the hook cannot start at all." >&2
     fi
 }
 
