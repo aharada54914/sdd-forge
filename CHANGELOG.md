@@ -1,13 +1,22 @@
 # Changelog
 
-## Unreleased
+## v2.3.0 (2026-11-29)
+
+### Added
+
+- **SSOT 統合・再発防止カタログ・動的テスト改廃・利用者プロジェクトガバナンス（ADR-0056 / #994）**: `contracts/release-manifest.json` を頂点とする `scripts/sync-ssot.mjs` によるマニフェスト・マーケットプレース・MCP パッケージ・文書の統一同期、Node.js `>=26.13.0` 統一、`contracts/pitfalls-catalog.json`＋`scripts/harvest-pitfalls.mjs`、`scripts/check-ecosystem-impact.mjs`（TIA 影響範囲・安全テスト改廃）、および利用者プロジェクト向け `init-project-governance.mjs` / `inject-pitfalls.mjs` / `compound-pitfalls.mjs` を導入。
+- **Node.js 26.13+・TypeScript 7.0・MCP SDK v2 統合ランタイム最適化（ADR-0055 / #991）**: リポジトリ横断の TS 7.0 型チェック（`erasableSyntaxOnly` + `noEmit`）、2 段階ポータブル Compile Cache（`compile-cache.mjs`）、`v2-readonly-core.ts` を含むゼロ依存ビルドレス `.ts` 移植、MCP SDK v2 移行、`hook.node.json` による役割別権限分離を導入。
+- **Verification-First ガードレール・形式検証ゲート・AST Agent-Strict Lint・`--mode rebuild`（ADR-0054 / #998）**: `run-formal-gate.mjs` / `discover-state-machines.mjs` / `formal-trace.mjs` と `specs/self-verification/formal/` の TLA+ 自己検証モデル、`@ast-grep/napi` ベースの `plugins/sdd-quality-loop/rules/`、`run-agent-lint.mjs` / `run-security-gate.mjs`、`--fail-fast`・`--mode rebuild`（差分＋NFR 予算検証）・OTel GenAI テレメトリを追加。
+- **プラグイン暗黙の状態マシン 10 件の形式化・遷移表化・ガード強化（Wave 1〜3 / #1001）**: TLA+ 自己検証モデル 4 本（`ReviewReservation` / `CloudDeployment` / `SessionModelSelection` / `ConceptTestLifecycle`）を `specs/self-verification/formal/` へ追加し、`cloud_contracts.py` の `ALLOWED_TRANSITIONS`、`session-models.py` の `confirm()` ロールバック保護、`validate-concept-test.ts` の純粋判定表、`resolve-design-sync.py` / `v2-readonly-core.ts` / `research-{acquire,watch}.py` / `project-skill.py` / `probe-nontty-review.py` / `publish-dashboard.py` の明示的遷移・fail-closed ガードと網羅テスト `tests/v2-explicit-state-machines.test.mjs` を導入。
+- **SDD Core 用 `workflow-state` レジストリ `"core"` プロファイル（Closes #995 / #1004）**: `contracts/workflow-state-registry.schema.json`（およびミラー）と `check-workflow-state.{sh,ps1}` に ADR-0051 の SDD Core 契約を検証する `"core"` プロファイル（`AC-*` 存在、`Risk` 階層、非初期 `Status` の `Approval: Approved` 必須、`.spec-baseline.json` ドリフト検知）を追加し、`v2-lightweight-guardrails` / `ssot-unification-v22` / `node26-ts7-mcpv2-optimization` を `"core"` 登録。
 
 ### Fixed
 
+- **v2.1.5 検証レポート不具合 V-01〜V-08 と N14 版別プラグインキャッシュ（Closes #812 / #1000）**: 旧 v1 Codex プラグイン残留（`sdd-lite@sdd-plugins`）検出、Codex `config.toml` の `[mcp_servers.<name>.tools]` 保持インプレース更新、`bootstrap`/`ship` 自己呼び出し防止と `--require-traceability`、`Review-Inputs-SHA256` による `spec-check` 鮮度検知、`sdd_gate_audit` の G1〜G5 独立レビュー完全性検証、`plugins/sdd-domain/runtime/` 自己完結配置と `run-sdd-gate.mjs` のバージョン一致検証器解決、`design-system-contract.tests.{sh,ps1}` の v2 ルーティングを実装。
 - **形式検証ゲートの試験がリポジトリに証跡を残す件**: `tests/v2-formal-gate.test.mjs` の違反トレースの試験がリポジトリ自体を対象プロジェクトにして実行していたため、実行のたびに `reports/verification/formal-*/` が作業ツリーに残っていた。一時プロジェクトに固定データを複製して実行し、試験の終わりにリポジトリへ証跡が増えていないことを確かめる。
 - **完了判定が別 feature のフォルダの報告を拾う**: `reports/quality-gate/<feature>/` に置いた報告は、`Feature:` 行もファイル名の feature もなければ全 feature の証跡として数えられていた。`reports/quality-gate/` 直下の最初のフォルダ（その下の階層も含む）が `specs/` の別 feature を指す報告は数えない。
 - **浅いクローンで `check-workflow-state` が「hash is stale」と誤った原因を示す件**: 合格済みレビューの `plugins/*`・`investigation.md` 入力は、レビュー契約を追加したコミット（`git log --diff-filter=A`）時点の内容と照合する。浅いクローン（`--depth`）では境界より前に追加されたファイルがすべて境界コミットで「追加」されたように見えるため、照合先がずれて `<stage> reviewer manifest input hash is stale` と報告していた（クラウド環境の浅いクローンで32件）。照合先が浅いクローンの境界コミットに当たる場合は、.sh 版と .ps1 版の両方で `<stage> reviewer manifest input history is shallow; fetch full history (git fetch --unshallow)` と報告する。判定は従来どおり失敗のままで、変わるのはメッセージだけ。境界が本来の追加コミットと一致する浅いクローンは、従来どおり合格する。
-- **v2-lightweight-guardrails が workflow-state レジストリに未登録**: `specs/workflow-state-registry.json` に `lite` として登録した（`registry-unregistered-directory` の解消）。
+- **v2-lightweight-guardrails が workflow-state レジストリに未登録**: `specs/workflow-state-registry.json` に登録し、その後 #1004 で `"core"` プロファイルへ移行した。
 
 ## v2.2.0 (2026-11-28)
 

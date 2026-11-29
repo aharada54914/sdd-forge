@@ -1,6 +1,6 @@
 {
   "name": "local-env-mcp",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "[DEPRECATED / Maintenance-only (ADR-0052 / ADR-0055)] Read-only MCP server exposing local environment info (OS, toolchain versions, CLI availability). Not a target for new investment; prefer sdd-doctor.mjs or sdd-forge-mcp.",

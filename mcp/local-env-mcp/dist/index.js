@@ -35903,7 +35903,7 @@ function buildServer(options = {}) {
   const probeOptions = { ...options, probe: options.probe ?? createProbeEngine().probe };
   const server = new McpServer({
     name: "local-env-mcp",
-    version: "2.2.0"
+    version: "2.3.0"
   });
   server.registerTool(
     "get_os_info",
@@ -36005,7 +36005,7 @@ function logFatal(error61, sink = defaultSink) {
 
 // src/index.ts
 async function main() {
-  logStartup({ name: "local-env-mcp", version: "2.2.0", transport: "stdio" });
+  logStartup({ name: "local-env-mcp", version: "2.3.0", transport: "stdio" });
   const server = buildServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
