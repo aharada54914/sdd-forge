@@ -11,7 +11,7 @@ import {
 } from '../plugins/sdd-quality-loop/scripts/v2/render-decision-view.mjs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { discoverStateMachines } from '../plugins/sdd-quality-loop/scripts/v2/discover-state-machines.mjs';
 import {
@@ -23,6 +23,16 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
+
+// Formal evidence belongs to the project under test, never to this checkout.
+const repoEvidence = () => {
+  const dir = path.join(REPO_ROOT, 'reports/verification');
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.startsWith('formal-')).sort() : [];
+};
+const evidenceBefore = repoEvidence();
+after(() => {
+  assert.deepEqual(repoEvidence(), evidenceBefore, 'a test wrote formal evidence into the repository checkout');
+});
 
 describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agnostic Formal Gate', () => {
   it('checks literal TRUE only for invariants selected by the active CFG', (t) => {
@@ -230,8 +240,12 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
       ].join('\n'),
       'utf8',
     );
+    // A failing trace saves evidence under the project root, so run it in a copy.
+    const project = path.join(dir, 'project');
+    const fixture = 'tests/fixtures/project-skills/formal-review-reservation';
+    fs.cpSync(path.join(REPO_ROOT, fixture), path.join(project, fixture), { recursive: true });
     const badRes = runFormalGate({
-      projectRoot: REPO_ROOT,
+      projectRoot: project,
       tlaPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.tla',
       cfgPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.cfg',
       mappingPath: 'tests/fixtures/project-skills/formal-review-reservation/mapping.json',
@@ -242,6 +256,7 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
     assert.equal(badRes.status, 'FAIL');
     assert.equal(badRes.exitCode, 1);
     assert.ok(badRes.trace.violations.some((v) => /OneAccepted/.test(v)));
+    assert.ok(fs.existsSync(path.join(project, badRes.evidence, 'trace.log')), badRes.evidence);
 
     fs.rmSync(dir, { recursive: true, force: true });
   });
