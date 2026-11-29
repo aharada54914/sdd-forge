@@ -240,8 +240,12 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
       ].join('\n'),
       'utf8',
     );
+    // A failing trace saves evidence under the project root, so run it in a copy.
+    const project = path.join(dir, 'project');
+    const fixture = 'tests/fixtures/project-skills/formal-review-reservation';
+    fs.cpSync(path.join(REPO_ROOT, fixture), path.join(project, fixture), { recursive: true });
     const badRes = runFormalGate({
-      projectRoot: REPO_ROOT,
+      projectRoot: project,
       tlaPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.tla',
       cfgPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.cfg',
       mappingPath: 'tests/fixtures/project-skills/formal-review-reservation/mapping.json',
@@ -252,6 +256,7 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
     assert.equal(badRes.status, 'FAIL');
     assert.equal(badRes.exitCode, 1);
     assert.ok(badRes.trace.violations.some((v) => /OneAccepted/.test(v)));
+    assert.ok(fs.existsSync(path.join(project, badRes.evidence, 'trace.log')), badRes.evidence);
 
     fs.rmSync(dir, { recursive: true, force: true });
   });
