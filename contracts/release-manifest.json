@@ -1,7 +1,7 @@
 {
   "$schema": "https://github.com/aharada54914/sdd-forge/contracts/release-manifest.schema.json",
   "schema": "sdd-release-manifest/v1",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "minNodeVersion": "26.13.0",
   "nodeCiVersion": "26.13.0",
   "marketplace": {

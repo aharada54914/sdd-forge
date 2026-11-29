@@ -35077,7 +35077,7 @@ function buildServer() {
   const server = new McpServer(
     {
       name: "ci-mcp",
-      version: "2.2.0"
+      version: "2.3.0"
     },
     {
       cacheHints: {
@@ -35213,7 +35213,7 @@ async function main() {
   if (process.argv.slice(2).includes("--warmup")) {
     return;
   }
-  logStartup({ name: "ci-mcp", version: "2.2.0", transport: "stdio" });
+  logStartup({ name: "ci-mcp", version: "2.3.0", transport: "stdio" });
   const server = buildServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);

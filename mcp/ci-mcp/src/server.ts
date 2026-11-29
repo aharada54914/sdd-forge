@@ -53,7 +53,7 @@ export function buildServer(): McpServer {
   const server = new McpServer(
     {
       name: "ci-mcp",
-      version: "2.2.0",
+      version: "2.3.0",
     },
     {
       cacheHints: {

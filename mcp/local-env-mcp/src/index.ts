@@ -20,7 +20,7 @@ import { buildServer } from "./server.js";
 import { logStartup, logFatal } from "./diagnostics.js";
 
 async function main(): Promise<void> {
-  logStartup({ name: "local-env-mcp", version: "2.2.0", transport: "stdio" });
+  logStartup({ name: "local-env-mcp", version: "2.3.0", transport: "stdio" });
 
   const server = buildServer();
   const transport = new StdioServerTransport();
