@@ -955,7 +955,7 @@ def safe_python_reader(argv, paths):
             candidates.append(f'import json; d=json.load(open({files[0]!r})); print(json.dumps(d, {options}))')
     if len(files) == 3:
         candidates.append('from pathlib import Path; ' + '; '.join(
-            f'print({label!r}+Path({path!r}).read_text().rstrip())'
+            f"print({label!r}+Path({path!r}).read_text(encoding='utf-8').rstrip())"
             for label, path in zip(('EXIT=', 'STDOUT=', 'STDERR='), files)))
     return any(ast.dump(tree) == ast.dump(ast.parse(candidate)) for candidate in candidates)
 
