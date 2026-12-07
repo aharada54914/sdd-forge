@@ -211,7 +211,7 @@
   "source_sha256": {
     "plugins/sdd-domain/scripts/finalize-domain-review.py": "2c5ac7f6a14f78ce6fdd21bd0824741de32f9bdfd153c6797db8709107aa4f4d",
     "plugins/sdd-domain/scripts/validate-concept-test.py": "7458afa9cf45dbfdaa4eda9d85304a389c79db0987a255ab944cbc427d5fa7c3",
-    "plugins/sdd-domain/scripts/validate-concept-test.ts": "421d86ea1be922ae59324614aff10e4b3a5dc40103410e5e8181966fc208a4e7",
+    "plugins/sdd-domain/scripts/validate-concept-test.ts": "82af3e224c2c07b9cf494d14257aefe97539549a1d7b76c3686afeaa5790bf9e",
     "plugins/sdd-implementation/scripts/session-models.py": "297d0a66674b4ba7d5acbf3891c441a47edbd9418819f1b2114913e05fffa4f2",
     "plugins/sdd-quality-loop/scripts/cloud_authorization.py": "17f5ffd041fe2d32657452093c76f4eda87b37fc5bf5d8504a1c6352eaac9658",
     "plugins/sdd-quality-loop/scripts/cloud_contracts.py": "2b0e0b7a5e21ce00d9ed72a57b04e82e9b91a49460f5f45c31508f48c25fa6c4",
