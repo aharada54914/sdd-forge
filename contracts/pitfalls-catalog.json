@@ -148,14 +148,14 @@
       "language": "powershell",
       "severity": "medium",
       "symptom": "PowerShell unrolls single-element arrays and ignores native command failures without explicit $LASTEXITCODE checks",
-      "bad_pattern": "$items = Get-Items; & node script.mjs",
-      "good_pattern": "Wrap collections with @(...) and assert $LASTEXITCODE -eq 0 alongside $ErrorActionPreference = 'Stop'",
-      "detection_layer": "review-checklist",
-      "remediation_cmd": "pwsh -NoProfile -File tests/install.tests.ps1",
+      "bad_pattern": "$cachePaths = @( (Join-Path $a x), (Join-Path $a y) ) | Where-Object { Test-Path $_ }",
+      "good_pattern": "Wrap the pipeline: $cachePaths = @( @(...) | Where-Object { ... } ); assert $LASTEXITCODE -eq 0 alongside $ErrorActionPreference = 'Stop'",
+      "detection_layer": "ci-test",
+      "remediation_cmd": "node scripts/check-ps-array-wrap.mjs --root .",
       "source_ticket": "CS-019",
-      "occurrences": 1,
-      "last_verified_at": "2026-11-28",
-      "status": "active"
+      "occurrences": 2,
+      "last_verified_at": "2026-12-07",
+      "status": "enforced-by-lint"
     },
     {
       "id": "PIT-SH-001",
