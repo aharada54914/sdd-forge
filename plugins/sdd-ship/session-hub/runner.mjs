@@ -1,6 +1,7 @@
 /** Explicit local allowlist, argv without a shell. No provider credentials or model invocation. */
 import { spawn } from 'node:child_process';
 import { freemem, loadavg, availableParallelism } from 'node:os';
+import { realpathSync } from 'node:fs';
 import { resolve, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -63,7 +64,14 @@ export async function runOne(config, hooks = {}) {
     process.removeListener('SIGTERM', kill); process.removeListener('SIGINT', kill);
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+const isDirectMain = Boolean(process.argv[1]) && (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(resolve(process.argv[1]))).href;
+  } catch {
+    return false;
+  }
+})();
+if (isDirectMain) {
   try {
     let raw = ''; for await (const chunk of process.stdin) { raw += chunk; if (raw.length > 65536) throw new Error('config-too-large'); }
     const config = JSON.parse(raw); validateRunner(config);

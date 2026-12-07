@@ -314,7 +314,7 @@ const isDirectMain =
     try {
       return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
     } catch {
-      return path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+      return false;
     }
   })();
 

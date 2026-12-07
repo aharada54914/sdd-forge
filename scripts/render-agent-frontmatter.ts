@@ -144,6 +144,16 @@ function main(): number {
   return 0;
 }
 
-if (path.resolve(process.argv[1] || '') === path.resolve(fileURLToPath(import.meta.url))) {
+const isDirectMain =
+  Boolean(process.argv[1]) &&
+  (() => {
+    try {
+      return fs.realpathSync(path.resolve(process.argv[1] || '')) === fs.realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+      return false;
+    }
+  })();
+
+if (isDirectMain) {
   process.exit(main());
 }

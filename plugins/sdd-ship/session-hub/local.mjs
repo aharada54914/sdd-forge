@@ -1,6 +1,7 @@
 /** Private loopback host. One writer owns each directory; fail rather than steal a stale lock. */
 import { createServer } from 'node:http';
 import { mkdir, open, readFile, rename, unlink, chmod } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -60,7 +61,14 @@ export async function startLocal({ directory, project, ownerToken, port = 0 }) {
   return { url:'http://127.0.0.1:' + server.address().port,
     async close() { await new Promise(yes => server.close(yes)); await chain; await lock.close(); await unlink(lockPath); } };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+const isDirectMain = Boolean(process.argv[1]) && (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(resolve(process.argv[1]))).href;
+  } catch {
+    return false;
+  }
+})();
+if (isDirectMain) {
   try {
     let raw = ''; for await (const chunk of process.stdin) { raw += chunk; if (raw.length > 8192) throw new Error('config-too-large'); }
     const host = await startLocal(JSON.parse(raw));
