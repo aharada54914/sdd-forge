@@ -21,6 +21,21 @@ spec.loader.exec_module(session)
 class GateAuditBinding(unittest.TestCase):
     def test_current_gate_has_reviewed_dependency_binding(self):
         self.assertEqual(session.AUDITED_GATE_SHA256, session.digest(session.GATE.read_bytes()))
+        self.assertTrue(session.AUDITED_GATE_NOTES)
+        self.assertTrue(all(isinstance(note, str) and note.strip() for note in session.AUDITED_GATE_NOTES))
+        self.assertIn('AUDITED_GATE_SHA256', session.GATE_AUDIT_REMEDIATION)
+        self.assertIn('workflow-state-session.py', session.GATE_AUDIT_REMEDIATION)
+
+    def test_stale_pin_message_names_the_fix(self):
+        """Past mistake class: pin left stale after GATE edits (ce6d73a59, 59fbbcb56, 11da27ce9)."""
+        message = session.GATE_AUDIT_REMEDIATION
+        self.assertRegex(
+            message,
+            r'^gate-dependency-audit-required:.*AUDITED_GATE_SHA256.*workflow-state-session\.py.*'
+            r'Run: python3 tests/workflow-state-session\.tests\.py$',
+        )
+        with self.assertRaisesRegex(session.Ineligible, r'AUDITED_GATE_SHA256.*Run: python3 tests/workflow-state-session\.tests\.py'):
+            raise session.Ineligible(message)
 
 
 @unittest.skipUnless(sys.platform == 'linux' and shutil.which('bwrap'), 'Linux bubblewrap profile required')
@@ -181,8 +196,12 @@ class WorkflowSession(unittest.TestCase):
         with patch.dict(os.environ, {'WORKFLOW_TEST_SEED': 'different'}):
             self.assertNotEqual(original, session.capture(self.registry).key(self.registry))
         with patch.object(session, 'AUDITED_GATE_SHA256', '0' * 64):
-            with self.assertRaisesRegex(session.Ineligible, 'gate-dependency-audit-required'):
+            with self.assertRaisesRegex(
+                session.Ineligible,
+                r'gate-dependency-audit-required:.*AUDITED_GATE_SHA256.*workflow-state-session\.py',
+            ) as raised:
                 session.capture(self.registry)
+            self.assertIn('Run: python3 tests/workflow-state-session.tests.py', str(raised.exception))
         (self.root / 'link').symlink_to(self.root / 'specs')
         with self.assertRaisesRegex(session.Ineligible, 'symlink-or-special-file'):
             session.capture(self.registry)

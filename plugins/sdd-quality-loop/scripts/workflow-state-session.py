@@ -24,15 +24,21 @@ if sys.platform == 'linux':
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 GATE = HERE / 'check-workflow-state.sh'
-# --allow-v1-history only adds an argument to the existing review-conditional-inputs.py
-# call, which stays behind snapshot_dependency conditional-validator: no new files, tools,
-# or external dependencies.
-# The shallow-history diagnostic (plugins_pin_is_shallow_boundary) returns before any git
-# call under SDD_WORKFLOW_SNAPSHOT=1, so sealed runs reach only bash builtins: no new
-# files, tools, or external dependencies.
-# Issue #995 core profile (validate_core) uses only already-declared tools (grep, sed, bash)
-# and skips the external node check-spec-drift.mjs call when SDD_WORKFLOW_SNAPSHOT=1.
+# Human-audited reasons the GATE pin still covers sealed runs after the named changes.
+# When you change check-workflow-state.sh, re-audit and replace AUDITED_GATE_SHA256; keep
+# these notes as the checklist (no new tools/files/external deps under snapshot mode).
+AUDITED_GATE_NOTES = (
+    '--allow-v1-history only adds an argument to review-conditional-inputs.py behind snapshot_dependency conditional-validator',
+    'plugins_pin_is_shallow_boundary returns before git under SDD_WORKFLOW_SNAPSHOT=1 (bash builtins only)',
+    'core profile validate_core uses grep/sed/bash only and skips node check-spec-drift.mjs when SDD_WORKFLOW_SNAPSHOT=1',
+)
 AUDITED_GATE_SHA256 = 'e2bf0df537742d3e879158601ce30c7419c92a735ed83103ba0e3a517e576562'
+GATE_AUDIT_REMEDIATION = (
+    'gate-dependency-audit-required: re-audit plugins/sdd-quality-loop/scripts/check-workflow-state.sh, '
+    'update AUDITED_GATE_SHA256 (and AUDITED_GATE_NOTES) in '
+    'plugins/sdd-quality-loop/scripts/workflow-state-session.py; '
+    'Run: python3 tests/workflow-state-session.tests.py'
+)
 TOOLS = ('bash', 'jq', 'awk', 'find', 'iconv', 'sha256sum', 'cat', 'dirname', 'basename',
          'head', 'sed', 'grep', 'tr', 'sort', 'mktemp', 'rm', 'rmdir', 'cmp', 'cut', 'wc', 'tail', 'uniq')
 ENVIRONMENT = {'PATH': '/usr/bin', 'LC_ALL': 'C', 'LANG': 'C', 'TZ': 'UTC', 'HOME': '/nonexistent', 'TMPDIR': '/tmp'}
@@ -210,7 +216,9 @@ def capture(registry):
     snapshot.file(GATE)
     # Audit the very bytes executed, including when tree() already admitted this file.
     if digest(snapshot.files[GATE][1]) != AUDITED_GATE_SHA256:
-        raise Ineligible('gate-dependency-audit-required')
+        raise Ineligible(GATE_AUDIT_REMEDIATION)
+    if not AUDITED_GATE_NOTES or any(not isinstance(note, str) or not note.strip() for note in AUDITED_GATE_NOTES):
+        raise Ineligible(GATE_AUDIT_REMEDIATION)
     snapshot.file(ROOT / 'contracts/workflow-state-registry.schema.json')
     snapshot.runtime()
     return snapshot
