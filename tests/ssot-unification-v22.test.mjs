@@ -361,6 +361,32 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
     }
   });
 
+  it('PIT-PS-002: @(...) | Where-Object assignments stay wrapped (install.ps1 V-01)', () => {
+    const live = runNode('scripts/check-ps-array-wrap.mjs', ['--root', REPO_ROOT]);
+    assert.equal(live.status, 0, live.stderr || live.stdout);
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-ps-wrap-'));
+    try {
+      const bare = ['$', 'cachePaths = @(', '\n  (Join-Path $home a),', '\n  (Join-Path $home b)', '\n) | Where-Object { Test-Path $_ }\n'].join('');
+      const bad = path.join(tmp, 'bad.ps1');
+      fs.writeFileSync(bad, bare, 'utf8');
+      const probe = runNode('scripts/check-ps-array-wrap.mjs', ['--probe', bad]);
+      assert.equal(probe.status, 1, 'unwrapped @(...) | Where-Object must fail');
+      assert.match(probe.stderr, /array-subexpression-piped-whereobject/);
+
+      const good = path.join(tmp, 'good.ps1');
+      fs.writeFileSync(
+        good,
+        ['$', 'cachePaths = @(', '\n  @( (Join-Path $home a), (Join-Path $home b) ) | Where-Object { Test-Path $_ }', '\n)\n'].join(''),
+        'utf8',
+      );
+      const ok = runNode('scripts/check-ps-array-wrap.mjs', ['--probe', good]);
+      assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('AC-011: harvest-pitfalls --check passes on live repo and blocks unescalated 2x occurrences; docs markers are synced', () => {
     const live = runNode('scripts/harvest-pitfalls.mjs', ['--check']);
     assert.equal(live.status, 0, live.stderr || live.stdout);
