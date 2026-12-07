@@ -178,11 +178,11 @@
       "symptom": "Using subprocess(..., shell=True) enables command injection and omitting encoding='utf-8' corrupts non-ASCII files on Windows",
       "bad_pattern": "subprocess.run(cmd, shell=True); Path(p).read_text()",
       "good_pattern": "Pass argv arrays with shell=False and always specify encoding='utf-8'",
-      "detection_layer": "review-checklist",
-      "remediation_cmd": "python3 -m unittest discover -s tests -p '*.tests.py'",
+      "detection_layer": "ci-test",
+      "remediation_cmd": "node scripts/check-python-read-text-encoding.mjs --root .",
       "source_ticket": "CS-002",
-      "occurrences": 2,
-      "last_verified_at": "2026-11-28",
+      "occurrences": 3,
+      "last_verified_at": "2026-12-07",
       "status": "enforced-by-lint"
     }
   ]

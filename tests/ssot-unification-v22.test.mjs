@@ -361,6 +361,28 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
     }
   });
 
+  it('PIT-PY-001: production plugin Path.read_text() always sets encoding', () => {
+    const live = runNode('scripts/check-python-read-text-encoding.mjs', ['--root', REPO_ROOT]);
+    assert.equal(live.status, 0, live.stderr || live.stdout);
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-py-enc-'));
+    try {
+      const bad = path.join(tmp, 'bad.py');
+      // Assemble so this suite never embeds a contiguous bare read_text() hit.
+      fs.writeFileSync(bad, ['from pathlib import Path\n', 'Path("x").', 'read_text', '()\n'].join(''), 'utf8');
+      const probe = runNode('scripts/check-python-read-text-encoding.mjs', ['--probe', bad]);
+      assert.equal(probe.status, 1);
+      assert.match(probe.stderr, /read-text-missing-encoding/);
+
+      const good = path.join(tmp, 'good.py');
+      fs.writeFileSync(good, "from pathlib import Path\nPath('x').read_text(encoding='utf-8')\n", 'utf8');
+      const ok = runNode('scripts/check-python-read-text-encoding.mjs', ['--probe', good]);
+      assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('AC-011: harvest-pitfalls --check passes on live repo and blocks unescalated 2x occurrences; docs markers are synced', () => {
     const live = runNode('scripts/harvest-pitfalls.mjs', ['--check']);
     assert.equal(live.status, 0, live.stderr || live.stdout);

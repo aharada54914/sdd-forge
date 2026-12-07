@@ -153,7 +153,7 @@ def probe_permissions(rpc, scratch, outside):
     require(results[4].get('exitCode') == 0 and
             results[4].get('stdout', '').strip() == sha(marker),
             'native isolated hashing runtime failed')
-    require(marker.read_text() == 'sdd-readable-input\n', 'native probe changed input')
+    require(marker.read_text(encoding='utf-8') == 'sdd-readable-input\n', 'native probe changed input')
     # Runtime absence is not permission enforcement.
     require('Read-only file system' in results[2].get('stderr', '') and
             'Operation not permitted' in results[3].get('stderr', ''),
@@ -298,7 +298,7 @@ def launch(args):
                 'cwd': str(scratch), 'permissions': PROFILE, 'approvalPolicy': 'never',
                 'selectedCapabilityRoots': [],
                 'baseInstructions': 'Independent read-only review. Read only the invocation and its listed files. Return the role-required output. No changes, external tools, network, inherited history, or other reviewer reports. Runtime tools verified before launch: /bin/cat for reads and /usr/bin/python3 -I -B for standard-library JSON/SHA-256 verification. Use these absolute executable paths; bare command names may be unavailable in the isolated tool shell. Compute receipt and manifest hashes from admitted bytes; do not substitute a claimed hash for verification.',
-                'developerInstructions': role.read_text(), 'config': native_config})
+                'developerInstructions': role.read_text(encoding='utf-8'), 'config': native_config})
             if selected_model:
                 require(allocation.get('model') == selected_model, 'native reviewer model differs from selected model')
                 if selected_effort:

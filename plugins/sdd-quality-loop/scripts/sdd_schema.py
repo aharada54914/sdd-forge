@@ -83,7 +83,7 @@ def _compile(schema):
 
 @lru_cache(maxsize=1)
 def _metavalidator():
-    schema = json.loads(Path(__file__).with_name('_schema_vendor').joinpath('draft-07.json').read_text())
+    schema = json.loads(Path(__file__).with_name('_schema_vendor').joinpath('draft-07.json').read_text(encoding='utf-8'))
     return _compile(schema)
 
 
@@ -106,7 +106,7 @@ def _validator(serialized):
                 node.setdefault('allOf', []).append({'$ref': ref})
     _metavalidator()(schema)
     originals = {}
-    known = set(json.loads(Path(__file__).with_name('_schema_vendor').joinpath('draft-07.json').read_text())['properties'])
+    known = set(json.loads(Path(__file__).with_name('_schema_vendor').joinpath('draft-07.json').read_text(encoding='utf-8'))['properties'])
     for node in _schema_nodes(schema):
         _metavalidator()(node)
         unknown = set(node) - known - ({"$defs"} if compatible_2020 else set())

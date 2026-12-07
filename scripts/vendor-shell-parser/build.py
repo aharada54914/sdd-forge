@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(["git", "apply", "--unidiff-zero", str(here / "zsh-loops.patch")], cwd=temp, check=True)
     shutil.copyfile(here / "zsh_loops.go.in", syntax / "zsh_loops.go")
     parser = syntax / "parser.go"
-    original = parser.read_text()
+    original = parser.read_text(encoding='utf-8')
     # Preserve the product's dialect-aware quote removal for the delimiter word supplied
     # by the actual grammar. Upstream leaves ANSI-C escapes in the stop word verbatim.
     signature = "func (p *Parser) unquotedWordBytes(w *Word) ([]byte, bool) {"
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as temp:
     # The lexer measures the first rune of a delimiter line in bytes. Its
     # upstream one-byte subtraction splits non-ASCII terminators such as é.
     lexer = temp / "vendor/mvdan.cc/sh/v3/syntax/lexer.go"
-    text = lexer.read_text()
+    text = lexer.read_text(encoding='utf-8')
     start = "lStart := len(p.litBs) - 1"
     assert text.count(start) == 2
     lexer.write_text(text.replace(start, start + "\n\tif r >= utf8.RuneSelf && r <= utf8.MaxRune { lStart -= utf8.RuneLen(r)-1 }"))
