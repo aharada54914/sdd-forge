@@ -107,12 +107,12 @@
       "severity": "medium",
       "symptom": "Comparing process.argv[1] to import.meta.url without realpathSync skips CLI main() when launched through symlinks",
       "bad_pattern": "path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)",
-      "good_pattern": "Compare fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url))",
+      "good_pattern": "Compare fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url)); on realpath failure return false (never fall back to path.resolve)",
       "detection_layer": "ci-test",
-      "remediation_cmd": "node --test tests/v2-hooks-and-ci.test.mjs",
+      "remediation_cmd": "node scripts/check-main-module-realpath.mjs --root .",
       "source_ticket": "PR-869",
-      "occurrences": 2,
-      "last_verified_at": "2026-11-28",
+      "occurrences": 3,
+      "last_verified_at": "2026-12-07",
       "status": "enforced-by-lint"
     },
     {
