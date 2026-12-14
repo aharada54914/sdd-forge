@@ -149,7 +149,7 @@ sdd-ship is a thin orchestrator. It does not re-implement logic from its depende
   Explicit human invocation does not grant agent tools token-issuance authority;
   an unavailable protected host issuer remains unavailable after account login.
 - sdd-ship must never set `Approval: Approved` on any task.
-- sdd-ship must never modify files under `plugins/sdd-quality-loop/hooks/` or any `sdd-hook-guard.*` script.
+- sdd-ship must never modify files under `plugins/sdd-quality-loop/hooks/` or the `sdd-soft-guard.mjs` script.
 - sdd-ship must never push to remote or create pull requests without explicit user instruction.
 
 ### Track Detection (ADR-0023)
@@ -559,7 +559,7 @@ script's built-in `TARGETS` table (10 entries: `sdd-evaluator`/
   (exercised directly via `--resolve-target-raw`/`--resolve-target` on the
   `.sh` twin, `-ResolveTargetRawPath`/`-ResolveTargetRole` on the `.ps1`
   twin) makes this a structural guarantee, independent of and in addition
-  to the R-10 `sdd-hook-guard` enforcement.
+  to the R-10 `sdd-soft-guard` enforcement.
 
 `--check` performs the identical read-and-compute step but never writes
 anywhere: it diffs computed content against on-disk content at every

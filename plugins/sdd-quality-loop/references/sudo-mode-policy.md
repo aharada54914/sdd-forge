@@ -272,5 +272,5 @@ post-hoc human review.
 
 - `/sdd-sudo` skill: `plugins/sdd-quality-loop/skills/sdd-sudo/SKILL.md`
 - Approval guard implementation: `plugins/sdd-quality-loop/hooks/` and
-  `plugins/sdd-quality-loop/scripts/sdd-hook-guard.*`
+  `plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs`
 - Deterministic check policy: `plugins/sdd-quality-loop/references/deterministic-check-policy.md`
