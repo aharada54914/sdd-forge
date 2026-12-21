@@ -105,19 +105,21 @@ started, set `smoke-run` to `"required": false` and record why.
 
 ## Hook Enforcement Layer
 
-The unified `sdd-hook-guard` script (`scripts/sdd-hook-guard.{sh,ps1,py}`)
-is wired into `PreToolUse` across three runtimes:
+The single zero-dependency Node.js ESM guard
+(`scripts/v2/sdd-soft-guard.mjs`) is wired into `PreToolUse` across three
+runtimes via one `*` matcher per runtime; the AGENT_STOP kill switch is
+internal logic inside that same script, not a separate registered hook:
 
-- **Claude Code** — `hooks/claude-hooks.json` registers the Node guard for
-  `Edit|Write|MultiEdit|apply_patch` and a separate kill-switch for all tools (`*`).
+- **Claude Code** — `hooks/claude-hooks.json` registers a single `PreToolUse`
+  hook on matcher `*` that runs `sdd-soft-guard.mjs --emit exit`.
 - **Codex CLI** — reads `hooks/codex-hooks.json`; CLI 0.159.2 uses the `hooks`
   feature control (`--enable hooks` / `--disable hooks`). The removed
   `plugin_hooks` selector does not establish activation or non-firing.
   The `command_windows` field provides the PowerShell
   override. `apply_patch` payloads are intercepted via the `tool_input.command`
-  field and processed by `sdd-hook-guard`.
+  field and processed by `sdd-soft-guard.mjs`.
 - **Copilot CLI** — reads `hooks/copilot-hooks.json`, which emits a
-  `permissionDecision` JSON response on stdout and fails safe (deny) when the
+  `permissionDecision` JSON response on stdout and fails OPEN (allow) when the
   guard script cannot be located. CLI 1.0.98 has been observed firing in both
   primary and subagent sessions. Verify each actual execution path with its
   own canary rather than assuming subagent hooks are inactive.
