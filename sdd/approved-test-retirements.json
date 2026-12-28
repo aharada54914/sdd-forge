@@ -678,8 +678,8 @@
     {
       "test_path": "tests/a9-advisory-evidence.tests.py",
       "git_blob_sha": "6794e17eb9fa797f3fb3191f0766fdb9551f70cb",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -694,8 +694,8 @@
     {
       "test_path": "tests/a9-dogfood.tests.py",
       "git_blob_sha": "265e923bc5b8dba24dc1911e1fdf5d0dd9171678",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -710,24 +710,24 @@
     {
       "test_path": "tests/a9-promotion-admission.tests.py",
       "git_blob_sha": "cd4356de631e58cb19c1f6553b8f7a08d90b412c",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/a9-rollback-receipt.tests.py",
       "git_blob_sha": "f58fb965120ac166f77e491bd728d8a305298ab6",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/adversarial-review-contracts.tests.mjs",
       "git_blob_sha": "05ea052fd4c44365d22025e6dc0d028d6ead13d7",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -798,8 +798,8 @@
     {
       "test_path": "tests/bootstrap-cross-layer-index.tests.sh",
       "git_blob_sha": "82ced25bb75d2f998224ccc4ecd701f7fff37f00",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -878,24 +878,24 @@
     {
       "test_path": "tests/capability-summary-schema.tests.sh",
       "git_blob_sha": "5dfbdf6bea16b86535442916ec6b34aac6b35a5f",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/check-a8-process-integrity.tests.ps1",
       "git_blob_sha": "2a36c7dba3817b6327a5588b9cd8aed9f4a64cbc",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/check-a8-process-integrity.tests.sh",
       "git_blob_sha": "0af8dd6d440c693d752a28379fb4d1f8844d0746",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -990,32 +990,32 @@
     {
       "test_path": "tests/cloud-orchestration-contracts.tests.py",
       "git_blob_sha": "a4516c79fccaacfb53497ea34b392d440d174e2c",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/cloud-orchestration-execution.tests.py",
       "git_blob_sha": "58f9af291e27efd8022e9e523a2a4b93fd082c97",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/cloud-orchestration-routing.tests.py",
       "git_blob_sha": "ae279b1fa4de9e997022a2a0d78a70725f772678",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/cloud-orchestration-verification.tests.py",
       "git_blob_sha": "e97c91b81f6371822f2e56370915857f0a5343dc",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1046,8 +1046,8 @@
     {
       "test_path": "tests/codex-versioned-cache.tests.py",
       "git_blob_sha": "d8431f3e84c213e3fa7e9e1c7e5100ba7c9ec0da",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1086,48 +1086,48 @@
     {
       "test_path": "tests/component-path-ownership-parity.tests.ps1",
       "git_blob_sha": "a6330c032c8b8ee356c396955d2716f9c815ead7",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/component-path-ownership-parity.tests.sh",
       "git_blob_sha": "a4f5a2533c8291a649bb5227d48181fd734c2e56",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/component-path-resolver.tests.ps1",
       "git_blob_sha": "fff915f7f2707a716454409239f214df9037f57a",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/component-path-resolver.tests.sh",
       "git_blob_sha": "ca715a4cc2005bc289b4343edc5018b7bd7d8e5c",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/concept-review-continuity.tests.py",
       "git_blob_sha": "97a3169371393db5554c5ef4310902869daf1724",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/concept-test.tests.py",
       "git_blob_sha": "d99e9f2e51be4feaecdf314165293d2a05dfadb5",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1198,16 +1198,16 @@
     {
       "test_path": "tests/cross-model.tests.ps1",
       "git_blob_sha": "8dbd983f57bcaa309c47499d043ee9ec26f195cd",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/cross-model.tests.sh",
       "git_blob_sha": "b4ab969371beb9c8b824cbcecdf0e7660f84a318",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1246,16 +1246,16 @@
     {
       "test_path": "tests/current-byte-capture.tests.py",
       "git_blob_sha": "aebd0a20e4684a986d1bbd8ecf84710209defe85",
-      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
-      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/dashboard-observations.tests.mjs",
       "git_blob_sha": "3221b74b6aa62bfbda91ede839f31b62cfd38893",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1358,16 +1358,16 @@
     {
       "test_path": "tests/detect-policy-weakening.tests.ps1",
       "git_blob_sha": "5e927f8c85a6efaec8163f485ad0705a6daeffe1",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/detect-policy-weakening.tests.sh",
       "git_blob_sha": "15aa94026698dfa3da6f4ced672d41788d70925a",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1446,16 +1446,16 @@
     {
       "test_path": "tests/emit-run-record-feature-scope.tests.ps1",
       "git_blob_sha": "199a3fa97765f6e8940a5a8f69b10881009cbeca",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/emit-run-record-feature-scope.tests.sh",
       "git_blob_sha": "2a534c93e5894f6399de1668bcc9a1f0a5e2b6f5",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1470,8 +1470,8 @@
     {
       "test_path": "tests/eval.tests.sh",
       "git_blob_sha": "9c8dd8645b610cbd9176f1ce4e132eb1f0c1d48f",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1566,24 +1566,24 @@
     {
       "test_path": "tests/factory-workflow.tests.py",
       "git_blob_sha": "d2d6f337f67d7948e2c6263ee5351dd3546804af",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/fixed-review-inputs.tests.py",
       "git_blob_sha": "f897bb8569ff3a43e654c0fa32b9588e20653ebb",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/fixed-review-launch.tests.py",
       "git_blob_sha": "99927eb6e4b12f227fe3420f8fe469d686e5aa8d",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1606,8 +1606,8 @@
     {
       "test_path": "tests/fixed-review-state.tests.py",
       "git_blob_sha": "93c96333075fcb010bf1de184276f06b50e00c54",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1622,8 +1622,8 @@
     {
       "test_path": "tests/gemini-environment-loops.tests.py",
       "git_blob_sha": "7c81f085b8ab1a9c48a01f15b2329bdbf4fc5edf",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1678,8 +1678,8 @@
     {
       "test_path": "tests/guard-stop-inspection.tests.py",
       "git_blob_sha": "9496f9a5a06c44e20076b6cfdcd1eb9adfded774",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
+      "replaced_by_or_retired_feature": "retired: MCP servers",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1702,16 +1702,16 @@
     {
       "test_path": "tests/hosted-status-browser.tests.mjs",
       "git_blob_sha": "81bd3559fbe20db788cfb31ccba189d35947f88c",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/hosted-status-worker.tests.mjs",
       "git_blob_sha": "e644d0f77d208be59a45c69a88afb92003723edf",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1774,56 +1774,56 @@
     {
       "test_path": "tests/install-uninstall-matrix.tests.ps1",
       "git_blob_sha": "1ae65c2f8c4c49dc0f91388c9c40348b64d0a422",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
-      "negative_parity_verified": true,
-      "approved_by": "@aharada54914"
-    },
-    {
-      "test_path": "tests/install-uninstall-matrix.tests.sh",
-      "git_blob_sha": "651857ced01875cd34699a5042f29b58ab68b5d8",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
-      "negative_parity_verified": true,
-      "approved_by": "@aharada54914"
-    },
-    {
-      "test_path": "tests/install.tests.ps1",
-      "git_blob_sha": "5b60e264b199633688f698cfa8fdf18722870a10",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
-      "negative_parity_verified": true,
-      "approved_by": "@aharada54914"
-    },
-    {
-      "test_path": "tests/install.tests.sh",
-      "git_blob_sha": "1b97e54fef6aa4d01f02739a0aeec7ed839ab291",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
-      "negative_parity_verified": true,
-      "approved_by": "@aharada54914"
-    },
-    {
-      "test_path": "tests/installed-review-precheck.tests.py",
-      "git_blob_sha": "73eaa42ce97cff043e4067411649715826993c23",
       "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
       "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
+      "test_path": "tests/install-uninstall-matrix.tests.sh",
+      "git_blob_sha": "651857ced01875cd34699a5042f29b58ab68b5d8",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/install.tests.ps1",
+      "git_blob_sha": "5b60e264b199633688f698cfa8fdf18722870a10",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/install.tests.sh",
+      "git_blob_sha": "1b97e54fef6aa4d01f02739a0aeec7ed839ab291",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
+      "test_path": "tests/installed-review-precheck.tests.py",
+      "git_blob_sha": "73eaa42ce97cff043e4067411649715826993c23",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "negative_parity_verified": true,
+      "approved_by": "@aharada54914"
+    },
+    {
       "test_path": "tests/installer-idempotency.tests.ps1",
       "git_blob_sha": "525b5101a8039045dba9ca32c35e7ca2b609cb0a",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/installer-idempotency.tests.sh",
       "git_blob_sha": "d513cba2ad69a1a7433ad346c403e4571d3c7504",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1854,8 +1854,8 @@
     {
       "test_path": "tests/lite-registry-contract.tests.py",
       "git_blob_sha": "277bd7e3eb4c264adf2e73bb6187519e23cdf694",
-      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
-      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1894,16 +1894,16 @@
     {
       "test_path": "tests/loop-escalation.tests.ps1",
       "git_blob_sha": "cdf719b78703ba06888a2a5a2575784de5932b49",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/loop-escalation.tests.sh",
       "git_blob_sha": "3ff98e6212568fc96807fee933708785250c2512",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1982,8 +1982,8 @@
     {
       "test_path": "tests/model-policy-installed.tests.py",
       "git_blob_sha": "a020b83df3a84d6c1c2f4041d0aa53829a82cccf",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -1998,8 +1998,8 @@
     {
       "test_path": "tests/model-policy-launch.tests.py",
       "git_blob_sha": "20706294694efdfdb16e114a525770938fea569a",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2022,24 +2022,24 @@
     {
       "test_path": "tests/node26-ts7-optimization.test.mjs",
       "git_blob_sha": "5dc65ba30d3a558ff1ba578e3178fc28fb90b0de",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/ownership-digest.tests.ps1",
       "git_blob_sha": "8aabc34405d80f7bb9ff6772f829d5038e5e7079",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/ownership-digest.tests.sh",
       "git_blob_sha": "d4df35d0ee7aeba2aa3ff653faed26c26f83e538",
-      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
-      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2142,8 +2142,8 @@
     {
       "test_path": "tests/python-input-boundaries.tests.py",
       "git_blob_sha": "64520ac972cf331310d86fd4a771ff909c2fa058",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2630,16 +2630,16 @@
     {
       "test_path": "tests/scripts.tests.ps1",
       "git_blob_sha": "e17ba144b767db4e2bbb5db692819a65f0915a45",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/sdd-domain-multitarget-T-003.tests.py",
       "git_blob_sha": "79a886c4db56f50bcc898471876e0f16f98da2ce",
-      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
-      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2678,16 +2678,16 @@
     {
       "test_path": "tests/self-improvement-guard.tests.sh",
       "git_blob_sha": "b6994c66106400fda0cefed2244459e02beea5b3",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/self-security-adversarial.test.mjs",
       "git_blob_sha": "ec56c977f3d3bfd11d96410f55e07a9fa3b5efb0",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2774,8 +2774,8 @@
     {
       "test_path": "tests/sql-development-contract.tests.py",
       "git_blob_sha": "14a23eefe7fc7737804205ea6db18f7845245424",
-      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
-      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2806,16 +2806,16 @@
     {
       "test_path": "tests/ssot-unification-v22.test.mjs",
       "git_blob_sha": "b6a567f945d8416118ba580af47729c513d6048f",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/structural-activation.tests.sh",
       "git_blob_sha": "d71c8849ba54c218ab83abba451e299a0896a6af",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -2982,24 +2982,24 @@
     {
       "test_path": "tests/task-structured-output.tests.py",
       "git_blob_sha": "6f05132603402993a47e3e710d0f05e8d02c51b7",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/template-validator-parity.tests.ps1",
       "git_blob_sha": "43d59ba252873f99b625c965d081cfe3e3889386",
-      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
-      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/template-validator-parity.tests.sh",
       "git_blob_sha": "02f2449ef887e6c31dff24b56fda2e1a47b59c63",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3038,16 +3038,16 @@
     {
       "test_path": "tests/uninstall.tests.ps1",
       "git_blob_sha": "0473a905db60e4bc656c0169d43a590127a2943d",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/uninstall.tests.sh",
       "git_blob_sha": "bbbd59e313c6ed571fd2cf9b78053c7261cbdc17",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3070,8 +3070,8 @@
     {
       "test_path": "tests/v2-agent-lint-bundle.test.mjs",
       "git_blob_sha": "4992d377a82a9d175e4c86b9d3555e2adcf14b9d",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3086,32 +3086,32 @@
     {
       "test_path": "tests/v2-antigravity-and-factory.test.mjs",
       "git_blob_sha": "a76da02ff8b03dcef5ab5aeb1d71d3b9f6381e09",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
+      "replaced_by_or_retired_feature": "retired: hooks",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/v2-explicit-state-machines.test.mjs",
       "git_blob_sha": "6eaa797f2211e081ad25a077e34085862d021a9a",
-      "reason": "Retired with v3 OS-independent /sdd migration: Python project-skill runner (project-skill.py, seal/manifest/projection ledger)",
-      "replaced_by_or_retired_feature": "retired: project-skill runner",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/v2-formal-gate.test.mjs",
       "git_blob_sha": "f85e1962173e134b0496241a95cf557a5940867a",
-      "reason": "Retired with v3 OS-independent /sdd migration: Python project-skill runner (project-skill.py, seal/manifest/projection ledger)",
-      "replaced_by_or_retired_feature": "retired: project-skill runner",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/v2-hooks-and-ci.test.mjs",
       "git_blob_sha": "41fe3b4072262fc73a7d5be9f828ae605bc53ac6",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
+      "replaced_by_or_retired_feature": "retired: hooks",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3142,16 +3142,16 @@
     {
       "test_path": "tests/v2-sdd-core-flow.test.mjs",
       "git_blob_sha": "cbca5a1d99360221526976e9d32539516be327ea",
-      "reason": "Retired with v3 OS-independent /sdd migration: hook runtime (sdd-soft-guard.mjs, session-model-start.py, hook configs)",
-      "replaced_by_or_retired_feature": "retired: hooks",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
     {
       "test_path": "tests/v2-sdd-doctor.test.mjs",
       "git_blob_sha": "581ef52dae0343afa6ae2c49b0f8e6c7e4b1bc74",
-      "reason": "Retired with v3 OS-independent /sdd migration: Python project-skill runner (project-skill.py, seal/manifest/projection ledger)",
-      "replaced_by_or_retired_feature": "retired: project-skill runner",
+      "reason": "Retired with v3 OS-independent /sdd migration: Node v2 runtime, gates, evidence bundles, HMAC signing, approval sidecars, task locks, factory metrics, WFI audit, sdd-doctor, status dashboard",
+      "replaced_by_or_retired_feature": "retired: v2 runtime/gates/sidecars",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3302,8 +3302,8 @@
     {
       "test_path": "tests/workflow-state-installed-root.tests.py",
       "git_blob_sha": "ff6be5725bdff5ed501e63c3867844b6e6233365",
-      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
-      "replaced_by_or_retired_feature": "retired: installers/twins",
+      "reason": "Retired with v3 OS-independent /sdd migration: skills/adversarial-review and old 8-plugin manifests/marketplaces",
+      "replaced_by_or_retired_feature": "retired: old 8-plugin manifests",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
@@ -3334,8 +3334,8 @@
     {
       "test_path": "tests/workflow-state-registry.tests.sh",
       "git_blob_sha": "82543ffffb8d3d79ba56c2e7bb32c737a12de10c",
-      "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP servers (sdd-forge-mcp, ci-mcp, local-env-mcp)",
-      "replaced_by_or_retired_feature": "retired: MCP servers",
+      "reason": "Retired with v3 OS-independent /sdd migration: .sh/.ps1 twins and custom installers (install/uninstall.sh|.ps1, install-payload.txt)",
+      "replaced_by_or_retired_feature": "retired: installers/twins",
       "negative_parity_verified": true,
       "approved_by": "@aharada54914"
     },
