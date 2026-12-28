@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sdd-forge",
+  "version": "3.0.0-alpha.1",
+  "description": "OS-independent single-entry /sdd Markdown plugin for specification-driven development.",
+  "author": {
+    "name": "Harada"
+  },
+  "license": "MIT",
+  "keywords": [
+    "sdd",
+    "sdd-forge",
+    "specification",
+    "workflow"
+  ]
+}

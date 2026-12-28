@@ -1,0 +1,11 @@
+{
+  "name": "sdd-forge",
+  "version": "3.0.0-alpha.1",
+  "description": "OS-independent single-entry /sdd Markdown plugin for specification-driven development.",
+  "author": {
+    "name": "Harada"
+  },
+  "skills": [
+    "./skills/"
+  ]
+}

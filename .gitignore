@@ -3,7 +3,9 @@
 __pycache__/
 SDD_SUDO
 AGENT_STOP
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/skills/**
 .sdd/
 
 # Verification evidence (red/green test logs, gate outputs) MUST be committable:
