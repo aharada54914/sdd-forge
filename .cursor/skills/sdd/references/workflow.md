@@ -10,7 +10,7 @@ Lightweight SDD flow. This workflow has no dependency on hooks, locks, factory m
 4. Implement one approved task at a time. Never implement a Draft task.
 5. Verify each AC. Record each result as `passed`, `failed`, or `not-run`. A `not-run` check is distinct from `failed` and is not a pass. End the report with `verified`, `unverified` (with the reason), or `out of scope`. See [verification.md](verification.md).
 6. Run exactly ONE independent review. Independent means a separate session or context from the implementation. Same-session self-review does not count. A different model is optional, not required. The reviewer looks at the ACs and execution results, not the implementer's explanation, and checks for omissions such as missing ACs or journeys, not just errors. Do not add a second review loop. If the review finds defects, keep Done open, fix the defects, re-verify affected ACs, and have the same reviewer confirm those findings are resolved (re-checking those fixes closes the same review and is not a second review loop).
-7. Done is decided by looking at the verification results. Project-local governance rules in `AGENTS.md` (for example `quality-gate` while v2 is active) take precedence; under the standalone `/sdd` flow, a human or the independent reviewer marks Done only when the required ACs passed. `not-run` items stay open.
+7. Done is decided by looking at the verification results. A human or the independent reviewer marks Done only when the required ACs passed. `not-run` items stay open.
 
 ## Spec changes after approval
 
