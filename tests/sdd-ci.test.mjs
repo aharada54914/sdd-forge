@@ -98,6 +98,23 @@ export function checkUbuntuCi(root = REPO_ROOT) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
 
+  const promptRel = '.github/self-improvement-prompt.md';
+  const prompt = fs.readFileSync(path.join(root, promptRel), 'utf8');
+  for (const needle of [
+    'plugins/sdd-quality-loop',
+    'sdd-soft-guard.mjs',
+    'tests/v2-soft-guard.test.mjs',
+    'tests/install.tests.sh',
+    'install.sh / install.ps1',
+  ]) {
+    if (prompt.includes(needle)) {
+      errors.push(`${promptRel} still presents retired runtime ${needle}; edit ${promptRel}`);
+    }
+  }
+  if (!prompt.includes('node --test tests/*.test.mjs')) {
+    errors.push(`${promptRel} must tell the weekly session to run node --test tests/*.test.mjs`);
+  }
+
   return { ok: errors.length === 0, errors, remaining };
 }
 

@@ -306,7 +306,7 @@ jobs:
               and data.get("head") == head
               and data.get("status") == "complete"
               and isinstance(checks, dict)
-              and set(checks) == {"guards", "install", "python", "node", "json_yaml"}
+              and set(checks) == {"node_test", "node", "json_yaml"}
               and all(type(value) is int and value == 0 for value in checks.values())
           )
           if not valid:
@@ -320,9 +320,9 @@ jobs:
                   "run_attempt_match": fields.get("run_attempt") == os.environ["GITHUB_RUN_ATTEMPT"],
                   "head_match": fields.get("head") == head,
                   "status": status if status in ("complete", "partial") else "invalid",
-                  "check_names_match": isinstance(checks, dict) and set(checks) == {"guards", "install", "python", "node", "json_yaml"},
+                  "check_names_match": isinstance(checks, dict) and set(checks) == {"node_test", "node", "json_yaml"},
                   "checks": {name: type(check_fields.get(name)) is int and check_fields[name] == 0
-                             for name in ("guards", "install", "python", "node", "json_yaml")},
+                             for name in ("node_test", "node", "json_yaml")},
               }
               print("Audit completion diagnostic: " + json.dumps(diagnostic), flush=True)
               raise SystemExit("Audit incomplete: missing, stale or unsuccessful completion evidence")
