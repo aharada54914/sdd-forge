@@ -14,6 +14,28 @@ function hasPinnedReleaseLine(readme) {
   return lines.some((line) => /^v\p{Nd}+\.\p{Nd}+\.\p{Nd}+ — /u.test(line));
 }
 
+export function checkReleaseManifestPaths(root) {
+  const errors = [];
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'contracts/release-manifest.json'), 'utf8'));
+  const paths = [...(manifest.requiredPaths || []), ...(manifest.cloudEntryFiles || [])];
+  if (paths.length === 0) {
+    errors.push('contracts/release-manifest.json must list requiredPaths for the remaining /sdd plugin');
+  }
+  for (const rel of paths) {
+    if (typeof rel !== 'string' || rel.length === 0) {
+      errors.push('contracts/release-manifest.json contains an empty path');
+      continue;
+    }
+    if (rel.startsWith('plugins/sdd-') || rel.startsWith('mcp/') || rel.startsWith('skills/orchestrate') || rel === 'install-payload.txt' || rel === 'scripts/cloud.py') {
+      errors.push(`contracts/release-manifest.json still names retired runtime ${rel}; edit contracts/release-manifest.json`);
+    }
+    if (!fs.existsSync(path.join(root, rel))) {
+      errors.push(`contracts/release-manifest.json names missing path ${rel}; edit contracts/release-manifest.json`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 describe('sdd-forge v3 self-fitness', () => {
   it('ships a Markdown-only /sdd plugin with no retired runtime', () => {
     const result = checkRetiredRuntime(REPO_ROOT);
@@ -32,6 +54,31 @@ describe('sdd-forge v3 self-fitness', () => {
 
   it('checks the pinned README release line within the first five lines', () => {
     assert.ok(hasPinnedReleaseLine(fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8')));
+  });
+
+  it('requires every release-manifest path to exist and omit retired runtime trees', () => {
+    const result = checkReleaseManifestPaths(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('fails closed when the release manifest still names a deleted plugin path', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-manifest-paths-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'contracts'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, 'contracts/release-manifest.json'),
+        JSON.stringify({
+          requiredPaths: ['plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs'],
+          cloudEntryFiles: ['skills/orchestrate/SKILL.md'],
+        }),
+        'utf8',
+      );
+      const result = checkReleaseManifestPaths(tmp);
+      assert.equal(result.ok, false);
+      assert.match(result.errors.join('\n'), /plugins\/sdd-quality-loop\/scripts\/v2\/sdd-doctor\.mjs/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('fails closed when a retired installer reappears', () => {
