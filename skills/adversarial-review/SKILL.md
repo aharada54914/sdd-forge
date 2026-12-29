@@ -1,6 +1,7 @@
 ---
 name: adversarial-review
 description: Use when asked for an adversarial review, dual review, mutual-critique review, cross-critique review, or 相互批判レビュー of code (a working diff, a PR, or a whole codebase), or when a review needs higher confidence than a single reviewer gives — before a risky merge or release, or when a prior single review produced inflated severities or generic checklist findings. Also use to verify fixes made in response to such a review.
+disable-model-invocation: true
 ---
 
 # Adversarial Review (two-reviewer mutual critique)
