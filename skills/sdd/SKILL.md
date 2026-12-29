@@ -10,12 +10,15 @@ One Markdown skill for specification-driven development. Read the matching refer
 
 `/sdd` replaces `/sdd-bootstrap:bootstrap` and `/sdd-ship:ship`.
 
+This skill has no dependency on hooks, locks, factory metrics, hash baselines, or evidence signing.
+
 ## Read first
 
 1. [references/instructions.md](references/instructions.md) — project rules and host instruction files
 2. [references/hosts.md](references/hosts.md) — skill and rule paths on each host
 3. [references/workflow.md](references/workflow.md) — SDD flow
-4. [references/verification.md](references/verification.md) — how work is checked
+4. [references/spec.md](references/spec.md) — how to write the spec files
+5. [references/verification.md](references/verification.md) — how work is checked
 
 ## Core rules
 
@@ -23,11 +26,12 @@ One Markdown skill for specification-driven development. Read the matching refer
 - Keep REQ / AC / Done When traceability in the spec files.
 - Record spec changes under `## Spec Amendments`.
 - Record unresolved questions as `OQ-NNN`.
+- Distinguish not-run from failed. Done is decided by looking at verification results.
 - Use Markdown only: no hooks, no hash-sealing, and no OS-specific scripts.
 
 ## Route
 
-- New or changed requirements → [references/workflow.md](references/workflow.md)
+- New or changed requirements → [references/workflow.md](references/workflow.md) and [references/spec.md](references/spec.md)
 - Checking completed work → [references/verification.md](references/verification.md)
 - Unsure which host path is active → [references/hosts.md](references/hosts.md)
 - Project or host instruction files → [references/instructions.md](references/instructions.md)
