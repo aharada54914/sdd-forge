@@ -104,6 +104,50 @@ function getGitBlobSha(root, baseRef, relPath) {
   }
 }
 
+function getGitTreeBlobs(root, ref) {
+  if (!ref) return null;
+  try {
+    const out = execFileSync('git', ['ls-tree', '-r', ref], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const map = new Map();
+    for (const line of out.split('\n')) {
+      if (!line) continue;
+      const tabIdx = line.indexOf('\t');
+      if (tabIdx === -1) continue;
+      const meta = line.slice(0, tabIdx).split(/\s+/);
+      const relPath = line.slice(tabIdx + 1);
+      if (meta.length >= 3 && relPath) {
+        map.set(relPath, meta[2]);
+      }
+    }
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+function targetExistsInTree(headTree, absRoot, targetPath, deletedPathSet, deletedPaths, synthetic) {
+  const norm = targetPath.replace(/\/+$/, '');
+  if (!synthetic && headTree) {
+    if (headTree.has(norm)) return true;
+    const prefix = `${norm}/`;
+    for (const key of headTree.keys()) {
+      if (key.startsWith(prefix)) return true;
+    }
+    return false;
+  }
+  const abs = path.join(absRoot, norm);
+  if (!fs.existsSync(abs)) return false;
+  if (deletedPathSet.has(norm)) return false;
+  const prefix = `${norm}/`;
+  if (deletedPaths.some((d) => d.startsWith(prefix))) return false;
+  return true;
+}
+
 function findGhostTestsReferencingDeleted(root, deletedPaths) {
   const ghosts = [];
   const deletedTargets = deletedPaths.filter((p) => !isTestFile(p) && (p.startsWith('plugins/') || p.startsWith('scripts/') || p.startsWith('contracts/')));
@@ -169,7 +213,28 @@ export function evaluateEcosystemImpact({
       };
     }
   }
-  const retirementByPath = new Map(retirements.map((r) => [r.test_path, r]));
+  const retirementByPath = new Map();
+  for (const r of retirements) {
+    if (!r || typeof r !== 'object' || typeof r.test_path !== 'string' || r.test_path.length === 0) {
+      return {
+        exitCode: 2,
+        error: `${retireRel}: every retirement entry must have a non-empty string test_path`,
+        violations: [],
+        warnings: [],
+        impactedSuites: [],
+      };
+    }
+    if (retirementByPath.has(r.test_path)) {
+      return {
+        exitCode: 2,
+        error: `${retireRel}: duplicate test_path "${r.test_path}"`,
+        violations: [],
+        warnings: [],
+        impactedSuites: [],
+      };
+    }
+    retirementByPath.set(r.test_path, r);
+  }
 
   // Load verification catalog if present
   const catalogAbs = path.join(absRoot, 'tests/verification-catalog.json');
@@ -177,10 +242,12 @@ export function evaluateEcosystemImpact({
     ? JSON.parse(fs.readFileSync(catalogAbs, 'utf8'))
     : { suites: [] };
 
-  const resolved = changes !== null ? { base: baseRef, changes } : resolveGitChanges(absRoot, baseRef, headRef);
+  const synthetic = changes !== null;
+  const resolved = synthetic ? { base: baseRef, changes } : resolveGitChanges(absRoot, baseRef, headRef);
   const diffChanges = resolved.changes;
   const changedPaths = diffChanges.map((c) => c.path);
   const hasAnyTestChange = changedPaths.some(isTestFile);
+  const headTree = synthetic ? null : getGitTreeBlobs(absRoot, headRef);
 
   // Compute impacted test suites via catalog triggers
   for (const suite of catalog.suites || []) {
@@ -194,7 +261,9 @@ export function evaluateEcosystemImpact({
     }
   }
 
-  const deletedPaths = [];
+  const deletedPaths = diffChanges.filter((ch) => ch.status === 'D').map((ch) => ch.path);
+  const deletedPathSet = new Set(deletedPaths);
+
   for (const ch of diffChanges) {
     // Event A: new plugin or contract
     if (ch.status === 'A') {
@@ -230,9 +299,22 @@ export function evaluateEcosystemImpact({
       });
     }
 
+    // Event M (synthetic): modified registered test with stale git_blob_sha
+    if (synthetic && ch.status === 'M' && retirementByPath.has(ch.path) && Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)) {
+      const approval = retirementByPath.get(ch.path);
+      const actualSha = blobShaOverrides[ch.path];
+      if (actualSha && approval.git_blob_sha !== actualSha) {
+        violations.push({
+          event: 'M',
+          file: ch.path,
+          reason: `Stale git_blob_sha in ${retireRel} for ${ch.path}: HEAD is ${actualSha}, registered is ${approval.git_blob_sha}`,
+          remediation: `Update git_blob_sha for ${ch.path} in ${retireRel} to ${actualSha}, or remove the retirement entry if the test is no longer scheduled for retirement`,
+        });
+      }
+    }
+
     // Event D: deletion — enforce safe test retirement & ghost-test detection
     if (ch.status === 'D') {
-      deletedPaths.push(ch.path);
       if (isTestFile(ch.path)) {
         const approval = retirementByPath.get(ch.path);
         const expectedSha = Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)
@@ -243,7 +325,7 @@ export function evaluateEcosystemImpact({
             event: 'D',
             file: ch.path,
             reason: `Unapproved test deletion detected: ${ch.path} has no entry in ${retireRel}`,
-            remediation: `Restore ${ch.path}, or add a CODEOWNERS-approved retirement entry to ${retireRel} with git_blob_sha=${expectedSha || '<blob-sha>'} and negative_parity_verified: true`,
+            remediation: `Restore ${ch.path}, or add an approved retirement entry to ${retireRel} with git_blob_sha=${expectedSha || '<blob-sha>'} and negative_parity_verified: true`,
           });
         } else {
           const requiredFields = ['test_path', 'git_blob_sha', 'reason', 'replaced_by_or_retired_feature', 'approved_by'];
@@ -262,8 +344,51 @@ export function evaluateEcosystemImpact({
               reason: `git_blob_sha mismatch for retired test ${ch.path}: expected ${expectedSha}, got ${approval.git_blob_sha}`,
               remediation: `Update git_blob_sha in ${retireRel} to ${expectedSha}`,
             });
+          } else if (approval.requires_deleted !== undefined) {
+            const reqList = approval.requires_deleted;
+            if (
+              !Array.isArray(reqList) ||
+              reqList.length === 0 ||
+              reqList.some((p) => typeof p !== 'string' || p.trim().length === 0 || p.startsWith('/') || p.includes('..'))
+            ) {
+              violations.push({
+                event: 'D',
+                file: ch.path,
+                reason: `Invalid requires_deleted in ${retireRel} for ${ch.path}`,
+                remediation: `Set requires_deleted to a non-empty array of repo-relative paths in ${retireRel}`,
+              });
+            } else {
+              const stillPresent = reqList.filter((reqPath) =>
+                targetExistsInTree(headTree, absRoot, reqPath, deletedPathSet, deletedPaths, synthetic),
+              );
+              if (stillPresent.length > 0) {
+                violations.push({
+                  event: 'D',
+                  file: ch.path,
+                  reason: `Premature test retirement: ${ch.path} cannot be deleted while required target(s) still exist: ${stillPresent.join(', ')}`,
+                  remediation: `Delete ${stillPresent.join(', ')} in the same PR before retiring ${ch.path}, or restore ${ch.path}`,
+                });
+              }
+            }
           }
         }
+      }
+    }
+  }
+
+  // Registry SHA freshness check: any registered test still present in HEAD must match its recorded git_blob_sha
+  if (headTree) {
+    for (const entry of retirements) {
+      if (deletedPathSet.has(entry.test_path)) continue;
+      if (!headTree.has(entry.test_path)) continue;
+      const actualSha = headTree.get(entry.test_path);
+      if (actualSha !== entry.git_blob_sha) {
+        violations.push({
+          event: 'M',
+          file: entry.test_path,
+          reason: `Stale git_blob_sha in ${retireRel} for ${entry.test_path}: HEAD is ${actualSha}, registered is ${entry.git_blob_sha}`,
+          remediation: `Update git_blob_sha for ${entry.test_path} in ${retireRel} to ${actualSha}, or remove the retirement entry if the test is no longer scheduled for retirement`,
+        });
       }
     }
   }

@@ -356,8 +356,100 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       const ghost = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', baseSha, '--head', 'HEAD', '--json']);
       assert.equal(ghost.status, 1);
       assert.ok(JSON.parse(ghost.stdout).violations.some((v) => /Ghost test/i.test(v.reason)));
+
+      // Case 4: requires_deleted blocks premature test deletion while product target still exists,
+      // and passes once the target is deleted in the same commit
+      fs.writeFileSync(path.join(tmp, 'scripts/legacy.mjs'), 'export const legacy = true;\n', 'utf8');
+      fs.writeFileSync(path.join(tmp, 'tests/legacy.test.mjs'), '// legacy\n', 'utf8');
+      fs.writeFileSync(path.join(tmp, 'scripts/foo.mjs'), 'export const x = 1;\n', 'utf8');
+      runGit(['add', '.'], tmp);
+      runGit(['commit', '-m', 'add legacy target and test'], tmp);
+      const legacyBaseSha = runGit(['rev-parse', 'HEAD'], tmp);
+      const legacyBlobSha = runGit(['rev-parse', 'HEAD:tests/legacy.test.mjs'], tmp);
+
+      fs.writeFileSync(
+        path.join(tmp, 'sdd/approved-test-retirements.json'),
+        JSON.stringify({
+          schema: 'approved-test-retirements/v1',
+          retirements: [
+            {
+              test_path: 'tests/legacy.test.mjs',
+              git_blob_sha: legacyBlobSha,
+              reason: 'Retire legacy module',
+              replaced_by_or_retired_feature: 'retired: scripts/legacy.mjs',
+              negative_parity_verified: true,
+              approved_by: '@maintainer',
+              requires_deleted: ['scripts/legacy.mjs'],
+            },
+          ],
+        }, null, 2) + '\n',
+        'utf8',
+      );
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'register legacy retirement with requires_deleted'], tmp);
+
+      // 4a: modify registered test without updating git_blob_sha -> stale SHA violation (exit 1)
+      fs.appendFileSync(path.join(tmp, 'tests/legacy.test.mjs'), '// drift\n', 'utf8');
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'modify registered test without updating sha'], tmp);
+      const stale = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', legacyBaseSha, '--head', 'HEAD', '--json']);
+      assert.equal(stale.status, 1);
+      assert.ok(JSON.parse(stale.stdout).violations.some((v) => /Stale git_blob_sha/i.test(v.reason)));
+
+      // Reset test content back so blob SHA matches, then delete ONLY the test (product still exists) -> premature violation (exit 1)
+      fs.writeFileSync(path.join(tmp, 'tests/legacy.test.mjs'), '// legacy\n', 'utf8');
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'restore legacy test content'], tmp);
+      const preDeleteSha = runGit(['rev-parse', 'HEAD'], tmp);
+
+      fs.unlinkSync(path.join(tmp, 'tests/legacy.test.mjs'));
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'prematurely delete legacy test while script remains'], tmp);
+      const premature = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
+      assert.equal(premature.status, 1);
+      assert.ok(JSON.parse(premature.stdout).violations.some((v) => /Premature test retirement/i.test(v.reason)));
+
+      // 4b: delete scripts/legacy.mjs as well -> exit 0
+      fs.unlinkSync(path.join(tmp, 'scripts/legacy.mjs'));
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'delete legacy script alongside test'], tmp);
+      const retiredClean = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
+      assert.equal(retiredClean.status, 0, retiredClean.stdout + retiredClean.stderr);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-010b: live approved-test-retirements.json has schema, excludes core governance suites, matches HEAD blob SHAs, and requires_deleted targets exist', () => {
+    const schemaAbs = path.join(REPO_ROOT, 'contracts/approved-test-retirements.schema.json');
+    assert.equal(fs.existsSync(schemaAbs), true, 'contracts/approved-test-retirements.schema.json must exist');
+    const schema = JSON.parse(fs.readFileSync(schemaAbs, 'utf8'));
+    assert.equal(schema.properties.schema.const, 'approved-test-retirements/v1');
+
+    const ledger = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'sdd/approved-test-retirements.json'), 'utf8'));
+    assert.doesNotMatch(ledger.description || '', /CODEOWNERS-protected/i, 'description must not claim enforced CODEOWNERS protection while require_code_owner_review is false');
+
+    const seen = new Set();
+    const excluded = new Set([
+      'tests/ssot-unification-v22.test.mjs',
+      'tests/self-fitness.test.mjs',
+      'tests/self-improvement-guard.tests.sh',
+      'tests/apply-branch-protection.tests.sh',
+    ]);
+    for (const entry of ledger.retirements) {
+      assert.equal(seen.has(entry.test_path), false, `duplicate test_path: ${entry.test_path}`);
+      seen.add(entry.test_path);
+      assert.equal(excluded.has(entry.test_path), false, `core governance test must not be retired: ${entry.test_path}`);
+      assert.match(entry.git_blob_sha, /^[0-9a-f]{40}$/);
+      assert.equal(entry.negative_parity_verified, true);
+      if (fs.existsSync(path.join(REPO_ROOT, entry.test_path))) {
+        assert.ok(Array.isArray(entry.requires_deleted) && entry.requires_deleted.length > 0, `active entry ${entry.test_path} must declare requires_deleted`);
+        for (const req of entry.requires_deleted) {
+          assert.equal(fs.existsSync(path.join(REPO_ROOT, req)), true, `requires_deleted target ${req} for ${entry.test_path} must exist on disk`);
+        }
+        const headSha = runGit(['rev-parse', `HEAD:${entry.test_path}`], REPO_ROOT);
+        assert.equal(entry.git_blob_sha, headSha, `stale git_blob_sha for ${entry.test_path}`);
+      }
     }
   });
 

@@ -5,10 +5,10 @@
   "author": {
     "name": "Harada"
   },
-  "skills": "./skills/",
+  "skills": "./skills/sdd",
   "interface": {
     "displayName": "SDD Forge",
-    "shortDescription": "Single-entry /sdd Markdown workflow",
+    "shortDescription": "Single-entry /sdd workflow",
     "longDescription": "OS-independent specification-driven development through one /sdd skill.",
     "developerName": "Harada",
     "category": "Developer Tools",

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aharada54914/sdd-forge/contracts/approved-test-retirements.schema.json",
+  "title": "Approved Test Retirements Registry",
+  "description": "Schema for sdd/approved-test-retirements.json enforced by scripts/check-ecosystem-impact.mjs (ADR-0056).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "retirements"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema": {
+      "const": "approved-test-retirements/v1"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "test_path",
+          "git_blob_sha",
+          "reason",
+          "replaced_by_or_retired_feature",
+          "negative_parity_verified",
+          "approved_by"
+        ],
+        "properties": {
+          "test_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "git_blob_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replaced_by_or_retired_feature": {
+            "type": "string",
+            "minLength": 1
+          },
+          "negative_parity_verified": {
+            "const": true
+          },
+          "approved_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requires_deleted": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "pattern": "^/|\\.\\."
+              }
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
