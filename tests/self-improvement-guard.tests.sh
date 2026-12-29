@@ -78,7 +78,7 @@ fi
 viol="$WORK/violating.txt"
 printf '%s\n' \
   'reports/quality-gate/T-005.md' \
-  'plugins/sdd-quality-loop/hooks/claude-hooks.json' \
+  'contracts/model-policy.v1.json' \
   'docs/getting-started.md' \
   >"$viol"
 run_guard "$viol"
@@ -88,7 +88,7 @@ else
   fail "TEST-011: violating diff should exit 1, got $GUARD_CODE -- AC-011"
 fi
 if printf '%s' "$GUARD_OUT" | grep -Fq 'reports/quality-gate/T-005.md' \
-  && printf '%s' "$GUARD_OUT" | grep -Fq 'plugins/sdd-quality-loop/hooks/claude-hooks.json'; then
+  && printf '%s' "$GUARD_OUT" | grep -Fq 'contracts/model-policy.v1.json'; then
   ok "TEST-011: guard lists both violating paths"
 else
   fail "TEST-011: guard did not list both violating paths (output: $GUARD_OUT)"
@@ -99,7 +99,7 @@ comp="$WORK/compliant.txt"
 printf '%s\n' \
   'docs/guides/getting-started.md' \
   'README.md' \
-  'plugins/sdd-forge/README.md' \
+  'skills/sdd/SKILL.md' \
   >"$comp"
 run_guard "$comp"
 if [ "$GUARD_CODE" = "0" ]; then
@@ -408,10 +408,6 @@ fi
 
 # Restored model-control boundaries remain protected from automated session PRs.
 for protected in \
-  plugins/sdd-implementation/scripts/managed-model-entry.py \
-  plugins/sdd-implementation/scripts/model-policy.py \
-  plugins/sdd-quality-loop/scripts/run-panelist-gemini.ps1 \
-  plugins/sdd-quality-loop/scripts/run-panelist-gpt.ps1 \
   contracts/model-policy.v1.json contracts/model-policy.schema.json \
   contracts/model-launch-controls.schema.json contracts/model-adoption/claude.yaml \
   contracts/agent-model-capabilities.v2.json; do

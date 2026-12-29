@@ -183,9 +183,9 @@ marker = "shell=True; any; Invoke-Expression"
         self.assertEqual(C.scan(self.root, 'all', None, 'powershell')['findings'], [])
 
     def test_native_typescript_real_ast_ignores_string_and_property_any(self):
-        node_modules = self.root / 'mcp/sdd-forge-mcp/node_modules'
+        node_modules = self.root / 'vendor/typescript-parser/node_modules'
         node_modules.parent.mkdir(parents=True)
-        node_modules.symlink_to(ROOT / 'mcp/sdd-forge-mcp/node_modules', target_is_directory=True)
+        node_modules.mkdir()
         self.track('case.ts', 'const data: any = {};\n')
         self.assertTrue(any(r['native_rule'] == 'explicit-any' for r in C.scan(
             self.root, 'all', None, 'typescript')['findings']))

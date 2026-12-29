@@ -21,6 +21,9 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 5. [references/verification.md](references/verification.md) — how work is checked, including language notes
 6. [references/verification-skill.md](references/verification-skill.md) — create or maintain a project verification skill
 7. [references/formal-verification.md](references/formal-verification.md) — create or maintain a formal verification skill
+8. [references/domain.md](references/domain.md) — domain language, contexts, and aggregates
+9. [references/sql.md](references/sql.md) — SQL contracts and isolated verification
+10. [references/cloud.md](references/cloud.md) — Azure / AWS change guidance
 
 ## Core rules
 
@@ -39,3 +42,6 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 - Create or maintain a formal verification skill → [references/formal-verification.md](references/formal-verification.md)
 - Unsure which host path is active → [references/hosts.md](references/hosts.md)
 - Project or host instruction files → [references/instructions.md](references/instructions.md)
+- Domain language or bounded contexts → [references/domain.md](references/domain.md)
+- SQL or schema changes → [references/sql.md](references/sql.md)
+- Azure or AWS changes → [references/cloud.md](references/cloud.md)

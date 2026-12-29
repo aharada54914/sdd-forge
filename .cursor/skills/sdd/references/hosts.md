@@ -20,6 +20,4 @@ Plugin manifests for this repository:
 
 All five manifests share the same `name` and `version`.
 
-## Pre-PR-6 staging note
-
-`3.0.0-alpha.1` is staged on `main` ahead of PR 6 (legacy removal). Until PR 6 completes, `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` remain on the v2.3.0 8-plugin catalog, and legacy `skills/adversarial-review/` stays in `skills/` with implicit invocation disabled (`disable-model-invocation: true`) so auto-scanning hosts do not trigger it automatically. Do not publish the repository root as the final single-skill plugin until PR 6 removes `skills/adversarial-review/`.
+Copy or install `skills/sdd/` (and the optional `verify-sdd` skill beside it). There is no installer script, hook config, or MCP server.
