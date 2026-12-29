@@ -473,10 +473,11 @@ function loadApprovedTestRetirements(root, revision) {
   const manifest = JSON.parse(text);
   if (manifest.schema !== 'sdd-approved-test-retirements/v1' || !Array.isArray(manifest.retirements)) return byPath;
   for (const item of manifest.retirements) {
-    if (!item || typeof item.path !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(item.git_blob_sha)) continue;
+    const entryPath = typeof item?.test_path === 'string' ? item.test_path : item?.path;
+    if (!item || typeof entryPath !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(item.git_blob_sha)) continue;
     if (![item.reason, item.approved_by].every(value => typeof value === 'string' && value.trim())) continue;
-    if (!byPath.has(item.path)) byPath.set(item.path, new Set());
-    byPath.get(item.path).add(item.git_blob_sha);
+    if (!byPath.has(entryPath)) byPath.set(entryPath, new Set());
+    byPath.get(entryPath).add(item.git_blob_sha);
   }
   return byPath;
 }

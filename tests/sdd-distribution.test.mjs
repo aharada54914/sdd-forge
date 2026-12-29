@@ -102,12 +102,12 @@ export function checkManifests(root) {
       }
       if (rel === '.claude-plugin/plugin.json') {
         if (!Array.isArray(data.skills) || data.skills.length !== 1 || data.skills[0] !== './skills/sdd') {
-          errors.push(`${rel} skills must be ["./skills/sdd"] to avoid exposing legacy skills`);
+          errors.push(`${rel} skills must declare ["./skills/sdd"]`);
         }
       }
       if (rel === '.cursor-plugin/plugin.json' || rel === '.codex-plugin/plugin.json') {
         if (data.skills !== './skills/sdd') {
-          errors.push(`${rel} skills must be "./skills/sdd" to avoid exposing legacy skills`);
+          errors.push(`${rel} skills must declare "./skills/sdd"`);
         }
       }
       if (rel === '.codex-plugin/plugin.json') {
@@ -211,6 +211,26 @@ export function checkHostCopies(root) {
 
 const STAGING_LEGACY_SKILLS = new Set(['adversarial-review']);
 
+function hasOpenAiImplicitInvocationDisabled(yamlText) {
+  let inPolicy = false;
+  for (const rawLine of yamlText.split(/\r?\n/)) {
+    const stripped = rawLine.replace(/#.*$/, '');
+    if (!stripped.trim()) continue;
+    if (/^policy:\s*$/.test(stripped)) {
+      inPolicy = true;
+      continue;
+    }
+    if (/^\S/.test(stripped)) {
+      inPolicy = false;
+      continue;
+    }
+    if (inPolicy && /^\s+allow_implicit_invocation:\s*false\s*$/.test(stripped)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function checkRootSkillsBoundary(root) {
   const errors = [];
   const skillsDir = path.join(root, 'skills');
@@ -232,8 +252,8 @@ export function checkRootSkillsBoundary(root) {
       }
     }
     const openaiYaml = path.join(skillsDir, entry.name, 'agents', 'openai.yaml');
-    if (!fs.existsSync(openaiYaml) || !/allow_implicit_invocation:\s*false\b/.test(fs.readFileSync(openaiYaml, 'utf8'))) {
-      errors.push(`staged legacy skill skills/${entry.name}/agents/openai.yaml must set allow_implicit_invocation: false until PR 6 deletes it`);
+    if (!fs.existsSync(openaiYaml) || !hasOpenAiImplicitInvocationDisabled(fs.readFileSync(openaiYaml, 'utf8'))) {
+      errors.push(`staged legacy skill skills/${entry.name}/agents/openai.yaml must set policy.allow_implicit_invocation: false until PR 6 deletes it`);
     }
   }
   return { ok: errors.length === 0, errors };
@@ -318,15 +338,22 @@ describe('sdd Markdown plugin distribution', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-dist-boundary-'));
     try {
       copyDistributionFixture(REPO_ROOT, tmp);
-      const legacySkill = path.join(tmp, 'skills/adversarial-review/SKILL.md');
+      const legacyDir = path.join(tmp, 'skills/adversarial-review');
+      fs.mkdirSync(path.join(legacyDir, 'agents'), { recursive: true });
       fs.writeFileSync(
-        legacySkill,
-        fs.readFileSync(legacySkill, 'utf8').replace(/disable-model-invocation:\s*true\r?\n/, ''),
+        path.join(legacyDir, 'SKILL.md'),
+        '---\nname: adversarial-review\ndescription: legacy\n---\n# Legacy\n',
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(legacyDir, 'agents/openai.yaml'),
+        'policy:\n  allow_implicit_invocation: true # allow_implicit_invocation: false\n',
         'utf8',
       );
       const broken = checkRootSkillsBoundary(tmp);
-      assert.equal(broken.ok, false, 'legacy skill without disable-model-invocation must fail');
+      assert.equal(broken.ok, false, 'legacy skill without disable-model-invocation and false YAML must fail');
       assert.match(broken.errors.join('\n'), /disable-model-invocation/);
+      assert.match(broken.errors.join('\n'), /allow_implicit_invocation/);
 
       fs.mkdirSync(path.join(tmp, 'skills/unexpected-skill'), { recursive: true });
       const extra = checkRootSkillsBoundary(tmp);

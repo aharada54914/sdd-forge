@@ -310,7 +310,7 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       );
       fs.writeFileSync(
         path.join(tmp, 'sdd/approved-test-retirements.json'),
-        JSON.stringify({ schema: 'approved-test-retirements/v1', retirements: [] }, null, 2) + '\n',
+        JSON.stringify({ schema: 'sdd-approved-test-retirements/v1', retirements: [] }, null, 2) + '\n',
         'utf8',
       );
       runGit(['add', '.'], tmp);
@@ -330,7 +330,7 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       fs.writeFileSync(
         path.join(tmp, 'sdd/approved-test-retirements.json'),
         JSON.stringify({
-          schema: 'approved-test-retirements/v1',
+          schema: 'sdd-approved-test-retirements/v1',
           retirements: [
             {
               test_path: 'tests/bar.test.mjs',
@@ -370,7 +370,7 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       fs.writeFileSync(
         path.join(tmp, 'sdd/approved-test-retirements.json'),
         JSON.stringify({
-          schema: 'approved-test-retirements/v1',
+          schema: 'sdd-approved-test-retirements/v1',
           retirements: [
             {
               test_path: 'tests/legacy.test.mjs',
@@ -396,12 +396,74 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       assert.equal(stale.status, 1);
       assert.ok(JSON.parse(stale.stdout).violations.some((v) => /Stale git_blob_sha/i.test(v.reason)));
 
-      // Reset test content back so blob SHA matches, then delete ONLY the test (product still exists) -> premature violation (exit 1)
+      // Restore test content so blob SHA matches
       fs.writeFileSync(path.join(tmp, 'tests/legacy.test.mjs'), '// legacy\n', 'utf8');
       runGit(['add', '-A'], tmp);
       runGit(['commit', '-m', 'restore legacy test content'], tmp);
       const preDeleteSha = runGit(['rev-parse', 'HEAD'], tmp);
 
+      // 4b: git rename bypass (moving test out of tests/) must be blocked (exit 1)
+      fs.mkdirSync(path.join(tmp, 'docs'), { recursive: true });
+      runGit(['mv', 'tests/legacy.test.mjs', 'docs/moved.txt'], tmp);
+      runGit(['commit', '-m', 'rename registered test out of tests/'], tmp);
+      const renamed = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
+      assert.equal(renamed.status, 1, 'renaming test out of tests/ must fail premature retirement check');
+      assert.ok(JSON.parse(renamed.stdout).violations.some((v) => /Premature test retirement/i.test(v.reason)));
+      runGit(['reset', '--hard', preDeleteSha], tmp);
+
+      // 4c: stripping requires_deleted in the same commit as deleting the test must be blocked (exit 1)
+      fs.unlinkSync(path.join(tmp, 'tests/legacy.test.mjs'));
+      fs.writeFileSync(
+        path.join(tmp, 'sdd/approved-test-retirements.json'),
+        JSON.stringify({
+          schema: 'sdd-approved-test-retirements/v1',
+          retirements: [
+            {
+              test_path: 'tests/legacy.test.mjs',
+              git_blob_sha: legacyBlobSha,
+              reason: 'Retire legacy module',
+              replaced_by_or_retired_feature: 'retired: scripts/legacy.mjs',
+              negative_parity_verified: true,
+              approved_by: '@maintainer',
+            },
+          ],
+        }, null, 2) + '\n',
+        'utf8',
+      );
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'strip requires_deleted while deleting test'], tmp);
+      const stripped = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
+      assert.equal(stripped.status, 1, 'stripping base requires_deleted must fail');
+      assert.ok(JSON.parse(stripped.stdout).violations.some((v) => /Cannot remove or weaken base requires_deleted/i.test(v.reason)));
+      runGit(['reset', '--hard', preDeleteSha], tmp);
+
+      // 4d: unnormalized requires_deleted path (./scripts/legacy.mjs) must fail
+      fs.writeFileSync(
+        path.join(tmp, 'sdd/approved-test-retirements.json'),
+        JSON.stringify({
+          schema: 'sdd-approved-test-retirements/v1',
+          retirements: [
+            {
+              test_path: 'tests/legacy.test.mjs',
+              git_blob_sha: legacyBlobSha,
+              reason: 'Retire legacy module',
+              replaced_by_or_retired_feature: 'retired: scripts/legacy.mjs',
+              negative_parity_verified: true,
+              approved_by: '@maintainer',
+              requires_deleted: ['./scripts/legacy.mjs'],
+            },
+          ],
+        }, null, 2) + '\n',
+        'utf8',
+      );
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'unnormalized requires_deleted'], tmp);
+      const unnorm = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
+      assert.equal(unnorm.status, 1, 'unnormalized requires_deleted must fail');
+      assert.ok(JSON.parse(unnorm.stdout).violations.some((v) => /Invalid requires_deleted/i.test(v.reason)));
+      runGit(['reset', '--hard', preDeleteSha], tmp);
+
+      // 4e: delete ONLY the test while scripts/legacy.mjs remains -> premature violation (exit 1)
       fs.unlinkSync(path.join(tmp, 'tests/legacy.test.mjs'));
       runGit(['add', '-A'], tmp);
       runGit(['commit', '-m', 'prematurely delete legacy test while script remains'], tmp);
@@ -409,25 +471,74 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       assert.equal(premature.status, 1);
       assert.ok(JSON.parse(premature.stdout).violations.some((v) => /Premature test retirement/i.test(v.reason)));
 
-      // 4b: delete scripts/legacy.mjs as well -> exit 0
+      // 4f: delete scripts/legacy.mjs as well -> exit 0
       fs.unlinkSync(path.join(tmp, 'scripts/legacy.mjs'));
       runGit(['add', '-A'], tmp);
       runGit(['commit', '-m', 'delete legacy script alongside test'], tmp);
       const retiredClean = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', preDeleteSha, '--head', 'HEAD', '--json']);
       assert.equal(retiredClean.status, 0, retiredClean.stdout + retiredClean.stderr);
+
+      // 4g: unresolvable --base ref must fail closed with exit 2
+      const badRef = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--base', '__nonexistent_ref__', '--head', 'HEAD', '--json']);
+      assert.equal(badRef.status, 2, 'unresolvable git ref must return exit 2');
+
+      // 4h: synthetic mode partial directory deletion must fail closed (exit 1)
+      fs.mkdirSync(path.join(tmp, 'plugins/demo'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'plugins/demo/a.txt'), 'a\n', 'utf8');
+      fs.writeFileSync(path.join(tmp, 'plugins/demo/b.txt'), 'b\n', 'utf8');
+      fs.writeFileSync(path.join(tmp, 'tests/demo.test.mjs'), '// demo\n', 'utf8');
+      const demoSha = 'a'.repeat(40);
+      fs.writeFileSync(
+        path.join(tmp, 'sdd/approved-test-retirements.json'),
+        JSON.stringify({
+          schema: 'sdd-approved-test-retirements/v1',
+          retirements: [
+            {
+              test_path: 'tests/demo.test.mjs',
+              git_blob_sha: demoSha,
+              reason: 'Retire demo plugin',
+              replaced_by_or_retired_feature: 'retired: plugins/demo',
+              negative_parity_verified: true,
+              approved_by: '@maintainer',
+              requires_deleted: ['plugins/demo'],
+            },
+          ],
+        }, null, 2) + '\n',
+        'utf8',
+      );
+      const changesFile = path.join(tmp, 'changes.json');
+      fs.writeFileSync(
+        changesFile,
+        JSON.stringify({
+          changes: [
+            { status: 'D', path: 'tests/demo.test.mjs' },
+            { status: 'D', path: 'plugins/demo/a.txt' },
+          ],
+          blobShas: { 'tests/demo.test.mjs': demoSha },
+        }),
+        'utf8',
+      );
+      const partialDir = runNode('scripts/check-ecosystem-impact.mjs', ['--root', tmp, '--changes-json', changesFile, '--json']);
+      assert.equal(partialDir.status, 1, 'deleting only 1 of 2 files in requires_deleted directory must fail');
+      assert.ok(JSON.parse(partialDir.stdout).violations.some((v) => /Premature test retirement/i.test(v.reason)));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 
-  it('AC-010b: live approved-test-retirements.json has schema, excludes core governance suites, matches HEAD blob SHAs, and requires_deleted targets exist', () => {
+  it('AC-010b: live approved-test-retirements.json matches schema, excludes active governance/CI suites, matches HEAD blob SHAs, and requires_deleted targets exist', () => {
     const schemaAbs = path.join(REPO_ROOT, 'contracts/approved-test-retirements.schema.json');
     assert.equal(fs.existsSync(schemaAbs), true, 'contracts/approved-test-retirements.schema.json must exist');
     const schema = JSON.parse(fs.readFileSync(schemaAbs, 'utf8'));
-    assert.equal(schema.properties.schema.const, 'approved-test-retirements/v1');
+    assert.equal(schema.properties.schema.const, 'sdd-approved-test-retirements/v1');
 
     const ledger = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'sdd/approved-test-retirements.json'), 'utf8'));
+    assert.equal(ledger.schema, schema.properties.schema.const, 'ledger.schema must equal schema const');
     assert.doesNotMatch(ledger.description || '', /CODEOWNERS-protected/i, 'description must not claim enforced CODEOWNERS protection while require_code_owner_review is false');
+
+    const canonicalRe = new RegExp(schema.properties.retirements.items.properties.requires_deleted.items.pattern);
+    const forbiddenDotRe = new RegExp(schema.properties.retirements.items.properties.requires_deleted.items.not.pattern);
+    const allowedEntryKeys = new Set(Object.keys(schema.properties.retirements.items.properties));
 
     const seen = new Set();
     const excluded = new Set([
@@ -435,22 +546,39 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       'tests/self-fitness.test.mjs',
       'tests/self-improvement-guard.tests.sh',
       'tests/apply-branch-protection.tests.sh',
+      'tests/model-freshness-check.tests.sh',
+      'tests/model-freshness-check.tests.ps1',
+      'tests/doc-diagrams.tests.sh',
+      'tests/doc-diagrams.tests.ps1',
+      'tests/ci-suite-wiring.tests.sh',
+      'tests/ci-qcd-candidate.tests.sh',
+      'tests/deterministic-lane-selfcheck.tests.sh',
     ]);
     for (const entry of ledger.retirements) {
+      for (const k of Object.keys(entry)) {
+        assert.equal(allowedEntryKeys.has(k), true, `unexpected key "${k}" in retirement entry for ${entry.test_path}`);
+      }
       assert.equal(seen.has(entry.test_path), false, `duplicate test_path: ${entry.test_path}`);
       seen.add(entry.test_path);
-      assert.equal(excluded.has(entry.test_path), false, `core governance test must not be retired: ${entry.test_path}`);
+      assert.equal(excluded.has(entry.test_path), false, `active governance/CI test must not be retired: ${entry.test_path}`);
       assert.match(entry.git_blob_sha, /^[0-9a-f]{40}$/);
       assert.equal(entry.negative_parity_verified, true);
       if (fs.existsSync(path.join(REPO_ROOT, entry.test_path))) {
         assert.ok(Array.isArray(entry.requires_deleted) && entry.requires_deleted.length > 0, `active entry ${entry.test_path} must declare requires_deleted`);
+        assert.equal(new Set(entry.requires_deleted).size, entry.requires_deleted.length, `duplicate requires_deleted for ${entry.test_path}`);
         for (const req of entry.requires_deleted) {
+          assert.match(req, canonicalRe, `non-canonical requires_deleted "${req}" for ${entry.test_path}`);
+          assert.doesNotMatch(req, forbiddenDotRe, `dot segment in requires_deleted "${req}" for ${entry.test_path}`);
           assert.equal(fs.existsSync(path.join(REPO_ROOT, req)), true, `requires_deleted target ${req} for ${entry.test_path} must exist on disk`);
         }
         const headSha = runGit(['rev-parse', `HEAD:${entry.test_path}`], REPO_ROOT);
         assert.equal(entry.git_blob_sha, headSha, `stale git_blob_sha for ${entry.test_path}`);
       }
     }
+
+    // Verify check-spec-drift.mjs recognizes test_path entries (not only item.path)
+    const driftSrc = fs.readFileSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs'), 'utf8');
+    assert.match(driftSrc, /item\?\.test_path\b/, 'check-spec-drift.mjs must read test_path from approved-test-retirements.json');
   });
 
   it('AC-011: harvest-pitfalls --check passes on live repo and blocks unescalated 2x occurrences; docs markers are synced', () => {

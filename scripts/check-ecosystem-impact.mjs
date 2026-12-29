@@ -2,14 +2,14 @@
 /**
  * check-ecosystem-impact.mjs — Dynamic Ecosystem Impact & Safe Test Lifecycle Gate (ADR-0056).
  *
- * Inspects `git diff --name-status <base>..HEAD` (or synthetic `--changes-json` for testing)
+ * Inspects `git diff --name-status --no-renames -z <base>..HEAD` (or synthetic `--changes-json` for testing)
  * and enforces full-stack ecosystem linkage on:
  *   - Additions (A): new plugins/skills/contracts require manifest, payload, catalog, and tests.
  *   - Modifications (M): computes impacted test suites via verification-catalog.json triggers
- *     plus AST/import dependency edges; flags contract changes lacking test updates.
- *   - Deletions (D): blocks unapproved test deletions (requires CODEOWNERS-protected
- *     `sdd/approved-test-retirements.json` entry with `git_blob_sha` and `negative_parity_verified: true`)
- *     and detects ghost tests referencing deleted files.
+ *     and enforces git_blob_sha freshness for active entries in sdd/approved-test-retirements.json.
+ *   - Deletions (D): blocks unapproved test deletions, premature deletions while requires_deleted
+ *     product targets still exist, stripping of base-branch requires_deleted constraints,
+ *     and ghost tests referencing deleted files.
  *
  * Usage:
  *   node scripts/check-ecosystem-impact.mjs [--base <ref>] [--head <ref>] [--ci] [--json] [--root <dir>] [--changes-json <path>]
@@ -17,7 +17,7 @@
  * Exit codes:
  *   0 — No blocking ecosystem / test-lifecycle violations
  *   1 — Blocking violation detected (remediation instructions emitted)
- *   2 — Invalid arguments or malformed retirement manifest
+ *   2 — Invalid arguments, unresolvable git refs, or malformed retirement manifest
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,6 +33,15 @@ function isTestFile(relPath) {
   ) || /^mcp\/[^/]+\/tests\/.*\.test\.(ts|js|mjs)$/.test(relPath);
 }
 
+function isCanonicalRepoPath(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  if (value !== value.trim()) return false;
+  if (value.startsWith('/') || value.endsWith('/') || value.includes('\\') || value.includes('//')) return false;
+  const segments = value.split('/');
+  if (segments.some((seg) => seg.length === 0 || seg === '.' || seg === '..')) return false;
+  return path.posix.normalize(value) === value;
+}
+
 function globToRegex(pattern) {
   const escaped = pattern
     .replace(/[.+^${}()|[\]\\]/g, '\\$&')
@@ -42,20 +51,42 @@ function globToRegex(pattern) {
   return new RegExp(`^${escaped}$`);
 }
 
-function parseNameStatus(output) {
+function parseNameStatusZ(output) {
+  const tokens = String(output || '').split('\0');
   const changes = [];
-  for (const rawLine of String(output || '').split('\n')) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    const parts = line.split('\t');
-    const code = parts[0] || '';
-    if (code.startsWith('R') && parts.length >= 3) {
-      changes.push({ status: 'R', oldPath: parts[1], path: parts[2] });
-    } else if (parts.length >= 2) {
-      changes.push({ status: code[0], path: parts[1] });
+  let i = 0;
+  while (i < tokens.length) {
+    const code = tokens[i++];
+    if (!code) continue;
+    if ((code.startsWith('R') || code.startsWith('C')) && i + 1 < tokens.length) {
+      const oldPath = tokens[i++];
+      const newPath = tokens[i++];
+      if (code.startsWith('R')) {
+        changes.push({ status: 'D', path: oldPath });
+        changes.push({ status: 'A', path: newPath });
+      } else {
+        changes.push({ status: 'A', path: newPath });
+      }
+    } else if (i < tokens.length) {
+      const filePath = tokens[i++];
+      changes.push({ status: code[0], path: filePath });
     }
   }
   return changes;
+}
+
+function expandSyntheticChanges(rawChanges) {
+  const expanded = [];
+  for (const ch of rawChanges || []) {
+    if (!ch || typeof ch !== 'object') continue;
+    if (ch.status === 'R' && typeof ch.oldPath === 'string' && typeof ch.path === 'string') {
+      expanded.push({ status: 'D', path: ch.oldPath });
+      expanded.push({ status: 'A', path: ch.path });
+    } else {
+      expanded.push(ch);
+    }
+  }
+  return expanded;
 }
 
 function resolveGitChanges(root, baseRef, headRef) {
@@ -69,32 +100,34 @@ function resolveGitChanges(root, baseRef, headRef) {
 
   for (const base of candidates) {
     try {
-      const out = execFileSync('git', ['diff', '--name-status', `${base}...${headRef}`], {
+      const out = execFileSync('git', ['diff', '--name-status', '--no-renames', '-z', `${base}...${headRef}`], {
         cwd: root,
         encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'ignore'],
       });
-      return { base, changes: parseNameStatus(out) };
+      return { base, changes: parseNameStatusZ(out), resolved: true };
     } catch {
       try {
-        const out = execFileSync('git', ['diff', '--name-status', `${base}..${headRef}`], {
+        const out = execFileSync('git', ['diff', '--name-status', '--no-renames', '-z', `${base}..${headRef}`], {
           cwd: root,
           encoding: 'utf8',
+          maxBuffer: 32 * 1024 * 1024,
           stdio: ['ignore', 'pipe', 'ignore'],
         });
-        return { base, changes: parseNameStatus(out) };
+        return { base, changes: parseNameStatusZ(out), resolved: true };
       } catch {
         // try next candidate
       }
     }
   }
-  return { base: null, changes: [] };
+  return { base: null, changes: [], resolved: false };
 }
 
-function getGitBlobSha(root, baseRef, relPath) {
-  if (!baseRef) return null;
+function getGitBlobSha(root, ref, relPath) {
+  if (!ref) return null;
   try {
-    return execFileSync('git', ['rev-parse', `${baseRef}:${relPath}`], {
+    return execFileSync('git', ['rev-parse', `${ref}:${relPath}`], {
       cwd: root,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -107,19 +140,19 @@ function getGitBlobSha(root, baseRef, relPath) {
 function getGitTreeBlobs(root, ref) {
   if (!ref) return null;
   try {
-    const out = execFileSync('git', ['ls-tree', '-r', ref], {
+    const out = execFileSync('git', ['ls-tree', '-rz', ref], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'ignore'],
     });
     const map = new Map();
-    for (const line of out.split('\n')) {
-      if (!line) continue;
-      const tabIdx = line.indexOf('\t');
+    for (const record of out.split('\0')) {
+      if (!record) continue;
+      const tabIdx = record.indexOf('\t');
       if (tabIdx === -1) continue;
-      const meta = line.slice(0, tabIdx).split(/\s+/);
-      const relPath = line.slice(tabIdx + 1);
+      const meta = record.slice(0, tabIdx).split(/\s+/);
+      const relPath = record.slice(tabIdx + 1);
       if (meta.length >= 3 && relPath) {
         map.set(relPath, meta[2]);
       }
@@ -130,27 +163,65 @@ function getGitTreeBlobs(root, ref) {
   }
 }
 
-function targetExistsInTree(headTree, absRoot, targetPath, deletedPathSet, deletedPaths, synthetic) {
-  const norm = targetPath.replace(/\/+$/, '');
+function loadBaseRetirements(root, baseRef, retireRel) {
+  if (!baseRef) return new Map();
+  try {
+    const raw = execFileSync('git', ['show', `${baseRef}:${retireRel}`], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.retirements)) return new Map();
+    const map = new Map();
+    for (const r of parsed.retirements) {
+      if (r && typeof r.test_path === 'string' && r.test_path.length > 0) {
+        map.set(r.test_path, r);
+      }
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+function walkDiskFiles(absDir, relPrefix) {
+  const out = [];
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const rel = `${relPrefix}/${entry.name}`;
+    const abs = path.join(absDir, entry.name);
+    if (entry.isDirectory()) out.push(...walkDiskFiles(abs, rel));
+    else out.push(rel);
+  }
+  return out;
+}
+
+function targetExistsInTree(headTree, absRoot, targetPath, deletedPathSet, synthetic) {
   if (!synthetic && headTree) {
-    if (headTree.has(norm)) return true;
-    const prefix = `${norm}/`;
+    if (headTree.has(targetPath)) return true;
+    const prefix = `${targetPath}/`;
     for (const key of headTree.keys()) {
       if (key.startsWith(prefix)) return true;
     }
     return false;
   }
-  const abs = path.join(absRoot, norm);
+  const abs = path.join(absRoot, targetPath);
   if (!fs.existsSync(abs)) return false;
-  if (deletedPathSet.has(norm)) return false;
-  const prefix = `${norm}/`;
-  if (deletedPaths.some((d) => d.startsWith(prefix))) return false;
-  return true;
+  const stat = fs.lstatSync(abs);
+  if (stat.isDirectory()) {
+    const files = walkDiskFiles(abs, targetPath);
+    if (files.length === 0) return !deletedPathSet.has(targetPath);
+    return files.some((rel) => !deletedPathSet.has(rel));
+  }
+  return !deletedPathSet.has(targetPath);
 }
 
 function findGhostTestsReferencingDeleted(root, deletedPaths) {
   const ghosts = [];
-  const deletedTargets = deletedPaths.filter((p) => !isTestFile(p) && (p.startsWith('plugins/') || p.startsWith('scripts/') || p.startsWith('contracts/')));
+  const deletedTargets = deletedPaths.filter(
+    (p) => !isTestFile(p) && (p.startsWith('plugins/') || p.startsWith('scripts/') || p.startsWith('contracts/')),
+  );
   if (deletedTargets.length === 0) return ghosts;
   const testsDir = path.join(root, 'tests');
   if (!fs.existsSync(testsDir)) return ghosts;
@@ -243,11 +314,35 @@ export function evaluateEcosystemImpact({
     : { suites: [] };
 
   const synthetic = changes !== null;
-  const resolved = synthetic ? { base: baseRef, changes } : resolveGitChanges(absRoot, baseRef, headRef);
+  const resolved = synthetic
+    ? { base: baseRef, changes: expandSyntheticChanges(changes), resolved: true }
+    : resolveGitChanges(absRoot, baseRef, headRef);
+
+  if (!synthetic && !resolved.resolved) {
+    return {
+      exitCode: 2,
+      error: `Unable to resolve git diff between base="${baseRef || process.env.GITHUB_BASE_REF || 'HEAD~1'}" and head="${headRef}"`,
+      violations: [],
+      warnings: [],
+      impactedSuites: [],
+    };
+  }
+
+  const headTree = synthetic ? null : getGitTreeBlobs(absRoot, headRef);
+  if (!synthetic && !headTree) {
+    return {
+      exitCode: 2,
+      error: `Unable to read git tree for head="${headRef}"`,
+      violations: [],
+      warnings: [],
+      impactedSuites: [],
+    };
+  }
+
+  const baseRetirementByPath = synthetic ? new Map() : loadBaseRetirements(absRoot, resolved.base, retireRel);
   const diffChanges = resolved.changes;
   const changedPaths = diffChanges.map((c) => c.path);
   const hasAnyTestChange = changedPaths.some(isTestFile);
-  const headTree = synthetic ? null : getGitTreeBlobs(absRoot, headRef);
 
   // Compute impacted test suites via catalog triggers
   for (const suite of catalog.suites || []) {
@@ -300,10 +395,19 @@ export function evaluateEcosystemImpact({
     }
 
     // Event M (synthetic): modified registered test with stale git_blob_sha
-    if (synthetic && ch.status === 'M' && retirementByPath.has(ch.path) && Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)) {
+    if (synthetic && ch.status === 'M' && retirementByPath.has(ch.path)) {
       const approval = retirementByPath.get(ch.path);
-      const actualSha = blobShaOverrides[ch.path];
-      if (actualSha && approval.git_blob_sha !== actualSha) {
+      const actualSha = Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)
+        ? blobShaOverrides[ch.path]
+        : getGitBlobSha(absRoot, headRef, ch.path);
+      if (!actualSha) {
+        violations.push({
+          event: 'M',
+          file: ch.path,
+          reason: `Unable to verify git_blob_sha for modified registered test ${ch.path} in synthetic mode`,
+          remediation: `Provide blobShas["${ch.path}"] in --changes-json or update ${retireRel}`,
+        });
+      } else if (approval.git_blob_sha !== actualSha) {
         violations.push({
           event: 'M',
           file: ch.path,
@@ -317,6 +421,7 @@ export function evaluateEcosystemImpact({
     if (ch.status === 'D') {
       if (isTestFile(ch.path)) {
         const approval = retirementByPath.get(ch.path);
+        const baseApproval = baseRetirementByPath.get(ch.path);
         const expectedSha = Object.prototype.hasOwnProperty.call(blobShaOverrides, ch.path)
           ? blobShaOverrides[ch.path]
           : getGitBlobSha(absRoot, resolved.base, ch.path);
@@ -344,30 +449,49 @@ export function evaluateEcosystemImpact({
               reason: `git_blob_sha mismatch for retired test ${ch.path}: expected ${expectedSha}, got ${approval.git_blob_sha}`,
               remediation: `Update git_blob_sha in ${retireRel} to ${expectedSha}`,
             });
-          } else if (approval.requires_deleted !== undefined) {
-            const reqList = approval.requires_deleted;
-            if (
-              !Array.isArray(reqList) ||
-              reqList.length === 0 ||
-              reqList.some((p) => typeof p !== 'string' || p.trim().length === 0 || p.startsWith('/') || p.includes('..'))
-            ) {
+          } else {
+            const baseReqs = Array.isArray(baseApproval?.requires_deleted) ? baseApproval.requires_deleted : [];
+            const headReqs = approval.requires_deleted;
+            const headHasReqs = headReqs !== undefined;
+            if (headHasReqs && (!Array.isArray(headReqs) || headReqs.length === 0 || headReqs.some((p) => !isCanonicalRepoPath(p)))) {
               violations.push({
                 event: 'D',
                 file: ch.path,
                 reason: `Invalid requires_deleted in ${retireRel} for ${ch.path}`,
-                remediation: `Set requires_deleted to a non-empty array of repo-relative paths in ${retireRel}`,
+                remediation: `Set requires_deleted to a non-empty array of canonical repo-relative paths in ${retireRel}`,
+              });
+            } else if (baseReqs.length > 0 && (!headHasReqs || baseReqs.some((req) => !headReqs.includes(req)))) {
+              const removedReqs = headHasReqs ? baseReqs.filter((req) => !headReqs.includes(req)) : baseReqs;
+              violations.push({
+                event: 'D',
+                file: ch.path,
+                reason: `Cannot remove or weaken base requires_deleted constraints while deleting ${ch.path}: missing ${removedReqs.join(', ')}`,
+                remediation: `Restore requires_deleted (${removedReqs.join(', ')}) in ${retireRel} and delete those targets alongside ${ch.path}`,
               });
             } else {
-              const stillPresent = reqList.filter((reqPath) =>
-                targetExistsInTree(headTree, absRoot, reqPath, deletedPathSet, deletedPaths, synthetic),
-              );
-              if (stillPresent.length > 0) {
-                violations.push({
-                  event: 'D',
-                  file: ch.path,
-                  reason: `Premature test retirement: ${ch.path} cannot be deleted while required target(s) still exist: ${stillPresent.join(', ')}`,
-                  remediation: `Delete ${stillPresent.join(', ')} in the same PR before retiring ${ch.path}, or restore ${ch.path}`,
-                });
+              const effectiveReqs = [...new Set([...baseReqs, ...(headHasReqs ? headReqs : [])])];
+              if (effectiveReqs.length > 0) {
+                const invalidBase = effectiveReqs.filter((p) => !isCanonicalRepoPath(p));
+                if (invalidBase.length > 0) {
+                  violations.push({
+                    event: 'D',
+                    file: ch.path,
+                    reason: `Invalid requires_deleted path(s) for ${ch.path}: ${invalidBase.join(', ')}`,
+                    remediation: `Use canonical repo-relative POSIX paths in ${retireRel}`,
+                  });
+                } else {
+                  const stillPresent = effectiveReqs.filter((reqPath) =>
+                    targetExistsInTree(headTree, absRoot, reqPath, deletedPathSet, synthetic),
+                  );
+                  if (stillPresent.length > 0) {
+                    violations.push({
+                      event: 'D',
+                      file: ch.path,
+                      reason: `Premature test retirement: ${ch.path} cannot be deleted while required target(s) still exist: ${stillPresent.join(', ')}`,
+                      remediation: `Delete ${stillPresent.join(', ')} in the same PR before retiring ${ch.path}, or restore ${ch.path}`,
+                    });
+                  }
+                }
               }
             }
           }
@@ -376,7 +500,7 @@ export function evaluateEcosystemImpact({
     }
   }
 
-  // Registry SHA freshness check: any registered test still present in HEAD must match its recorded git_blob_sha
+  // Registry SHA & requires_deleted freshness check on live git HEAD
   if (headTree) {
     for (const entry of retirements) {
       if (deletedPathSet.has(entry.test_path)) continue;
@@ -389,6 +513,20 @@ export function evaluateEcosystemImpact({
           reason: `Stale git_blob_sha in ${retireRel} for ${entry.test_path}: HEAD is ${actualSha}, registered is ${entry.git_blob_sha}`,
           remediation: `Update git_blob_sha for ${entry.test_path} in ${retireRel} to ${actualSha}, or remove the retirement entry if the test is no longer scheduled for retirement`,
         });
+      }
+      if (entry.requires_deleted !== undefined) {
+        if (
+          !Array.isArray(entry.requires_deleted) ||
+          entry.requires_deleted.length === 0 ||
+          entry.requires_deleted.some((p) => !isCanonicalRepoPath(p))
+        ) {
+          violations.push({
+            event: 'M',
+            file: entry.test_path,
+            reason: `Invalid requires_deleted in ${retireRel} for ${entry.test_path}`,
+            remediation: `Set requires_deleted to canonical repo-relative POSIX paths in ${retireRel}`,
+          });
+        }
       }
     }
   }
