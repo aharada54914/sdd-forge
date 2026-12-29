@@ -23,9 +23,9 @@ Drive one mapped feature for an initial proof, or every mapped feature during ma
 
 | Scenario | Command |
 | --- | --- |
-| smoke | `node --test tests/sdd-distribution.test.mjs` |
+| smoke | `node --test tests/sdd-distribution.test.mjs tests/test-design-structure.test.mjs` |
 | journey | `node --test tests/sdd-workflow.test.mjs` |
-| failure-recovery | `node --test tests/sdd-distribution.test.mjs tests/verification-skill-structure.test.mjs` |
+| failure-recovery | `node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs` |
 
 ## Evidence
 

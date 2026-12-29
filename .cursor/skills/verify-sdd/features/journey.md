@@ -1,10 +1,10 @@
 # journey
 
-User-journey checks derived from the `/sdd` acceptance criteria: write a spec, keep human-only approval, and verify against ACs.
+Workflow documentation structure checks derived from the `/sdd` acceptance criteria: write a spec, keep human-only approval, and verify against ACs.
 
 ## Sub-features
 
-- journey: workflow.md and spec.md name REQ, AC, OQ, Spec Amendments, and human-only approval
+- journey: `workflow.md`, `spec.md`, and `SKILL.md` state REQ/AC/OQ, Spec Amendments with re-approval, human-only approval, `not-run` vs `failed`, and single independent review without contradictions
 
 ## How to get to it (user POV)
 
@@ -18,5 +18,6 @@ Preconditions: Node and a checkout of this repository.
 
 ## Gotchas
 
-- not-run is distinct from failed.
+- This suite verifies Markdown structure and rule invariants; live interactive journeys inside each AI host remain `not-run` until exercised in that host.
+- `not-run` is distinct from `failed`.
 - Report journey coverage as `reached / target`. If the denominator is unknown, do not output a percentage.
