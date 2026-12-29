@@ -24,6 +24,7 @@ const CURRENT_DOCS = [
   'docs/contributor/workflow-detail.md',
   'PLUGIN-CONTRACTS.md',
   'tests/AGENTS.md',
+  'docs/coding-conventions.md',
 ];
 
 const STALE_CURRENT_PATTERNS = [
@@ -103,6 +104,16 @@ export function checkCurrentDocs(root = REPO_ROOT) {
   const verification = fs.readFileSync(path.join(root, 'docs/verification.md'), 'utf8');
   if (!/node --test tests\/\*\.test\.mjs/.test(verification)) {
     errors.push('docs/verification.md must name CI node --test tests/*.test.mjs as the source of truth');
+  }
+
+  const conventions = fs.readFileSync(path.join(root, 'docs/coding-conventions.md'), 'utf8');
+  for (const [pattern, message] of [
+    [/plugins\/\*\//, 'docs/coding-conventions.md must not require auto-discovery of deleted plugins/*/'],
+    [/mcp\/\*\//, 'docs/coding-conventions.md must not require auto-discovery of deleted mcp/*/'],
+    [/sync-ssot\.mjs/, 'docs/coding-conventions.md must not require scripts/sync-ssot.mjs; CI runs node --test tests/*.test.mjs'],
+    [/plugin\.manifest\.json/, 'docs/coding-conventions.md must not require deleted plugin.manifest.json files'],
+  ]) {
+    if (pattern.test(conventions)) errors.push(message);
   }
 
   return { ok: errors.length === 0, errors };
