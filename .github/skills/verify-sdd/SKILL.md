@@ -5,9 +5,9 @@ description: Install the /sdd plugin into a host layout, drive a sample project,
 
 # Verify sdd-forge
 
-Status: DRAFT
+Status: VERIFIED
 
-Set this line to `Status: VERIFIED` only after an end-to-end run records evidence at `reports/verify-sdd/evidence.md`.
+This skill was run end-to-end and its evidence is recorded at `reports/verify-sdd/evidence.md`, which survives Cleanup. Set the status line above to `Status: DRAFT` whenever that evidence record is missing or stale.
 
 ## Launch
 
