@@ -4,7 +4,7 @@ Follow [verification](../verification.md).
 
 ## Inventory
 
-Read `package.json`, the lockfile, `tsconfig`, and workspace layout. Inventory `exports`, `bin`, and HTTP routes when present.
+Read `package.json` (including existing test, lint, and typecheck scripts such as ESLint, Biome, and `tsc`), the lockfile, `tsconfig`, and workspace layout. Inventory `exports`, `bin`, and HTTP routes when present.
 
 ## Smoke path
 

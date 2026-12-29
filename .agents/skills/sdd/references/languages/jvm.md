@@ -4,11 +4,11 @@ Follow [verification](../verification.md).
 
 ## Inventory
 
-Read `pom.xml` or `build.gradle.kts`, the wrapper version, JDK, and source sets. Inventory Spring mappings, OpenAPI, and modules.
+Read `pom.xml`, `build.gradle`, or `build.gradle.kts`, wrapper scripts (`mvnw`/`gradlew`), JDK version, source sets, and existing lint/static-analysis plugins (Checkstyle, SpotBugs, ktlint, detekt). Inventory Spring mappings, OpenAPI specs, and modules.
 
 ## Smoke path
 
-Run `mvn -o verify` or `gradle --offline check` with the pinned local toolchain when those tools already exist. Confirm the named test class actually ran.
+Prefer the project wrapper (`./mvnw -o verify` / `./gradlew --offline check`, or `mvnw.cmd` / `gradlew.bat` on Windows) over global `mvn`/`gradle` when local caches exist; if offline dependencies are missing, record `not-run` rather than a product failure. Confirm the named test class actually ran.
 
 ## PBT / fuzz
 

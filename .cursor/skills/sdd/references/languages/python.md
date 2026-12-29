@@ -4,11 +4,11 @@ Follow [verification](../verification.md).
 
 ## Inventory
 
-Read `pyproject.toml`, `requirements`, tox config, and the CI interpreter matrix. Inventory FastAPI routes, Django URLs, and CLI subcommands when present.
+Read `pyproject.toml`, `requirements`, tox/nox config, CI interpreter matrix, and existing lint/typecheck configuration (Ruff, Flake8, mypy, pyright). Inventory FastAPI routes, Django URLs, and CLI subcommands when present.
 
 ## Smoke path
 
-Run `python -m pytest -ra` or unittest discovery with the project environment. Smoke CLI `--help` plus one representative invocation.
+Run pytest or unittest via the project's virtual environment or runner (for example `.venv/bin/python -m pytest -ra` or `python3 -m pytest -ra`). Smoke CLI `--help` plus one representative invocation.
 
 ## PBT / fuzz
 

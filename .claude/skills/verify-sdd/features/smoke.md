@@ -14,7 +14,7 @@ Smoke checks that the `/sdd` plugin distribution and common test-design referenc
 
 Preconditions: Node and a checkout of this repository.
 
-- Run `node --test tests/sdd-distribution.test.mjs tests/test-design-structure.test.mjs` and observe the pass count and exit status.
+- Run `node --test tests/sdd-distribution.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` and observe the pass count and exit status.
 
 ## Gotchas
 

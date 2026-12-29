@@ -4,7 +4,7 @@ Follow [verification](../verification.md).
 
 ## Inventory
 
-Read `Cargo.toml` workspace members, features, and the toolchain pin. Inventory router registrations, `clap` subcommands, and the public API.
+Read `Cargo.toml` workspace members, features, toolchain pin, and existing lint configuration (`cargo clippy`, `[workspace.lints]`, CI checks). Inventory router registrations, `clap` subcommands, and the public API.
 
 ## Smoke path
 

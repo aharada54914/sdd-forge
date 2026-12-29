@@ -4,7 +4,7 @@ Follow [verification](../verification.md).
 
 ## Inventory
 
-Find Playwright or other browser config, frontend routes, and HTML entry points. Inventory the route table as the denominator when it is known.
+Find Playwright or other browser config, frontend routes, HTML entry points, and existing lint/typecheck config (ESLint, Biome, `tsc`). Inventory the route table as the denominator for route coverage, reported separately from AC-derived journey coverage.
 
 ## Smoke path
 
