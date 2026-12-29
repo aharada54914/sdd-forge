@@ -5,7 +5,7 @@
   "author": {
     "name": "Harada"
   },
-  "skills": "./skills/",
+  "skills": "./skills/sdd",
   "interface": {
     "displayName": "SDD Forge",
     "shortDescription": "Single-entry /sdd workflow",
