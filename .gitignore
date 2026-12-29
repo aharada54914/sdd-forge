@@ -6,6 +6,7 @@ AGENT_STOP
 !/.claude/skills/
 /.claude/skills/*
 !/.claude/skills/sdd/
+!/.claude/skills/verify-sdd/
 .sdd/
 .DS_Store
 *.log
