@@ -2,7 +2,7 @@ name: SDD Guardrails (v2)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "cursor/**"]
   push:
     branches: [main, "feat/v2-*"]
 
