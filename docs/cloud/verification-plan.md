@@ -4,7 +4,7 @@ Azure / AWS の IaC（Bicep、CDK、CloudFormation）を SDD Forge で進める�
 
 ## なぜ明示するのか
 
-- 検証ポリシーは「コマンドはリポジトリの設定から検出し、作り出さない」と定めています。実行可能な検証コマンドが無いタスクは `Done` にしません（[verification-policy.md](../../plugins/sdd-quality-loop/references/verification-policy.md)）。
+- 検証ポリシーは「コマンドはリポジトリの設定から検出し、作り出さない」と定めています。実行可能な検証コマンドが無いタスクは `Done` にしません（verification-policy.md）。
 - 品質ゲートの能力レジストリには、クラウドや IaC 向けの検査がありません。登録されているのは SDD Forge 自身のプラグイン向けの 2 件だけです。IaC の検査は、プロジェクト側が自分で定義する必要があります。
 - SDD Forge はこれらのコマンドを実行せず、出力も解釈しません。実行するのは CI や人間で、SDD Forge が見るのは、タスクに紐づく検査として定義されているかどうかです。
 
