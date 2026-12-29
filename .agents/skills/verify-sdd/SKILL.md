@@ -5,7 +5,9 @@ description: Drive this repository's /sdd Markdown plugin the way a maintainer d
 
 # Verify sdd-forge
 
-This skill was run end-to-end once. Evidence is at `reports/verify-sdd/evidence.md` and survives Cleanup. If that record is missing, treat the skill as `DRAFT`.
+Status: VERIFIED
+
+This skill was run end-to-end and its evidence is recorded at `reports/verify-sdd/evidence.md`, which survives Cleanup. Set the status line above to `Status: DRAFT` whenever that evidence record is missing or stale.
 
 ## Launch
 
@@ -17,7 +19,7 @@ Run `node --version` and confirm `skills/sdd/SKILL.md` exists. This check is rea
 
 ## Drive
 
-Drive one mapped feature from `features/` using the repository checks. Prefer the documented commands over ad-hoc scripts.
+Drive one mapped feature for an initial proof, or every mapped feature during maintenance, using the documented commands rather than ad-hoc scripts.
 
 | Scenario | Command |
 | --- | --- |
@@ -27,11 +29,11 @@ Drive one mapped feature from `features/` using the repository checks. Prefer th
 
 ## Evidence
 
-Record the command, exit status, and pass/fail counts under `reports/verify-sdd/`. Cleanup does not delete that path.
+Record the commit, command, exit status, pass/fail counts, and cleanup result under `reports/verify-sdd/evidence.md`. Cleanup does not delete that path.
 
 ## Cleanup
 
-Remove only temporary directories this run created. Never kill by process name. Never delete evidence.
+Remove only temporary directories this run created (including fixture temp dirs cleaned in test `finally` blocks). Never kill by process name. Never delete evidence.
 
 ## Helpers
 
