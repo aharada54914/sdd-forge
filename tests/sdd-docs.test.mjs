@@ -8,32 +8,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 const LINK_ROOTS = ['README.md', 'AGENTS.md', 'USERGUIDE.md', 'docs', 'skills'];
-const CURRENT_DOCS = [
+const ROOT_CURRENT_DOCS = [
   'README.md',
   'AGENTS.md',
   'USERGUIDE.md',
   'docs/README.md',
-  'docs/skill-reference.md',
-  'docs/workflow-guide.md',
-  'docs/verification.md',
-  'docs/troubleshooting.md',
-  'docs/sql-development.md',
-  'docs/cloud-orchestration.md',
-  'docs/hosted-status-views.md',
-  'docs/contributor/skill-reference-detail.md',
-  'docs/contributor/workflow-detail.md',
   'PLUGIN-CONTRACTS.md',
   'tests/AGENTS.md',
 ];
 
+const HISTORY_DOC_RELS = new Set(['CHANGELOG.md']);
+
 const STALE_CURRENT_PATTERNS = [
-  [/9つのプラグイン|9 plugins/i, 'current docs must not describe 9 plugins'],
+  [/9つのプラグイン|9 プラグイン|9 plugins/i, 'current docs must not describe 9 plugins'],
   [/sdd-lite/, 'current docs must not present sdd-lite as a current plugin'],
   [/sdd-hook-guard/, 'current docs must not present sdd-hook-guard as current procedure'],
   [/spec-review-loop|impl-review-loop|task-review-loop/, 'current docs must not require the old 3 review loops'],
   [/tests\/verification-catalog\.json/, 'current docs must treat CI as the source of truth, not the verification catalog'],
   [/specs\/\*\/human-copy/, 'current procedure must not reference specs/*/human-copy/'],
   [/sdd\/knowledge\//, 'current docs must not point at retired sdd/knowledge/'],
+  [/sdd-azure-cloud|sdd-aws-cloud/, 'current docs must not present retired cloud plugins as current'],
 ];
 
 function walkMarkdown(root, rel) {
@@ -46,6 +40,54 @@ function walkMarkdown(root, rel) {
     out.push(...walkMarkdown(root, path.join(rel, name)));
   }
   return out;
+}
+
+function toPosix(relPath) {
+  return relPath.split(path.sep).join('/');
+}
+
+function isHistoryDoc(rel) {
+  const posix = toPosix(rel);
+  return HISTORY_DOC_RELS.has(posix) || posix.startsWith('docs/adr/') || posix.startsWith('specs/') || posix.startsWith('reports/');
+}
+
+function resolveRepoMarkdownLink(fromRel, href) {
+  let target = href.trim().split(/\s+/)[0].replace(/^<|>$/g, '');
+  if (!target || target.startsWith('#') || /^(https?:|mailto:)/i.test(target)) return null;
+  target = target.split('#')[0];
+  if (!target.endsWith('.md')) return null;
+  return toPosix(path.normalize(path.join(path.dirname(fromRel), target)));
+}
+
+function markdownLinksInFile(root, rel) {
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) return [];
+  const text = fs.readFileSync(abs, 'utf8');
+  const links = [];
+  for (const match of text.matchAll(/\[[^\]]*]\(([^)]+)\)/g)) {
+    const resolved = resolveRepoMarkdownLink(rel, match[1]);
+    if (resolved) links.push(resolved);
+  }
+  return links;
+}
+
+export function currentDocsFromIndex(root = REPO_ROOT) {
+  const docs = new Set(ROOT_CURRENT_DOCS);
+  for (const linked of markdownLinksInFile(root, 'docs/README.md')) {
+    if (!isHistoryDoc(linked)) docs.add(linked);
+  }
+  const queue = [...docs];
+  while (queue.length > 0) {
+    const rel = queue.pop();
+    for (const linked of markdownLinksInFile(root, rel)) {
+      if (isHistoryDoc(linked) || docs.has(linked)) continue;
+      if (linked.startsWith('docs/architecture/') || linked.startsWith('docs/cloud/')) {
+        docs.add(linked);
+        queue.push(linked);
+      }
+    }
+  }
+  return [...docs].sort();
 }
 
 export function collectBrokenLinks(root = REPO_ROOT) {
@@ -85,7 +127,8 @@ export function checkCurrentDocs(root = REPO_ROOT) {
     errors.push('CLAUDE.md must not exist');
   }
 
-  for (const rel of CURRENT_DOCS) {
+  const currentDocs = currentDocsFromIndex(root);
+  for (const rel of currentDocs) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) {
       errors.push(`missing current doc ${rel}`);
@@ -130,5 +173,12 @@ describe('sdd current docs and relative links', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('treats docs/README.md index targets as current docs', () => {
+    const current = currentDocsFromIndex(REPO_ROOT);
+    assert.ok(current.includes('docs/architecture/overview.md'));
+    assert.ok(current.includes('docs/cloud/README.md'));
+    assert.equal(current.includes('CHANGELOG.md'), false);
   });
 });
