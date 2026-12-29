@@ -98,7 +98,7 @@ export function checkVerifySddFeatureSplit(root) {
   if (!fs.existsSync(canonicalAbs)) {
     return { ok: false, errors: [`missing ${canonicalRel}/`] };
   }
-  const canonicalFiles = walkFiles(canonicalAbs);
+  const canonicalFiles = walkFiles(canonicalAbs, '', errors);
 
   for (const hostRel of VERIFY_SDD_HOST_RELS) {
     const hostAbs = path.join(root, hostRel);
@@ -143,7 +143,7 @@ export function checkVerifySddFeatureSplit(root) {
       }
     }
 
-    const hostFiles = walkFiles(hostAbs);
+    const hostFiles = walkFiles(hostAbs, '', errors);
     if (canonicalFiles.join('\n') !== hostFiles.join('\n')) {
       errors.push(`${hostRel} file set differs from ${canonicalRel}`);
       continue;

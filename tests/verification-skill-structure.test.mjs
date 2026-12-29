@@ -179,7 +179,7 @@ export function checkVerifySdd(root) {
     return { ok: false, errors: [`missing ${canonicalRel}/`] };
   }
 
-  const canonicalFiles = walkFiles(canonicalAbs);
+  const canonicalFiles = walkFiles(canonicalAbs, '', errors);
   if (canonicalFiles.length === 0) {
     errors.push(`${canonicalRel}/ contains no files`);
   }
@@ -237,7 +237,7 @@ export function checkVerifySdd(root) {
           }
         }
       }
-      const featureFiles = walkFiles(featuresAbs).filter(
+      const featureFiles = walkFiles(featuresAbs, '', errors).filter(
         (rel) => rel.endsWith('.md') && path.basename(rel).toLowerCase() !== 'readme.md',
       );
       if (featureFiles.length === 0) {
@@ -260,7 +260,7 @@ export function checkVerifySdd(root) {
       errors.push(`${hostRel}/SKILL.md declares Status: VERIFIED without a valid evidence record (Commit, Exit status: 0, fail 0)`);
     }
 
-    const hostFiles = walkFiles(hostAbs);
+    const hostFiles = walkFiles(hostAbs, '', errors);
     if (canonicalFiles.join('\n') !== hostFiles.join('\n')) {
       errors.push(`${hostRel} file set differs from ${canonicalRel}`);
       continue;
@@ -340,6 +340,11 @@ describe('sdd verification skill structure', () => {
       fs.writeFileSync(formalAbs, `${origFormal}\nYou must sha256-pin every source file.\n`, 'utf8');
       assert.equal(checkReferenceFiles(tmp).ok, false, 'contradictory sha256 pinning must fail');
       fs.writeFileSync(formalAbs, origFormal, 'utf8');
+
+      fs.symlinkSync('SKILL.md', path.join(tmp, '.claude/skills/verify-sdd/extra.md'));
+      const symlinkResult = checkVerifySdd(tmp);
+      assert.equal(symlinkResult.ok, false, 'extra verify-sdd symlink must fail');
+      assert.match(symlinkResult.errors.join('\n'), /symlink|file set differs/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
