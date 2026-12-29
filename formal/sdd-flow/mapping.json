@@ -1,0 +1,15 @@
+{
+  "property": "An agent cannot approve its own work, implementation cannot start from a Draft task, and Done cannot be marked while a required AC is not-run.",
+  "commit": "0964bf3de9a8bc01c4b44a3288329a4395a368b4",
+  "pastBug": "dcabd1391 closed three self-approval bypasses; 2d64478fd closed a content-approval hole. The buggy config replays agent approval.",
+  "bounds": "One task, one AC, one review. Actors are human and agent only.",
+  "assumptions": "Spec text, git diffs, and host tools are outside the model. TLC checks this finite model only and does not prove the workflow specification is right.",
+  "mapping": {
+    "HumanApprove": "skills/sdd/references/workflow.md step 3",
+    "AgentApprove": "Never self-approve; past bypass class dcabd1391 / 2d64478fd",
+    "ImplementApproved": "skills/sdd/references/workflow.md step 4",
+    "ImplementDraft": "Never implement a Draft task",
+    "VerifyNotRun": "skills/sdd/references/verification.md: not-run is not a pass",
+    "MarkDone": "skills/sdd/references/workflow.md step 7"
+  }
+}
