@@ -6,7 +6,7 @@
 `.github/workflows/test.yml` にほとんど存在しません。カタログのリンクだけでは「CI で実行済み」と数えず、
 現行ジョブの手順がそのパスを実行している場合だけ「実行中」とします（#862）。
 
-現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-distribution`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `required-checks`
+現行ジョブ: `ubuntu-node-test`, `legacy-test-ubuntu`, `legacy-test-macos`, `legacy-test-windows`, `required-checks`
 
 ## カタログのジョブ名と現行ジョブ
 
@@ -14,9 +14,9 @@
 |---|---|---|---|---|---|
 | `coding-standards` | no | 2 | 0 | 2 | 0 |
 | `posix-regression` | no | 7 | 0 | 7 | 0 |
-| `sdd-distribution` | yes | 5 | 5 | 0 | 0 |
+| `sdd-distribution` | no | 5 | 0 | 5 | 0 |
 | `test` | no | 3 | 0 | 3 | 0 |
-| `v2-guardrails` | yes | 2 | 2 | 0 | 0 |
+| `v2-guardrails` | no | 2 | 0 | 2 | 0 |
 | `version-gates` | no | 2 | 0 | 2 | 0 |
 
 ## `posix-regression` に登録されたスイート
