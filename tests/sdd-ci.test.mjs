@@ -98,6 +98,13 @@ export function checkUbuntuCi(root = REPO_ROOT) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
 
+  const dependabot = fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8');
+  for (const needle of ['/mcp/', '/plugins/sdd-']) {
+    if (dependabot.includes(needle)) {
+      errors.push(`.github/dependabot.yml still updates retired directory ${needle}; edit .github/dependabot.yml`);
+    }
+  }
+
   return { ok: errors.length === 0, errors, remaining };
 }
 
@@ -113,5 +120,14 @@ describe('sdd Ubuntu-first CI', () => {
     const testYml = readUtf8('.github/workflows/test.yml');
     assert.equal(/runs-on:\s*(macos-latest|windows-latest)/.test(testYml), false);
     assert.equal(testYml.includes('v2-soft-guard.test.mjs'), false);
+  });
+
+  it('fails closed when Dependabot still updates deleted MCP or plugin directories', () => {
+    const result = checkUbuntuCi(REPO_ROOT);
+    assert.equal(
+      result.errors.some((error) => error.includes('.github/dependabot.yml still updates retired directory')),
+      false,
+      result.errors.join('\n'),
+    );
   });
 });
