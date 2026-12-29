@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { checkRetiredRuntime } from './sdd-distribution.test.mjs';
+import { HOST_SKILL_RELS } from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -38,7 +39,7 @@ describe('sdd-forge v3 self-fitness', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-fitness-'));
     try {
       fs.cpSync(path.join(REPO_ROOT, 'skills/sdd'), path.join(tmp, 'skills/sdd'), { recursive: true });
-      for (const host of ['.cursor/skills/sdd', '.claude/skills/sdd', '.agents/skills/sdd', '.github/skills/sdd']) {
+      for (const host of HOST_SKILL_RELS) {
         fs.cpSync(path.join(REPO_ROOT, host), path.join(tmp, host), { recursive: true });
       }
       fs.writeFileSync(path.join(tmp, 'install.sh'), '#!/bin/sh\n', 'utf8');

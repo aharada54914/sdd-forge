@@ -4,23 +4,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  CANONICAL_SKILL_REL,
+  HOST_SKILL_RELS,
+  VERIFY_SDD_HOST_RELS,
+  collectMarkdownLinks,
+  splitSentences,
+  stripFencedCodeBlocks,
+  toPosix,
+  walkFiles,
+} from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-export const CANONICAL_SKILL_REL = 'skills/sdd';
-export const HOST_SKILL_RELS = [
-  '.cursor/skills/sdd',
-  '.claude/skills/sdd',
-  '.agents/skills/sdd',
-  '.github/skills/sdd',
-];
-export const VERIFY_SDD_HOST_RELS = [
-  '.cursor/skills/verify-sdd',
-  '.claude/skills/verify-sdd',
-  '.agents/skills/verify-sdd',
-  '.github/skills/verify-sdd',
-];
+export { CANONICAL_SKILL_REL, HOST_SKILL_RELS, VERIFY_SDD_HOST_RELS };
 
 const REQUIRED_SECTIONS = ['Launch', 'Doctor', 'Drive', 'Evidence', 'Cleanup', 'Helpers'];
 const REQUIRED_FEATURE_HEADINGS = [
@@ -33,41 +31,6 @@ const REFERENCE_FILES = [
   path.join('references', 'verification-skill.md'),
   path.join('references', 'formal-verification.md'),
 ];
-const IGNORED_ENTRIES = new Set(['.DS_Store']);
-
-function toPosix(relPath) {
-  return relPath.split(path.sep).join('/');
-}
-
-function walkFiles(absDir, relBase = '') {
-  const out = [];
-  if (!fs.existsSync(absDir)) return out;
-  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-    if (IGNORED_ENTRIES.has(entry.name)) continue;
-    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-    const abs = path.join(absDir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(abs, rel));
-    else out.push(rel);
-  }
-  return out.sort();
-}
-
-function stripFencedCodeBlocks(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const out = [];
-  let fence = null;
-  for (const line of lines) {
-    const m = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
-}
-
 function parseFrontmatter(markdown) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown);
   if (!match) return null;
@@ -82,18 +45,6 @@ function parseFrontmatter(markdown) {
     fields[key] = val;
   }
   return fields;
-}
-
-function collectMarkdownLinks(markdown) {
-  const body = stripFencedCodeBlocks(markdown);
-  return [...body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)].map((m) => m[1].trim());
-}
-
-function splitSentences(markdown) {
-  return stripFencedCodeBlocks(markdown)
-    .split(/(?<=[.!?])\s+|\r?\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 function hasNonEmptySection(markdown, title) {
@@ -228,7 +179,7 @@ export function checkVerifySdd(root) {
     return { ok: false, errors: [`missing ${canonicalRel}/`] };
   }
 
-  const canonicalFiles = walkFiles(canonicalAbs);
+  const canonicalFiles = walkFiles(canonicalAbs, '', errors);
   if (canonicalFiles.length === 0) {
     errors.push(`${canonicalRel}/ contains no files`);
   }
@@ -286,7 +237,7 @@ export function checkVerifySdd(root) {
           }
         }
       }
-      const featureFiles = walkFiles(featuresAbs).filter(
+      const featureFiles = walkFiles(featuresAbs, '', errors).filter(
         (rel) => rel.endsWith('.md') && path.basename(rel).toLowerCase() !== 'readme.md',
       );
       if (featureFiles.length === 0) {
@@ -309,7 +260,7 @@ export function checkVerifySdd(root) {
       errors.push(`${hostRel}/SKILL.md declares Status: VERIFIED without a valid evidence record (Commit, Exit status: 0, fail 0)`);
     }
 
-    const hostFiles = walkFiles(hostAbs);
+    const hostFiles = walkFiles(hostAbs, '', errors);
     if (canonicalFiles.join('\n') !== hostFiles.join('\n')) {
       errors.push(`${hostRel} file set differs from ${canonicalRel}`);
       continue;
@@ -389,6 +340,11 @@ describe('sdd verification skill structure', () => {
       fs.writeFileSync(formalAbs, `${origFormal}\nYou must sha256-pin every source file.\n`, 'utf8');
       assert.equal(checkReferenceFiles(tmp).ok, false, 'contradictory sha256 pinning must fail');
       fs.writeFileSync(formalAbs, origFormal, 'utf8');
+
+      fs.symlinkSync('SKILL.md', path.join(tmp, '.claude/skills/verify-sdd/extra.md'));
+      const symlinkResult = checkVerifySdd(tmp);
+      assert.equal(symlinkResult.ok, false, 'extra verify-sdd symlink must fail');
+      assert.match(symlinkResult.errors.join('\n'), /symlink|file set differs/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

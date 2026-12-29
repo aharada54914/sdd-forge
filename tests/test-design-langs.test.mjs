@@ -4,17 +4,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  CANONICAL_SKILL_REL,
+  HOST_SKILL_RELS,
+  collectMarkdownLinks,
+  stripFencedCodeBlocks,
+  toPosix,
+} from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-export const CANONICAL_SKILL_REL = 'skills/sdd';
-export const HOST_SKILL_RELS = [
-  '.cursor/skills/sdd',
-  '.claude/skills/sdd',
-  '.agents/skills/sdd',
-  '.github/skills/sdd',
-];
+export { CANONICAL_SKILL_REL, HOST_SKILL_RELS };
 export const LANGUAGE_NOTES = [
   'typescript',
   'web',
@@ -35,32 +36,12 @@ const LANG_DIR_REL = path.join('references', 'languages');
 const VERIFICATION_REL = path.join('references', 'verification.md');
 const IGNORED_ENTRIES = new Set(['.DS_Store']);
 
-function toPosix(relPath) {
-  return relPath.split(path.sep).join('/');
-}
-
 function readUtf8(absPath) {
   return fs.readFileSync(absPath, 'utf8');
 }
 
-function stripFencedCodeBlocks(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const out = [];
-  let fence = null;
-  for (const line of lines) {
-    const m = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
-}
-
 function markdownLinks(body) {
-  return [...stripFencedCodeBlocks(body).matchAll(/\[[^\]]*]\(([^)]+)\)/g)].map((match) => match[1].trim());
+  return collectMarkdownLinks(body);
 }
 
 function extractSection(markdown, title) {
