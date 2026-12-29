@@ -2171,6 +2171,19 @@
         "verification"
       ],
       "reason": "PR 3: asserts verification-skill.md and formal-verification.md exist, verify-sdd is identical at the four host skill paths, required Launch/Doctor/Drive/Evidence/Cleanup/Helpers sections and a non-empty features/ map are present, and DRAFT remains unless an evidence record exists."
+    },
+    {
+      "path": "tests/test-design-structure.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "sdd-distribution"
+      ],
+      "scope": [
+        "plugin-distribution",
+        "skills",
+        "verification"
+      ],
+      "reason": "PR 4: asserts verification.md covers layer choice, reached/target journey coverage, exploratory candidates, and human-adopted history proposals, and that verify-sdd features split into smoke, journey, and failure-recovery on all host copies."
     }
   ],
   "profiles": {
