@@ -28,6 +28,10 @@ describe('sdd-forge v3 self-fitness', () => {
     assert.equal(fs.existsSync(path.join(REPO_ROOT, 'CLAUDE.md')), false);
     const lines = agentsText.trimEnd().split('\n').length;
     assert.ok(lines <= 100, `Root AGENTS.md has ${lines} lines; must be <= 100`);
+    const conv = fs.readFileSync(path.join(REPO_ROOT, 'docs/coding-conventions.md'), 'utf8');
+    for (const rule of ['R-01', 'R-02', 'R-03', 'R-04', 'R-05']) {
+      assert.match(conv, new RegExp(`\\b${rule}\\b`));
+    }
   });
 
   it('checks the pinned README release line within the first five lines', () => {

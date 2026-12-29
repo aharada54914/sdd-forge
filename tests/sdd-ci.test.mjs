@@ -97,6 +97,16 @@ export function checkUbuntuCi(root = REPO_ROOT) {
   if (remaining.length === 0) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
+  for (const rel of remaining) {
+    const name = path.basename(rel);
+    const text = fs.readFileSync(path.join(root, rel), 'utf8');
+    if (name.includes('ssot-unification') || name.includes('v22')) {
+      errors.push(`${rel} is a leftover v2 SSOT suite in the CI glob; delete ${rel}`);
+    }
+    if (rel !== 'tests/sdd-ci.test.mjs' && (text.includes('scripts/sync-ssot.mjs') || text.includes('verification-catalog-status'))) {
+      errors.push(`${rel} still treats sync-ssot or the verification catalog as a CI gate; CI runs node --test tests/*.test.mjs`);
+    }
+  }
 
   return { ok: errors.length === 0, errors, remaining };
 }
