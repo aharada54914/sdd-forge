@@ -18,11 +18,13 @@ export const HOST_SKILL_RELS = [
 
 const WORKFLOW_REL = path.join('references', 'workflow.md');
 const SPEC_REL = path.join('references', 'spec.md');
+const VERIFICATION_REL = path.join('references', 'verification.md');
 
 const FORBIDDEN_DEPENDENCIES = [
   'hooks?',
   'locks?',
   'hash[- ]sealing',
+  'hash[- ]pinning',
   'hash baselines?',
   'factory metrics?',
   'evidence signing',
@@ -252,6 +254,161 @@ function copySkillFixture(srcRoot, dstRoot) {
   }
 }
 
+function readSkillMarkdown(root, innerRel) {
+  const abs = skillFile(root, CANONICAL_SKILL_REL, innerRel);
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return null;
+  return readUtf8(abs);
+}
+
+export function checkImpactAndVerificationScope(root) {
+  const errors = [];
+  const spec = readSkillMarkdown(root, SPEC_REL);
+  const workflow = readSkillMarkdown(root, WORKFLOW_REL);
+  if (spec == null) errors.push(`missing ${CANONICAL_SKILL_REL}/${SPEC_REL.split(path.sep).join('/')}`);
+  if (workflow == null) errors.push(`missing ${CANONICAL_SKILL_REL}/${WORKFLOW_REL.split(path.sep).join('/')}`);
+  if (errors.length > 0) return { ok: false, errors };
+
+  if (!/^## Impact and Verification Scope\s*$/m.test(spec)) {
+    errors.push('spec.md must name optional ## Impact and Verification Scope in design.md');
+  }
+  for (const [label, re] of [
+    ['what changes', /what changes/i],
+    ['affected callers, users, or adjacent features', /affected callers[\s\S]{0,80}users[\s\S]{0,80}adjacent features/i],
+    ['existing tests or journeys to re-run', /existing tests[\s\S]{0,40}journeys to re-run/i],
+    ['what will NOT be checked this time', /will NOT be checked this time/i],
+  ]) {
+    if (!re.test(spec)) errors.push(`spec.md Impact and Verification Scope must name ${label}`);
+  }
+  if (!/Impact and Verification Scope[\s\S]{0,240}ACs?/i.test(workflow)) {
+    errors.push('workflow.md pre-implementation check must review Impact and Verification Scope against the ACs');
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+function treatsSameSessionSelfReviewAsIndependent(markdown) {
+  for (const sentence of splitSentences(markdown)) {
+    if (
+      /\bsame-session self-review\b.{0,60}\b(?:counts as|is|equals|qualifies as)\b.{0,30}\bindependent\b/i.test(sentence) &&
+      !/\b(?:does not|do not|never|not|cannot)\b/i.test(sentence)
+    ) {
+      return true;
+    }
+    if (
+      /\bself-review\b.{0,40}\b(?:counts as|is)\b.{0,20}\bindependent review\b/i.test(sentence) &&
+      !/\b(?:does not|do not|never|not|cannot)\b/i.test(sentence)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function checkIndependentReviewDefinition(root) {
+  const errors = [];
+  const workflow = readSkillMarkdown(root, WORKFLOW_REL);
+  const verification = readSkillMarkdown(root, VERIFICATION_REL);
+  if (workflow == null) errors.push(`missing ${CANONICAL_SKILL_REL}/${WORKFLOW_REL.split(path.sep).join('/')}`);
+  if (verification == null) {
+    errors.push(`missing ${CANONICAL_SKILL_REL}/${VERIFICATION_REL.split(path.sep).join('/')}`);
+  }
+  if (errors.length > 0) return { ok: false, errors };
+
+  for (const [name, content] of [
+    ['workflow.md', workflow],
+    ['verification.md', verification],
+  ]) {
+    if (!/separate session(?:\/context| or context)?/i.test(content)) {
+      errors.push(`${name} must define independent review as a separate session or context`);
+    }
+    if (!/same-session self-review does not count/i.test(content)) {
+      errors.push(`${name} must state that same-session self-review does not count`);
+    }
+    if (!/different model is optional/i.test(content)) {
+      errors.push(`${name} must state that a different model is optional`);
+    }
+    if (!/ACs and execution results/i.test(content) || !/implementer(?:'s)? explanation/i.test(content)) {
+      errors.push(`${name} must require the reviewer to look at ACs and execution results, not the implementer's explanation`);
+    }
+    if (!/omissions/i.test(content) || !/missing ACs/i.test(content)) {
+      errors.push(`${name} must require checking for omissions such as missing ACs or journeys`);
+    }
+    if (treatsSameSessionSelfReviewAsIndependent(content)) {
+      errors.push(`${name} treats same-session self-review as independent`);
+    }
+    if (hasContradictoryReviewCount(content)) {
+      errors.push(`${name} adds a second review`);
+    }
+  }
+
+  if (!/Run exactly ONE independent review/i.test(workflow) || !/Do not add a second review loop/i.test(workflow)) {
+    errors.push('workflow.md must keep exactly one independent review');
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function checkBugFixRootCauseRouting(root) {
+  const errors = [];
+  const workflow = readSkillMarkdown(root, WORKFLOW_REL);
+  if (workflow == null) {
+    return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/${WORKFLOW_REL.split(path.sep).join('/')}`] };
+  }
+  if (!/## Spec changes after approval/i.test(workflow)) {
+    errors.push('workflow.md must keep ## Spec changes after approval');
+  }
+  if (!/bug fix[\s\S]{0,200}root cause[\s\S]{0,80}requirements[\s\S]{0,40}design[\s\S]{0,40}code/i.test(workflow)) {
+    errors.push('workflow.md must record whether a bug-fix root cause is in requirements, design, or code');
+  }
+  if (!/requirements or design[\s\S]{0,160}## Spec Amendments/i.test(workflow)) {
+    errors.push('workflow.md must route a requirements or design root cause through ## Spec Amendments');
+  }
+  if (!/instead of only patching code/i.test(workflow)) {
+    errors.push('workflow.md must not treat an upstream bug fix as a code-only patch');
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function checkApprovalConfirmationNote(root) {
+  const errors = [];
+  const spec = readSkillMarkdown(root, SPEC_REL);
+  if (spec == null) {
+    return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/${SPEC_REL.split(path.sep).join('/')}`] };
+  }
+  if (!/^## Approval\s*$/m.test(spec)) errors.push('spec.md must keep ## Approval');
+  if (!/Only a human writes `Approval: Approved`/i.test(spec)) {
+    errors.push('spec.md must keep approval human-only');
+  }
+  if (!/MAY add one optional line[\s\S]{0,80}what they checked and how/i.test(spec)) {
+    errors.push('spec.md must allow one optional line saying what the human checked and how');
+  }
+  if (hasContradictoryApproval(spec)) {
+    errors.push('spec.md contains text contradicting human-only approval');
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function checkNoHooksLocksOrHashPinning(root) {
+  const errors = [];
+  const files = [
+    ['SKILL.md', 'SKILL.md'],
+    ['workflow.md', WORKFLOW_REL],
+    ['spec.md', SPEC_REL],
+    ['verification.md', VERIFICATION_REL],
+  ];
+  for (const [label, innerRel] of files) {
+    const content = readSkillMarkdown(root, innerRel);
+    if (content == null) {
+      errors.push(`missing ${CANONICAL_SKILL_REL}/${typeof innerRel === 'string' ? innerRel : innerRel.split(path.sep).join('/')}`);
+      continue;
+    }
+    for (const term of ['hooks?', 'locks?', 'hash[- ]pinning', 'hash[- ]sealing']) {
+      if (mentionsAsRequirement(content, term)) {
+        errors.push(`${label} mentions ${term} as a requirement`);
+      }
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 describe('sdd lighter workflow docs', () => {
   it('requires workflow.md, spec.md, and SKILL.md to state core SDD rules per file without contradictions', () => {
     const result = checkWorkflowDocs(REPO_ROOT);
@@ -299,6 +456,71 @@ describe('sdd lighter workflow docs', () => {
       );
       const benign = checkWorkflowDocs(tmp);
       assert.equal(benign.ok, true, benign.errors.join('\n'));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('sdd lightweight impact, review, and approval additions', () => {
+  it('design.md guidance names impact and verification scope before implementation', () => {
+    const result = checkImpactAndVerificationScope(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('workflow defines independent review as a separate session and keeps exactly one review', () => {
+    const result = checkIndependentReviewDefinition(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('fails if text treats same-session self-review as independent or adds a second review', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-review-neg-'));
+    try {
+      copySkillFixture(REPO_ROOT, tmp);
+      const workflowPath = skillFile(tmp, CANONICAL_SKILL_REL, WORKFLOW_REL);
+      const origWorkflow = readUtf8(workflowPath);
+
+      fs.writeFileSync(
+        workflowPath,
+        `${origWorkflow}\nSame-session self-review counts as independent review.\n`,
+        'utf8',
+      );
+      assert.equal(
+        checkIndependentReviewDefinition(tmp).ok,
+        false,
+        'same-session self-review treated as independent must fail',
+      );
+
+      fs.writeFileSync(workflowPath, `${origWorkflow}\nRun a second independent review.\n`, 'utf8');
+      assert.equal(checkIndependentReviewDefinition(tmp).ok, false, 'adding a second review must fail');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('bug fix root cause in requirements or design routes to Spec Amendments', () => {
+    const result = checkBugFixRootCauseRouting(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('spec.md keeps approval human-only and allows an optional confirmation note', () => {
+    const result = checkApprovalConfirmationNote(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('new sdd text does not make hooks, locks, or hash pinning a requirement', () => {
+    const result = checkNoHooksLocksOrHashPinning(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-forbid-neg-'));
+    try {
+      copySkillFixture(REPO_ROOT, tmp);
+      const workflowPath = skillFile(tmp, CANONICAL_SKILL_REL, WORKFLOW_REL);
+      const origWorkflow = readUtf8(workflowPath);
+      fs.writeFileSync(workflowPath, `${origWorkflow}\nHash pinning is required before Done.\n`, 'utf8');
+      assert.equal(checkNoHooksLocksOrHashPinning(tmp).ok, false, 'requiring hash pinning must fail');
+      fs.writeFileSync(workflowPath, `${origWorkflow}\nHooks are required for independent review.\n`, 'utf8');
+      assert.equal(checkNoHooksLocksOrHashPinning(tmp).ok, false, 'requiring hooks must fail');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
