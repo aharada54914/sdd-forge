@@ -1,8 +1,0 @@
-description = "Implement approved SDD Core tasks under lightweight soft guardrails and verify through sdd-gate to Done."
-prompt = """
-Read and execute the skill instructions at `skills/ship/SKILL.md` (relative to this Gemini extension root).
-
-Arguments: {{args}}
-
-Record the spec baseline with `record-spec-baseline.mjs` if missing (it keeps an existing baseline and reports EXISTING; pass --rerecord only for a human-agreed re-baseline), never implement Draft tasks, and only transition tasks to Done through `sdd-gate`.
-"""

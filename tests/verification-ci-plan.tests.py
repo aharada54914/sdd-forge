@@ -296,8 +296,8 @@ class PlanningTests(GitFixture):
 
     def test_shared_unknown_empty_and_untrusted_source(self):
         for path in ('tests/verification-impact.py', 'tests/verification-catalog.json',
-                     '.github/workflows/test.yml', 'install.sh', 'contracts/example.json',
-                     'AGENTS.md', 'plugins/example/SKILL.md', 'human-copy/example.md',
+                     '.github/workflows/test.yml', 'README.md', 'contracts/example.json',
+                     'AGENTS.md', 'skills/sdd/SKILL.md', 'human-copy/example.md',
                      'reports/bound.json', 'unknown.txt'):
             self.git('checkout', '-q', self.head)
             self.write(path, (self.root / path).read_text() + '\n' if (self.root / path).exists() else 'data')
@@ -1332,7 +1332,7 @@ def prepared_verifier(needs):
          'uses': 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
          'with': {'ref': '${{ github.sha }}', 'fetch-depth': 0, 'persist-credentials': False}},
         {'name': 'Install structural YAML parser', 'shell': 'bash',
-         'run': 'npm ci --prefix mcp/sdd-forge-mcp --ignore-scripts'},
+         'run': 'node --test tests/sdd-distribution.test.mjs'},
         {'name': 'Download original same-run CI plan', 'shell': 'bash',
          'env': {'GH_TOKEN': '${{ github.token }}',
                  'PLAN_ARTIFACT_NAME': '${{ needs.ci-plan.outputs.plan_artifact_name }}'},

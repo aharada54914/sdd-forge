@@ -357,8 +357,6 @@ export function checkHostCopies(root) {
   return { ok: errors.length === 0, errors };
 }
 
-const STAGING_LEGACY_SKILLS = new Set(['adversarial-review']);
-
 function hasOpenAiImplicitInvocationDisabled(yamlText) {
   let inPolicy = false;
   for (const rawLine of yamlText.split(/\r?\n/)) {
@@ -388,21 +386,7 @@ export function checkRootSkillsBoundary(root) {
   for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     if (entry.name === 'sdd') continue;
-    if (!STAGING_LEGACY_SKILLS.has(entry.name)) {
-      errors.push(`unexpected root skill directory skills/${entry.name}/ (only sdd and pre-PR-6 staged legacy skills allowed)`);
-      continue;
-    }
-    const skillMd = path.join(skillsDir, entry.name, 'SKILL.md');
-    if (fs.existsSync(skillMd)) {
-      const fields = parseSkillFrontmatter(fs.readFileSync(skillMd, 'utf8'));
-      if (fields['disable-model-invocation'] !== 'true') {
-        errors.push(`staged legacy skill skills/${entry.name}/SKILL.md must set disable-model-invocation: true until PR 6 deletes it`);
-      }
-    }
-    const openaiYaml = path.join(skillsDir, entry.name, 'agents', 'openai.yaml');
-    if (!fs.existsSync(openaiYaml) || !hasOpenAiImplicitInvocationDisabled(fs.readFileSync(openaiYaml, 'utf8'))) {
-      errors.push(`staged legacy skill skills/${entry.name}/agents/openai.yaml must set policy.allow_implicit_invocation: false until PR 6 deletes it`);
-    }
+    errors.push(`unexpected root skill directory skills/${entry.name}/ (only sdd is allowed)`);
   }
   return { ok: errors.length === 0, errors };
 }
@@ -658,33 +642,16 @@ describe('sdd Markdown plugin distribution', () => {
     }
   });
 
-  it('guards root skills/ boundary so staged legacy skills cannot implicitly invoke', () => {
+  it('guards root skills/ boundary so only skills/sdd remains', () => {
     const live = checkRootSkillsBoundary(REPO_ROOT);
     assert.equal(live.ok, true, live.errors.join('\n'));
 
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-dist-boundary-'));
     try {
       copyDistributionFixture(REPO_ROOT, tmp);
-      const legacyDir = path.join(tmp, 'skills/adversarial-review');
-      fs.mkdirSync(path.join(legacyDir, 'agents'), { recursive: true });
-      fs.writeFileSync(
-        path.join(legacyDir, 'SKILL.md'),
-        '---\nname: adversarial-review\ndescription: legacy\n---\n# Legacy\n',
-        'utf8',
-      );
-      fs.writeFileSync(
-        path.join(legacyDir, 'agents/openai.yaml'),
-        'policy:\n  allow_implicit_invocation: true # allow_implicit_invocation: false\n',
-        'utf8',
-      );
-      const broken = checkRootSkillsBoundary(tmp);
-      assert.equal(broken.ok, false, 'legacy skill without disable-model-invocation and false YAML must fail');
-      assert.match(broken.errors.join('\n'), /disable-model-invocation/);
-      assert.match(broken.errors.join('\n'), /allow_implicit_invocation/);
-
-      fs.mkdirSync(path.join(tmp, 'skills/unexpected-skill'), { recursive: true });
+      fs.mkdirSync(path.join(tmp, 'skills/adversarial-review'), { recursive: true });
       const extra = checkRootSkillsBoundary(tmp);
-      assert.equal(extra.ok, false, 'unexpected root skill directory must fail');
+      assert.equal(extra.ok, false, 'legacy or unexpected root skill directory must fail');
       assert.match(extra.errors.join('\n'), /unexpected root skill directory/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
