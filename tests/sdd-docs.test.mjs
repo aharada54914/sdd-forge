@@ -105,6 +105,33 @@ export function checkCurrentDocs(root = REPO_ROOT) {
     errors.push('docs/verification.md must name CI node --test tests/*.test.mjs as the source of truth');
   }
 
+  const testsAgents = fs.readFileSync(path.join(root, 'tests/AGENTS.md'), 'utf8');
+  if (!/node --test tests\/\*\.test\.mjs/.test(testsAgents)) {
+    errors.push('tests/AGENTS.md must name CI node --test tests/*.test.mjs as the source of truth');
+  }
+  if (/sync-ssot\.mjs --check/.test(testsAgents)) {
+    errors.push('tests/AGENTS.md must not tell agents to verify sync-ssot before opening a PR; CI runs node --test tests/*.test.mjs');
+  }
+
+  const workflowRels = [
+    'skills/sdd/references/workflow.md',
+    '.cursor/skills/sdd/references/workflow.md',
+    '.claude/skills/sdd/references/workflow.md',
+    '.agents/skills/sdd/references/workflow.md',
+    '.github/skills/sdd/references/workflow.md',
+  ];
+  for (const rel of workflowRels) {
+    const abs = path.join(root, rel);
+    if (!fs.existsSync(abs)) {
+      errors.push(`missing ${rel}`);
+      continue;
+    }
+    const text = fs.readFileSync(abs, 'utf8');
+    if (/while v2 is active|quality-gate/.test(text)) {
+      errors.push(`${rel} still describes v2 quality-gate Done rules; Done comes from verification results`);
+    }
+  }
+
   return { ok: errors.length === 0, errors };
 }
 
