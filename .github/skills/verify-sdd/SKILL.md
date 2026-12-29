@@ -1,31 +1,32 @@
 ---
 name: verify-sdd
-description: Drive this repository's /sdd Markdown plugin the way a maintainer does and capture evidence.
+description: Install the /sdd plugin into a host layout, drive a sample project, and capture evidence.
 ---
 
 # Verify sdd-forge
 
-Status: VERIFIED
+Status: DRAFT
 
-This skill was run end-to-end and its evidence is recorded at `reports/verify-sdd/evidence.md`, which survives Cleanup. Set the status line above to `Status: DRAFT` whenever that evidence record is missing or stale.
+Set this line to `Status: VERIFIED` only after an end-to-end run records evidence at `reports/verify-sdd/evidence.md`.
 
 ## Launch
 
-No long-running process is required. Work from the repository root. Ready means `skills/sdd/SKILL.md`, the four host copies, and `tests/` are readable.
+Work from the repository root. Create a temporary sample project and install `skills/sdd/` into `.cursor/skills/sdd/`, `.claude/skills/sdd/`, `.agents/skills/sdd/`, and `.github/skills/sdd/`. Ready means the installed Cursor `SKILL.md` is readable.
 
 ## Doctor
 
-Run `node --version` and confirm `skills/sdd/SKILL.md` exists. This check is read-only.
+Confirm `skills/sdd/SKILL.md` exists in the repository and that the installed sample-project skill still states `Only a human writes \`Approval: Approved\``. This check is read-only against the repository.
 
 ## Drive
 
-Drive one mapped feature for an initial proof, or every mapped feature during maintenance, using the documented commands rather than ad-hoc scripts.
+Drive one mapped feature for an initial proof, or every mapped feature during maintenance.
 
 | Scenario | Command |
 | --- | --- |
-| smoke | `node --test tests/sdd-distribution.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` |
-| journey | `node --test tests/sdd-workflow.test.mjs` |
-| failure-recovery | `node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` |
+| smoke | `node .cursor/skills/verify-sdd/drive.mjs smoke` |
+| journey | `node .cursor/skills/verify-sdd/drive.mjs journey` |
+| failure-recovery | `node .cursor/skills/verify-sdd/drive.mjs failure-recovery` |
+| all | `node .cursor/skills/verify-sdd/drive.mjs all` |
 
 ## Evidence
 
@@ -33,11 +34,15 @@ Record the commit, command, exit status, pass/fail counts, and cleanup result un
 
 ## Cleanup
 
-Remove only temporary directories this run created (including fixture temp dirs cleaned in test `finally` blocks). Never kill by process name. Never delete evidence.
+Remove only the temporary sample-project directory this run created. Never kill by process name. Never delete evidence.
 
 ## Helpers
 
-No helper script ships with this skill. Invoke the commands in Drive directly.
+Run the sample-project driver from the repository root:
+
+```sh
+node .cursor/skills/verify-sdd/drive.mjs all
+```
 
 ## Features
 

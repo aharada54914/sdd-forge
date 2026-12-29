@@ -302,6 +302,13 @@ export function checkVerifySdd(root) {
       }
     }
 
+    if (!skill.includes('node .cursor/skills/verify-sdd/drive.mjs') && hostRel === canonicalRel) {
+      errors.push(`${hostRel}/SKILL.md Drive must install /sdd into a host layout with drive.mjs`);
+    }
+    if (hostRel === canonicalRel && !fs.existsSync(path.join(hostAbs, 'drive.mjs'))) {
+      errors.push(`${hostRel}/drive.mjs is missing`);
+    }
+
     const statusMatch = /^Status:[ \t]*(DRAFT|VERIFIED)[ \t]*$/m.exec(stripFencedCodeBlocks(skill));
     if (!statusMatch) {
       errors.push(`${hostRel}/SKILL.md must declare an explicit "Status: DRAFT" or "Status: VERIFIED" line`);

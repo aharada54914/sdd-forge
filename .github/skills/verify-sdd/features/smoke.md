@@ -1,20 +1,20 @@
 # smoke
 
-Smoke checks that the `/sdd` plugin distribution and common test-design references are present and consistent across all hosts.
+Smoke installs `/sdd` into a sample project's host skill directories and checks the copies.
 
 ## Sub-features
 
-- smoke: manifests share one name and version, SKILL.md and reference links resolve, host copies stay identical, and common test-design rules are present
+- smoke: copy `skills/sdd/` into the four host layouts and confirm `SKILL.md` plus `references/workflow.md` are present and identical
 
 ## How to get to it (user POV)
 
-- From the repository root, run the documented Node test command.
+- Copy or install this repository as a plugin, then open `/sdd` from the host skill directory.
 
-## Driving it with node --test
+## Driving it with drive.mjs
 
 Preconditions: Node and a checkout of this repository.
 
-- Run `node --test tests/sdd-distribution.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` and observe the pass count and exit status.
+- Run `node .cursor/skills/verify-sdd/drive.mjs smoke` and observe `ok smoke`.
 
 ## Gotchas
 

@@ -1,20 +1,20 @@
 # failure-recovery
 
-Failure and recovery checks for the `/sdd` plugin: manifest/copy drift, broken links, symlinks, reversed workflow/test-design rules, missing features, and missing or empty evidence records.
+Failure and recovery checks keep Draft closed, reject a missing AC, and keep `not-run` from becoming `verified`.
 
 ## Sub-features
 
-- failure-recovery: fail-closed fixture tests reject manifest version drift, host copy drift, broken links, symlinks, reversed rules, missing feature buckets, and `Status: VERIFIED` without valid evidence
+- failure-recovery: the installed skill still forbids self-approval, a spec without `AC-NNN` stays incomplete, and a `not-run` report stays `unverified`
 
 ## How to get to it (user POV)
 
-- From the repository root, run the documented Node test commands that include fail-closed fixture cases.
+- If approval, ACs, or verification results are missing, `/sdd` stops instead of marking Done.
 
-## Driving it with node --test
+## Driving it with drive.mjs
 
-Preconditions: Node and a checkout of this repository.
+Preconditions: the sample project already has `/sdd` installed in the host layouts.
 
-- Run `node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` and observe that every fail-closed fixture passes and cleans up its temp directory.
+- Run `node .cursor/skills/verify-sdd/drive.mjs failure-recovery` and observe `ok failure-recovery`.
 
 ## Gotchas
 

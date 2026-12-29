@@ -1,23 +1,23 @@
 # journey
 
-Workflow documentation structure checks derived from the `/sdd` acceptance criteria: write a spec, keep human-only approval, and verify against ACs.
+Journey writes a sample spec, keeps Draft closed, accepts a human `Approval: Approved`, implements the sample change, and records a verification report.
 
 ## Sub-features
 
-- journey: `workflow.md`, `spec.md`, and `SKILL.md` state REQ/AC/OQ, Spec Amendments with re-approval, human-only approval, `not-run` vs `failed`, and single independent review without contradictions
+- journey: sample `specs/sample-feature/` goes through Draft, human approval, implementation, and `verified` only after AC-001 passed
 
 ## How to get to it (user POV)
 
-- From the repository root, run the documented Node test command.
+- After installing `/sdd`, write `specs/<feature>/`, wait for a human approval, implement one task, and verify ACs.
 
-## Driving it with node --test
+## Driving it with drive.mjs
 
-Preconditions: Node and a checkout of this repository.
+Preconditions: the sample project already has `/sdd` installed in the host layouts.
 
-- Run `node --test tests/sdd-workflow.test.mjs` and observe the pass count and exit status.
+- Run `node .cursor/skills/verify-sdd/drive.mjs journey` and observe `ok journey`.
 
 ## Gotchas
 
-- This suite verifies Markdown structure and rule invariants; live interactive journeys inside each AI host remain `not-run` until exercised in that host.
+- Live interactive journeys inside each AI host remain `not-run` until exercised in that host.
 - `not-run` is distinct from `failed`.
 - Report journey coverage as `reached / target`. If the denominator is unknown, do not output a percentage.
