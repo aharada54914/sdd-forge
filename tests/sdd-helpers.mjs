@@ -32,7 +32,10 @@ export function assertRegularFileOrDir(absPath, relLabel, errors) {
   return stat;
 }
 
-export function walkFiles(absDir, relBase = '', errors = []) {
+export function walkFiles(absDir, relBase = '', errors) {
+  if (!Array.isArray(errors)) {
+    throw new Error('walkFiles requires an errors array; pass the check errors so rejected entries cannot be dropped');
+  }
   const out = [];
   if (!fs.existsSync(absDir)) return out;
   const dirStat = assertRegularFileOrDir(absDir, relBase || absDir, errors);
@@ -111,6 +114,12 @@ export function checkSharedTestHelpers(root) {
     for (const [helper, pattern] of SHARED_HELPER_DECLS) {
       if (pattern.test(text)) {
         errors.push(`${rel} redeclares ${helper}; import it from ${helperRel}`);
+      }
+    }
+    for (const match of text.matchAll(/\bwalkFiles\(([^)]*)\)/g)) {
+      const args = match[1].split(',').map((part) => part.trim()).filter(Boolean);
+      if (args.length < 3) {
+        errors.push(`${rel} calls walkFiles without an errors array; pass the check errors so rejected entries cannot be dropped`);
       }
     }
   }
