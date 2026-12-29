@@ -207,7 +207,6 @@ export function checkVerifySdd(root) {
       }
     }
 
-    // Validate relative links in SKILL.md
     for (const link of collectMarkdownLinks(skill)) {
       const target = link.split('#')[0];
       if (!target || /^[a-z]+:/i.test(target)) continue;
@@ -308,24 +307,20 @@ describe('sdd verification skill structure', () => {
     try {
       copyVerificationFixture(REPO_ROOT, tmp);
 
-      // 1. Deleting evidence.md must fail even when prose mentions DRAFT
       const evidenceAbs = path.join(tmp, 'reports/verify-sdd/evidence.md');
       const origEvidence = fs.readFileSync(evidenceAbs, 'utf8');
       fs.unlinkSync(evidenceAbs);
       assert.equal(checkVerifySdd(tmp).ok, false, 'deleting evidence.md must fail for Status: VERIFIED');
 
-      // 2. Empty evidence.md must fail
       fs.writeFileSync(evidenceAbs, '\n', 'utf8');
       assert.equal(checkVerifySdd(tmp).ok, false, 'empty evidence.md must fail for Status: VERIFIED');
       fs.writeFileSync(evidenceAbs, origEvidence, 'utf8');
 
-      // 3. Removing frontmatter must fail
       const cursorSkillAbs = path.join(tmp, '.cursor/skills/verify-sdd/SKILL.md');
       const origSkill = fs.readFileSync(cursorSkillAbs, 'utf8');
       fs.writeFileSync(cursorSkillAbs, origSkill.replace(/^---[\s\S]*?---\r?\n/, ''), 'utf8');
       assert.equal(checkVerifySdd(tmp).ok, false, 'missing frontmatter must fail');
 
-      // 4. Headings only inside fenced code blocks must fail
       fs.writeFileSync(
         cursorSkillAbs,
         '---\nname: verify-sdd\ndescription: x\n---\nStatus: DRAFT\n~~~\n## Launch\n## Doctor\n## Drive\n## Evidence\n## Cleanup\n## Helpers\n~~~\n',
@@ -334,7 +329,6 @@ describe('sdd verification skill structure', () => {
       assert.equal(checkVerifySdd(tmp).ok, false, 'headings inside code fences must fail');
       fs.writeFileSync(cursorSkillAbs, origSkill, 'utf8');
 
-      // 5. Contradictory sha256 requirement in formal-verification.md must fail
       const formalAbs = path.join(tmp, 'skills/sdd/references/formal-verification.md');
       const origFormal = fs.readFileSync(formalAbs, 'utf8');
       fs.writeFileSync(formalAbs, `${origFormal}\nYou must sha256-pin every source file.\n`, 'utf8');

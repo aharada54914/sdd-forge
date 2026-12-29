@@ -230,7 +230,6 @@ describe('sdd language notes', () => {
     try {
       copyLanguageFixture(REPO_ROOT, tmp);
 
-      // 1. Replacing PBT section with "install one" must fail
       const goNoteAbs = path.join(tmp, CANONICAL_SKILL_REL, LANG_DIR_REL, 'go.md');
       const origGo = readUtf8(goNoteAbs);
       fs.writeFileSync(
@@ -241,20 +240,17 @@ describe('sdd language notes', () => {
       assert.equal(checkLanguageNotesContent(tmp).ok, false, 'installing PBT tool must fail');
       fs.writeFileSync(goNoteAbs, origGo, 'utf8');
 
-      // 2. Adding a non-md file to languages/ must fail
       const extraFile = path.join(tmp, CANONICAL_SKILL_REL, LANG_DIR_REL, 'evil.sh');
       fs.writeFileSync(extraFile, '#!/bin/sh\n', 'utf8');
       assert.equal(checkLanguageNotesContent(tmp).ok, false, 'non-md file in languages/ must fail');
       fs.unlinkSync(extraFile);
 
-      // 3. Bare path text instead of Markdown link in verification.md must fail
       const verAbs = path.join(tmp, CANONICAL_SKILL_REL, VERIFICATION_REL);
       const origVer = readUtf8(verAbs);
       fs.writeFileSync(verAbs, origVer.replace('[Go](languages/go.md)', 'languages/go.md'), 'utf8');
       assert.equal(checkLanguageNotesContent(tmp).ok, false, 'bare path instead of Markdown link must fail');
       fs.writeFileSync(verAbs, origVer, 'utf8');
 
-      // 4. Backlink resolving to a different host's verification.md must fail
       fs.writeFileSync(
         goNoteAbs,
         origGo.replace('../verification.md', '../../../../.cursor/skills/sdd/references/verification.md'),

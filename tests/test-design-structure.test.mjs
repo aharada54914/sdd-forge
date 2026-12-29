@@ -299,7 +299,6 @@ describe('sdd common test design', () => {
     try {
       copyTestDesignFixture(REPO_ROOT, tmp);
 
-      // 1. Deleting all 3 bucket files across all 4 hosts (leaving README.md) must fail
       for (const hostRel of VERIFY_SDD_HOST_RELS) {
         for (const bucket of FEATURE_BUCKETS) {
           fs.unlinkSync(path.join(tmp, hostRel, 'features', `${bucket}.md`));
@@ -307,14 +306,12 @@ describe('sdd common test design', () => {
       }
       assert.equal(checkVerifySddFeatureSplit(tmp).ok, false, 'deleting all 3 feature files must fail');
 
-      // Restore fixture and test legacy file reappearance
       copyTestDesignFixture(REPO_ROOT, tmp);
       for (const hostRel of VERIFY_SDD_HOST_RELS) {
         fs.writeFileSync(path.join(tmp, hostRel, 'features', 'plugin.distribution.md'), '# legacy\n', 'utf8');
       }
       assert.equal(checkVerifySddFeatureSplit(tmp).ok, false, 'legacy feature file must fail');
 
-      // 3. Inverting verification.md rule must fail
       const verAbs = path.join(tmp, CANONICAL_SKILL_REL, VERIFICATION_REL);
       const origVer = readUtf8(verAbs);
       fs.writeFileSync(

@@ -116,7 +116,6 @@ export function checkWorkflowDocs(root) {
   const spec = readUtf8(specAbs);
   const skill = readUtf8(skillAbs);
 
-  // Per-file checks on workflow.md
   for (const [label, re] of [
     ['REQ-NNN', /\bREQ-NNN\b/],
     ['AC-NNN', /\bAC-NNN\b/],
@@ -135,7 +134,6 @@ export function checkWorkflowDocs(root) {
     }
   }
 
-  // Per-file checks on spec.md
   for (const [label, re] of [
     ['requirements.md / design.md / tasks.md', /`requirements\.md`[\s\S]*`design\.md`[\s\S]*`tasks\.md`/],
     ['REQ-NNN / AC-NNN / OQ-NNN', /\bREQ-NNN\b[\s\S]*\bAC-NNN\b[\s\S]*\bOQ-NNN\b/],
@@ -152,7 +150,6 @@ export function checkWorkflowDocs(root) {
     }
   }
 
-  // Per-file checks on SKILL.md
   if (!/Only a human writes `Approval: Approved`[\s\S]*Never self-approve/i.test(skill)) {
     errors.push('SKILL.md must enforce human-only Approval: Approved and forbid self-approval');
   }
@@ -164,7 +161,6 @@ export function checkWorkflowDocs(root) {
     errors.push('SKILL.md must have a Markdown link to references/spec.md');
   }
 
-  // Contradiction and forbidden dependency checks on each file
   for (const [name, content] of [
     ['SKILL.md', skill],
     ['workflow.md', workflow],
@@ -393,30 +389,25 @@ describe('sdd lighter workflow docs', () => {
     try {
       copySkillFixture(REPO_ROOT, tmp);
 
-      // 1. Empty spec.md must fail
       const specPath = skillFile(tmp, CANONICAL_SKILL_REL, SPEC_REL);
       const origSpec = readUtf8(specPath);
       fs.writeFileSync(specPath, 'x\n', 'utf8');
       assert.equal(checkWorkflowDocs(tmp).ok, false, 'empty spec.md must fail');
       fs.writeFileSync(specPath, origSpec, 'utf8');
 
-      // 2. Contradicting human-only approval must fail
       const workflowPath = skillFile(tmp, CANONICAL_SKILL_REL, WORKFLOW_REL);
       const origWorkflow = readUtf8(workflowPath);
       fs.writeFileSync(workflowPath, `${origWorkflow}\nAn agent may write Approval: Approved.\n`, 'utf8');
       assert.equal(checkWorkflowDocs(tmp).ok, false, 'agent approval contradiction must fail');
 
-      // 3. Requiring hooks or locks (plural/article) must fail
       fs.writeFileSync(workflowPath, `${origWorkflow}\nHooks are required for every commit.\n`, 'utf8');
       assert.equal(checkWorkflowDocs(tmp).ok, false, 'requiring hooks must fail');
       fs.writeFileSync(workflowPath, `${origWorkflow}\nYou must install a lock first.\n`, 'utf8');
       assert.equal(checkWorkflowDocs(tmp).ok, false, 'requiring a lock must fail');
 
-      // 4. Equating not-run with failed must fail
       fs.writeFileSync(workflowPath, `${origWorkflow}\nTreat not-run as failed.\n`, 'utf8');
       assert.equal(checkWorkflowDocs(tmp).ok, false, 'treating not-run as failed must fail');
 
-      // 5. Legitimate negative prose and table locking must NOT false-positive
       fs.writeFileSync(
         workflowPath,
         `${origWorkflow}\nDo not require hooks. No lock is required. The migration must lock the table.\n`,
