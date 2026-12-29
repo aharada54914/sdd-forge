@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
+export const EXPECTED_PLUGIN_NAME = 'sdd-forge';
+
 export const MANIFEST_RELS = [
   'plugin.json',
   '.cursor-plugin/plugin.json',
@@ -25,6 +27,8 @@ export const HOST_SKILL_RELS = [
   '.github/skills/sdd',
 ];
 
+const IGNORED_ENTRIES = new Set(['.DS_Store']);
+
 function toPosix(relPath) {
   return relPath.split(path.sep).join('/');
 }
@@ -34,17 +38,50 @@ function readJson(absPath) {
   return JSON.parse(text);
 }
 
-function walkFiles(absDir, relBase = '') {
+function assertRegularFileOrDir(absPath, relLabel, errors) {
+  const stat = fs.lstatSync(absPath);
+  if (stat.isSymbolicLink()) {
+    errors.push(`${relLabel} must be a regular file or directory, not a symlink`);
+    return null;
+  }
+  return stat;
+}
+
+function walkFiles(absDir, relBase = '', errors = []) {
   const out = [];
   if (!fs.existsSync(absDir)) return out;
+  const dirStat = assertRegularFileOrDir(absDir, relBase || absDir, errors);
+  if (!dirStat || !dirStat.isDirectory()) return out;
+
   for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    if (IGNORED_ENTRIES.has(entry.name)) continue;
     const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
     const abs = path.join(absDir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(abs, rel));
-    else if (entry.isFile()) out.push(rel);
-    else out.push(rel);
+    const stat = assertRegularFileOrDir(abs, rel, errors);
+    if (!stat) continue;
+    if (stat.isDirectory()) {
+      out.push(...walkFiles(abs, rel, errors));
+    } else if (stat.isFile()) {
+      out.push(rel);
+    } else {
+      errors.push(`${rel} must be a regular file`);
+    }
   }
   return out.sort();
+}
+
+function stripInlineComment(value) {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (ch === '#' && !inSingle && !inDouble && (i === 0 || /\s/.test(value[i - 1]))) {
+      return value.slice(0, i).trim();
+    }
+  }
+  return value.trim();
 }
 
 export function parseSkillFrontmatter(markdown) {
@@ -57,26 +94,86 @@ export function parseSkillFrontmatter(markdown) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const sep = line.indexOf(':');
-    if (sep <= 0) continue;
+    if (sep <= 0) {
+      throw new Error(`SKILL.md frontmatter has malformed line: ${line}`);
+    }
     const key = line.slice(0, sep).trim();
-    let value = line.slice(sep + 1).trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(key)) {
+      throw new Error(`SKILL.md frontmatter has invalid key: ${key}`);
+    }
+    let value = stripInlineComment(line.slice(sep + 1).trim());
+    if (!value) {
+      throw new Error(`SKILL.md frontmatter key "${key}" must have a non-empty scalar value`);
+    }
+    if ((value.startsWith('[') && !value.endsWith(']')) || (value.startsWith('{') && !value.endsWith('}'))) {
+      throw new Error(`SKILL.md frontmatter key "${key}" has unclosed YAML flow collection`);
+    }
     if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
+      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
     ) {
       value = value.slice(1, -1);
+    } else if (value.startsWith('"') || value.startsWith("'")) {
+      throw new Error(`SKILL.md frontmatter key "${key}" has unclosed quote`);
     }
     fields[key] = value;
   }
   return fields;
 }
 
+export function stripFencedCodeBlocks(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const out = [];
+  let fence = null;
+  for (const line of lines) {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (m) {
+      if (!fence) fence = m[1][0];
+      else if (m[1][0] === fence) fence = null;
+      continue;
+    }
+    if (!fence) out.push(line);
+  }
+  return out.join('\n');
+}
+
 export function collectMarkdownLinks(markdown) {
   const links = [];
-  for (const match of markdown.matchAll(/\[[^\]]*]\(([^)]+)\)/g)) {
+  const body = stripFencedCodeBlocks(markdown);
+  for (const match of body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)) {
     links.push(match[1].trim());
   }
   return links;
+}
+
+function validateDeclaredSkillsPath(root, rel, skillsField, errors) {
+  if (skillsField === undefined) return;
+  const items = Array.isArray(skillsField)
+    ? skillsField
+    : typeof skillsField === 'string'
+      ? [skillsField]
+      : null;
+  if (!items || items.length === 0) {
+    errors.push(`${rel} skills field must be a non-empty string or string array`);
+    return;
+  }
+  const manifestDir = path.dirname(path.join(root, rel));
+  for (const entry of items) {
+    if (typeof entry !== 'string' || entry.trim().length === 0) {
+      errors.push(`${rel} skills entry must be a non-empty string`);
+      continue;
+    }
+    const candidateFromRoot = path.resolve(root, entry);
+    const candidateFromManifest = path.resolve(manifestDir, entry);
+    const resolved = fs.existsSync(candidateFromRoot)
+      ? candidateFromRoot
+      : fs.existsSync(candidateFromManifest)
+        ? candidateFromManifest
+        : null;
+    if (!resolved || !fs.statSync(resolved).isDirectory()) {
+      errors.push(`${rel} skills path "${entry}" does not resolve to an existing directory`);
+    }
+  }
 }
 
 export function checkManifests(root) {
@@ -88,6 +185,8 @@ export function checkManifests(root) {
       errors.push(`missing manifest: ${rel}`);
       continue;
     }
+    const stat = assertRegularFileOrDir(abs, rel, errors);
+    if (!stat || !stat.isFile()) continue;
     try {
       const data = readJson(abs);
       if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -96,10 +195,21 @@ export function checkManifests(root) {
       }
       if (typeof data.name !== 'string' || data.name.length === 0) {
         errors.push(`${rel} is missing a non-empty name`);
+      } else if (data.name !== EXPECTED_PLUGIN_NAME) {
+        errors.push(`${rel} name must be "${EXPECTED_PLUGIN_NAME}", got "${data.name}"`);
       }
       if (typeof data.version !== 'string' || data.version.length === 0) {
         errors.push(`${rel} is missing a non-empty version`);
       }
+      if (rel === '.codex-plugin/plugin.json') {
+        const shortDesc = data.interface?.shortDescription;
+        if (typeof shortDesc !== 'string' || shortDesc.length === 0) {
+          errors.push(`${rel} interface.shortDescription must be a non-empty string`);
+        } else if (shortDesc.length > 30) {
+          errors.push(`${rel} interface.shortDescription must be <= 30 chars, got ${shortDesc.length}`);
+        }
+      }
+      validateDeclaredSkillsPath(root, rel, data.skills, errors);
       parsed.push({ rel, name: data.name, version: data.version });
     } catch (err) {
       errors.push(`${rel} is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
@@ -120,10 +230,15 @@ export function checkManifests(root) {
 
 export function checkCanonicalSkill(root) {
   const errors = [];
+  const skillRootAbs = path.join(root, CANONICAL_SKILL_REL);
   const skillRel = `${CANONICAL_SKILL_REL}/SKILL.md`;
   const skillAbs = path.join(root, skillRel);
   if (!fs.existsSync(skillAbs)) {
     return { ok: false, errors: [`missing ${skillRel}`] };
+  }
+  const skillStat = assertRegularFileOrDir(skillAbs, skillRel, errors);
+  if (!skillStat || !skillStat.isFile()) {
+    return { ok: false, errors };
   }
   const markdown = fs.readFileSync(skillAbs, 'utf8');
   let fields;
@@ -137,9 +252,26 @@ export function checkCanonicalSkill(root) {
   if (fields.name && fields.name !== 'sdd') {
     errors.push(`${skillRel} frontmatter name must be "sdd"`);
   }
+  if (fields['disable-model-invocation'] !== 'true') {
+    errors.push(`${skillRel} frontmatter must set disable-model-invocation: true`);
+  }
 
-  const refsDir = path.join(root, CANONICAL_SKILL_REL, 'references');
-  for (const link of collectMarkdownLinks(markdown)) {
+  const openaiYamlRel = `${CANONICAL_SKILL_REL}/agents/openai.yaml`;
+  const openaiYamlAbs = path.join(root, openaiYamlRel);
+  if (!fs.existsSync(openaiYamlAbs) || !fs.statSync(openaiYamlAbs).isFile()) {
+    errors.push(`missing ${openaiYamlRel}`);
+  } else {
+    const yaml = fs.readFileSync(openaiYamlAbs, 'utf8');
+    if (!/allow_implicit_invocation:\s*false\b/.test(yaml)) {
+      errors.push(`${openaiYamlRel} must set allow_implicit_invocation: false`);
+    }
+  }
+
+  const skillLinks = collectMarkdownLinks(markdown);
+  if (skillLinks.length === 0) {
+    errors.push(`${skillRel} must link to at least one references/*.md file`);
+  }
+  for (const link of skillLinks) {
     const target = link.split('#')[0];
     if (!target || /^[a-z]+:/i.test(target)) continue;
     const normalized = toPosix(path.posix.normalize(target));
@@ -147,14 +279,30 @@ export function checkCanonicalSkill(root) {
       errors.push(`${skillRel} links to ${link}, which is not an existing references/*.md file`);
       continue;
     }
-    const linkedAbs = path.join(root, CANONICAL_SKILL_REL, normalized);
+    const linkedAbs = path.join(skillRootAbs, normalized);
     if (!fs.existsSync(linkedAbs) || !fs.statSync(linkedAbs).isFile()) {
       errors.push(`${skillRel} links to missing file ${normalized}`);
     }
   }
 
+  const refsDir = path.join(skillRootAbs, 'references');
   if (!fs.existsSync(refsDir) || !fs.statSync(refsDir).isDirectory()) {
     errors.push(`missing ${CANONICAL_SKILL_REL}/references/`);
+  } else {
+    const refFiles = walkFiles(refsDir, 'references', errors).filter((rel) => rel.endsWith('.md'));
+    for (const rel of refFiles) {
+      const refAbs = path.join(skillRootAbs, rel);
+      const refBody = fs.readFileSync(refAbs, 'utf8');
+      for (const link of collectMarkdownLinks(refBody)) {
+        const target = link.split('#')[0];
+        if (!target || /^[a-z]+:/i.test(target)) continue;
+        const resolved = path.resolve(path.dirname(refAbs), target);
+        const relToSkill = toPosix(path.relative(skillRootAbs, resolved));
+        if (relToSkill.startsWith('..') || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+          errors.push(`${CANONICAL_SKILL_REL}/${rel} links to missing or out-of-skill file ${link}`);
+        }
+      }
+    }
   }
   return { ok: errors.length === 0, errors };
 }
@@ -165,7 +313,9 @@ export function checkHostCopies(root) {
   if (!fs.existsSync(canonicalAbs)) {
     return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/`] };
   }
-  const canonicalFiles = walkFiles(canonicalAbs);
+  const canonicalFiles = walkFiles(canonicalAbs, CANONICAL_SKILL_REL, errors).map((rel) =>
+    rel.slice(`${CANONICAL_SKILL_REL}/`.length),
+  );
   if (canonicalFiles.length === 0) {
     errors.push(`${CANONICAL_SKILL_REL}/ contains no files`);
   }
@@ -175,7 +325,11 @@ export function checkHostCopies(root) {
       errors.push(`missing host skill directory: ${hostRel}`);
       continue;
     }
-    const hostFiles = walkFiles(hostAbs);
+    const hostWalkErrors = [];
+    const hostFiles = walkFiles(hostAbs, hostRel, hostWalkErrors).map((rel) =>
+      rel.slice(`${hostRel}/`.length),
+    );
+    errors.push(...hostWalkErrors);
     if (canonicalFiles.join('\n') !== hostFiles.join('\n')) {
       errors.push(
         `${hostRel} file set differs from ${CANONICAL_SKILL_REL}/ (canonical: ${canonicalFiles.join(', ') || '(none)'}; host: ${hostFiles.join(', ') || '(none)'})`,
@@ -218,7 +372,7 @@ describe('sdd Markdown plugin distribution', () => {
     assert.equal(result.parsed.length, MANIFEST_RELS.length);
   });
 
-  it('requires skills/sdd/SKILL.md frontmatter and links only to existing references/*.md', () => {
+  it('requires skills/sdd/SKILL.md frontmatter, Codex implicit-invocation opt-out, and valid links', () => {
     const result = checkCanonicalSkill(REPO_ROOT);
     assert.equal(result.ok, true, result.errors.join('\n'));
   });
@@ -259,6 +413,34 @@ describe('sdd Markdown plugin distribution', () => {
       const drifted = checkHostCopies(tmp);
       assert.equal(drifted.ok, false, 'host copy drift must fail the identity check');
       assert.match(drifted.errors.join('\n'), /not byte-for-byte identical/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('fails closed on broken reference links, removed disable-model-invocation, and symlinks', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-dist-neg-'));
+    try {
+      copyDistributionFixture(REPO_ROOT, tmp);
+      const workflowFile = path.join(tmp, 'skills/sdd/references/workflow.md');
+      fs.appendFileSync(workflowFile, '\nSee [broken](missing.md).\n', 'utf8');
+      const brokenLink = checkCanonicalSkill(tmp);
+      assert.equal(brokenLink.ok, false);
+      assert.match(brokenLink.errors.join('\n'), /missing or out-of-skill file/);
+
+      const skillFile = path.join(tmp, 'skills/sdd/SKILL.md');
+      const rawSkill = fs.readFileSync(skillFile, 'utf8').replace(/disable-model-invocation:\s*true\r?\n/, '');
+      fs.writeFileSync(skillFile, rawSkill, 'utf8');
+      const missingFlag = checkCanonicalSkill(tmp);
+      assert.equal(missingFlag.ok, false);
+      assert.match(missingFlag.errors.join('\n'), /disable-model-invocation/);
+
+      const hostSkill = path.join(tmp, '.github/skills/sdd/SKILL.md');
+      fs.unlinkSync(hostSkill);
+      fs.symlinkSync(skillFile, hostSkill);
+      const symlinked = checkHostCopies(tmp);
+      assert.equal(symlinked.ok, false);
+      assert.match(symlinked.errors.join('\n'), /not a symlink/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

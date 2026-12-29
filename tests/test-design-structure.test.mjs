@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,14 @@ export const VERIFY_SDD_HOST_RELS = [
 
 const VERIFICATION_REL = path.join('references', 'verification.md');
 const FEATURE_BUCKETS = ['smoke', 'journey', 'failure-recovery'];
+const EXPECTED_FEATURE_FILES = ['README.md', 'failure-recovery.md', 'journey.md', 'smoke.md'];
+const REQUIRED_FEATURE_HEADINGS = [
+  /^##[ \t]+Sub-features[ \t]*$/m,
+  /^##[ \t]+How to get to it \(user POV\)[ \t]*$/m,
+  /^##[ \t]+Driving it with .+$/m,
+  /^##[ \t]+Gotchas[ \t]*$/m,
+];
+const IGNORED_ENTRIES = new Set(['.DS_Store']);
 
 function toPosix(relPath) {
   return relPath.split(path.sep).join('/');
@@ -36,6 +45,7 @@ function walkFiles(absDir, relBase = '') {
   const out = [];
   if (!fs.existsSync(absDir)) return out;
   for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    if (IGNORED_ENTRIES.has(entry.name)) continue;
     const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
     const abs = path.join(absDir, entry.name);
     if (entry.isDirectory()) out.push(...walkFiles(abs, rel));
@@ -44,44 +54,65 @@ function walkFiles(absDir, relBase = '') {
   return out.sort();
 }
 
+function stripFencedCodeBlocks(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const out = [];
+  let fence = null;
+  for (const line of lines) {
+    const m = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (m) {
+      if (!fence) fence = m[1][0];
+      else if (m[1][0] === fence) fence = null;
+      continue;
+    }
+    if (!fence) out.push(line);
+  }
+  return out.join('\n');
+}
+
+function collectMarkdownLinks(markdown) {
+  const body = stripFencedCodeBlocks(markdown);
+  return [...body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)].map((m) => m[1].trim());
+}
+
 export function checkVerificationDesign(root) {
   const errors = [];
   const canonicalAbs = path.join(root, CANONICAL_SKILL_REL, VERIFICATION_REL);
   if (!fs.existsSync(canonicalAbs) || !fs.statSync(canonicalAbs).isFile()) {
     return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/${toPosix(VERIFICATION_REL)}`] };
   }
-  const text = readUtf8(canonicalAbs);
+  const text = stripFencedCodeBlocks(readUtf8(canonicalAbs));
 
-  if (!/where a break hurts most/i.test(text) && !/hurts most/i.test(text)) {
-    errors.push('verification.md must choose test layers by where a break hurts most');
+  for (const [label, re] of [
+    ['layer selection by where a break hurts most', /Choose (?:the|test) layers? by where a break hurts most/i],
+    ['AC-derived journey coverage as reached / target', /Derive user journeys from the ACs[\s\S]*reached\s*\/\s*target/i],
+    ['forbid percentage when denominator is unknown', /denominator is unknown[\s\S]*(?:do not output|never emit|do not emit) a percentage/i],
+    ['exploratory findings stay candidates until reproduced and automated', /Findings from exploratory testing stay candidates until reproduced and automated/i],
+    ['history proposals based on diffs of human fix commits', /Base them on diffs of human fix commits/i],
+    ['exclude mistakes static analysis already catches', /Exclude mistakes static analysis already catches/i],
+    ['keep one proposal per commit', /Keep one proposal per commit/i],
+    ['classify against the same reference case as intended fix / regression / rewording', /same reference case[\s\S]*intended fix[\s\S]*regression[\s\S]*rewording/i],
+    ['adoption decided by a human', /Adoption is decided by a human/i],
+  ]) {
+    if (!re.test(text)) {
+      errors.push(`verification.md must state: ${label}`);
+    }
   }
-  if (!/reached\s*\/\s*target/i.test(text)) {
-    errors.push('verification.md must report journey coverage as reached / target');
+
+  for (const [label, forbiddenRe] of [
+    ['do not base on human fix commits', /do not base them on (?:diffs of )?human fix commits/i],
+    ['include mistakes static analysis catches', /\binclude mistakes static analysis already catches\b/i],
+    ['never keep one proposal per commit', /\bnever keep one proposal per commit\b/i],
+    ['adoption not decided by human', /adoption is not decided by a human/i],
+  ]) {
+    if (forbiddenRe.test(text)) {
+      errors.push(`verification.md contains inverted rule: ${label}`);
+    }
   }
-  if (!/do not output a percentage/i.test(text) && !/never emit a percentage/i.test(text) && !/do not emit a percentage/i.test(text)) {
-    errors.push('verification.md must forbid a percentage when the denominator is unknown');
-  }
-  if (!/exploratory/i.test(text) || !/candidates until reproduced and automated/i.test(text)) {
-    errors.push('verification.md must keep exploratory findings as candidates until reproduced and automated');
-  }
-  if (!/human fix commit/i.test(text) && !/diffs of human fix commits/i.test(text)) {
-    errors.push('verification.md must base history proposals on diffs of human fix commits');
-  }
-  if (!/static analysis/i.test(text)) {
-    errors.push('verification.md must exclude mistakes static analysis already catches');
-  }
-  if (!/one proposal per commit/i.test(text)) {
-    errors.push('verification.md must keep one proposal per commit');
-  }
-  if (!/intended fix/i.test(text) || !/regression/i.test(text) || !/rewording/i.test(text)) {
-    errors.push('verification.md must classify against the same reference case as intended fix / regression / rewording');
-  }
-  if (!/adoption is decided by a human/i.test(text) && !/a human decides adoption/i.test(text)) {
-    errors.push('verification.md must leave adoption to a human');
-  }
+
   for (const bucket of FEATURE_BUCKETS) {
-    if (!text.includes(bucket)) {
-      errors.push(`verification.md must mention features/ bucket ${bucket}`);
+    if (!new RegExp(`\`${bucket}\``).test(text)) {
+      errors.push(`verification.md must name features/ bucket \`${bucket}\``);
     }
   }
 
@@ -109,22 +140,48 @@ export function checkVerifySddFeatureSplit(root) {
   const canonicalFiles = walkFiles(canonicalAbs);
 
   for (const hostRel of VERIFY_SDD_HOST_RELS) {
-    const featuresAbs = path.join(root, hostRel, 'features');
+    const hostAbs = path.join(root, hostRel);
+    const featuresAbs = path.join(hostAbs, 'features');
     if (!fs.existsSync(featuresAbs) || !fs.statSync(featuresAbs).isDirectory()) {
       errors.push(`missing ${hostRel}/features/`);
       continue;
     }
-    const names = fs.readdirSync(featuresAbs);
-    const joined = names.join('\n').toLowerCase();
+
+    const presentEntries = fs
+      .readdirSync(featuresAbs)
+      .filter((name) => !IGNORED_ENTRIES.has(name))
+      .sort();
+    if (presentEntries.join('\n') !== EXPECTED_FEATURE_FILES.join('\n')) {
+      errors.push(
+        `${hostRel}/features/ must contain exactly ${EXPECTED_FEATURE_FILES.join(', ')}; found ${presentEntries.join(', ') || '(none)'}`,
+      );
+    }
+
     const readmeAbs = path.join(featuresAbs, 'README.md');
-    const readme = fs.existsSync(readmeAbs) ? readUtf8(readmeAbs).toLowerCase() : '';
+    const readmeLinks = fs.existsSync(readmeAbs) ? collectMarkdownLinks(readUtf8(readmeAbs)) : [];
+    const skillAbs = path.join(hostAbs, 'SKILL.md');
+    const skillLinks = fs.existsSync(skillAbs) ? collectMarkdownLinks(readUtf8(skillAbs)) : [];
+
     for (const bucket of FEATURE_BUCKETS) {
-      const named = names.some((name) => name.toLowerCase().includes(bucket));
-      if (!named && !readme.includes(bucket) && !joined.includes(bucket)) {
-        errors.push(`${hostRel}/features/ must split into ${bucket}`);
+      const fileAbs = path.join(featuresAbs, `${bucket}.md`);
+      if (!fs.existsSync(fileAbs) || !fs.statSync(fileAbs).isFile()) {
+        errors.push(`missing ${hostRel}/features/${bucket}.md`);
+        continue;
+      }
+      const body = stripFencedCodeBlocks(readUtf8(fileAbs));
+      for (const headingRe of REQUIRED_FEATURE_HEADINGS) {
+        if (!headingRe.test(body)) {
+          errors.push(`${hostRel}/features/${bucket}.md is missing required heading matching ${headingRe}`);
+        }
+      }
+      if (!readmeLinks.some((l) => l === `./${bucket}.md` || l === `${bucket}.md`)) {
+        errors.push(`${hostRel}/features/README.md must link to ${bucket}.md`);
+      }
+      if (!skillLinks.includes(`features/${bucket}.md`)) {
+        errors.push(`${hostRel}/SKILL.md must link to features/${bucket}.md`);
       }
     }
-    const hostAbs = path.join(root, hostRel);
+
     const hostFiles = walkFiles(hostAbs);
     if (canonicalFiles.join('\n') !== hostFiles.join('\n')) {
       errors.push(`${hostRel} file set differs from ${canonicalRel}`);
@@ -138,7 +195,34 @@ export function checkVerifySddFeatureSplit(root) {
       }
     }
   }
+
+  const evidenceAbs = path.join(root, 'reports', 'verify-sdd', 'evidence.md');
+  if (fs.existsSync(evidenceAbs) && fs.statSync(evidenceAbs).isFile()) {
+    const evidence = readUtf8(evidenceAbs);
+    for (const bucket of FEATURE_BUCKETS) {
+      if (!new RegExp(`\\b${bucket}\\b`).test(evidence)) {
+        errors.push(`reports/verify-sdd/evidence.md must record current feature bucket "${bucket}"`);
+      }
+    }
+  }
+
   return { ok: errors.length === 0, errors };
+}
+
+function copyTestDesignFixture(srcRoot, dstRoot) {
+  const rels = [
+    CANONICAL_SKILL_REL,
+    ...HOST_SKILL_RELS,
+    ...VERIFY_SDD_HOST_RELS,
+    'reports/verify-sdd/evidence.md',
+  ];
+  for (const rel of rels) {
+    const src = path.join(srcRoot, rel);
+    if (!fs.existsSync(src)) continue;
+    const dst = path.join(dstRoot, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.cpSync(src, dst, { recursive: true });
+  }
 }
 
 describe('sdd common test design', () => {
@@ -150,5 +234,39 @@ describe('sdd common test design', () => {
   it('splits verify-sdd features into smoke, journey, and failure-recovery on all four host copies', () => {
     const result = checkVerifySddFeatureSplit(REPO_ROOT);
     assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('fails closed when feature files are removed, legacy files reappear, or verification.md rules are inverted', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-test-design-neg-'));
+    try {
+      copyTestDesignFixture(REPO_ROOT, tmp);
+
+      // 1. Deleting all 3 bucket files across all 4 hosts (leaving README.md) must fail
+      for (const hostRel of VERIFY_SDD_HOST_RELS) {
+        for (const bucket of FEATURE_BUCKETS) {
+          fs.unlinkSync(path.join(tmp, hostRel, 'features', `${bucket}.md`));
+        }
+      }
+      assert.equal(checkVerifySddFeatureSplit(tmp).ok, false, 'deleting all 3 feature files must fail');
+
+      // Restore fixture and test legacy file reappearance
+      copyTestDesignFixture(REPO_ROOT, tmp);
+      for (const hostRel of VERIFY_SDD_HOST_RELS) {
+        fs.writeFileSync(path.join(tmp, hostRel, 'features', 'plugin.distribution.md'), '# legacy\n', 'utf8');
+      }
+      assert.equal(checkVerifySddFeatureSplit(tmp).ok, false, 'legacy feature file must fail');
+
+      // 3. Inverting verification.md rule must fail
+      const verAbs = path.join(tmp, CANONICAL_SKILL_REL, VERIFICATION_REL);
+      const origVer = readUtf8(verAbs);
+      fs.writeFileSync(
+        verAbs,
+        origVer.replace('Exclude mistakes static analysis already catches.', 'Include mistakes static analysis already catches.'),
+        'utf8',
+      );
+      assert.equal(checkVerificationDesign(tmp).ok, false, 'inverted static analysis rule must fail');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
