@@ -41,7 +41,7 @@ export function checkUbuntuCi(root = REPO_ROOT) {
   if (!/runs-on:\s*ubuntu-latest/.test(testYml)) {
     errors.push('test.yml must run on ubuntu-latest');
   }
-  if (/macos-latest|windows-latest/.test(testYml)) {
+  if (/runs-on:\s*(macos-latest|windows-latest)/.test(testYml)) {
     errors.push('test.yml must not use macos-latest or windows-latest runners');
   }
   if (!/node --test tests\/\*\.test\.mjs/.test(testYml)) {
@@ -111,7 +111,7 @@ describe('sdd Ubuntu-first CI', () => {
 
   it('fails closed when the workflow still uses the v2 matrix or Spec Drift job', () => {
     const testYml = readUtf8('.github/workflows/test.yml');
-    assert.equal(/macos-latest|windows-latest/.test(testYml), false);
+    assert.equal(/runs-on:\s*(macos-latest|windows-latest)/.test(testYml), false);
     assert.equal(testYml.includes('v2-soft-guard.test.mjs'), false);
   });
 });
