@@ -100,6 +100,23 @@ const SHARED_HELPER_DECLS = [
   ['VERIFY_SDD_HOST_RELS', /(?:export\s+)?const VERIFY_SDD_HOST_RELS\b/],
 ];
 
+const RESTATING_COMMENT = /^\s*\/\/\s*(?:\d+\.|Per-file checks|Contradiction and forbidden|Validate relative links|Restore fixture)/;
+
+export function checkRestatingTestComments(root) {
+  const errors = [];
+  const testsDir = path.join(root, 'tests');
+  for (const name of fs.readdirSync(testsDir).filter((entry) => entry.endsWith('.test.mjs')).sort()) {
+    const rel = `tests/${name}`;
+    const lines = fs.readFileSync(path.join(testsDir, name), 'utf8').split(/\r?\n/);
+    lines.forEach((line, index) => {
+      if (RESTATING_COMMENT.test(line)) {
+        errors.push(`${rel}:${index + 1} restates the next assertion; delete the comment and keep the assert message`);
+      }
+    });
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 export function checkSharedTestHelpers(root) {
   const errors = [];
   const testsDir = path.join(root, 'tests');

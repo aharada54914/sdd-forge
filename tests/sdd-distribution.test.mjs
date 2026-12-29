@@ -8,6 +8,7 @@ import {
   CANONICAL_SKILL_REL,
   HOST_SKILL_RELS,
   assertRegularFileOrDir,
+  checkRestatingTestComments,
   checkSharedTestHelpers,
   collectMarkdownLinks,
   toPosix,
@@ -600,6 +601,11 @@ describe('sdd Markdown plugin distribution', () => {
 
   it('requires remaining tests to import shared markdown and host helpers', () => {
     const result = checkSharedTestHelpers(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('rejects comments that restate the next assertion in remaining tests', () => {
+    const result = checkRestatingTestComments(REPO_ROOT);
     assert.equal(result.ok, true, result.errors.join('\n'));
   });
 });
