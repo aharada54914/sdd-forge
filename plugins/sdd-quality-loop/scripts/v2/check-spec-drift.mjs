@@ -466,6 +466,32 @@ function committedPolicy(root, revision) {
   return normalizeGuardrailsConfig(json !== null ? JSON.parse(json) : yaml ? parseSimpleYaml(yaml) : {}).anti_tampering;
 }
 
+function isCanonicalRepoRelPath(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  if (value !== value.trim()) return false;
+  if (value.startsWith('/') || value.endsWith('/') || value.includes('\\') || value.includes('//')) return false;
+  const segments = value.split('/');
+  if (segments.some((seg) => seg.length === 0 || seg === '.' || seg === '..')) return false;
+  return path.posix.normalize(value) === value;
+}
+
+function worktreeTargetExists(root, relPath) {
+  const abs = path.join(root, relPath);
+  if (!fs.existsSync(abs)) return false;
+  const stat = fs.lstatSync(abs);
+  if (!stat.isDirectory()) return true;
+  const stack = [abs];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const child = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(child);
+      else return true;
+    }
+  }
+  return false;
+}
+
 function loadApprovedTestRetirements(root, revision) {
   const byPath = new Map();
   const text = committedText(root, revision, DEFAULT_CONFIG.anti_tampering.retirements_manifest);
@@ -476,8 +502,17 @@ function loadApprovedTestRetirements(root, revision) {
     const entryPath = typeof item?.test_path === 'string' ? item.test_path : item?.path;
     if (!item || typeof entryPath !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(item.git_blob_sha)) continue;
     if (![item.reason, item.approved_by].every(value => typeof value === 'string' && value.trim())) continue;
-    if (!byPath.has(entryPath)) byPath.set(entryPath, new Set());
-    byPath.get(entryPath).add(item.git_blob_sha);
+    const requiresDeleted = item.requires_deleted;
+    if (requiresDeleted !== undefined) {
+      if (!Array.isArray(requiresDeleted) || requiresDeleted.length === 0 || requiresDeleted.some((p) => !isCanonicalRepoRelPath(p))) {
+        continue;
+      }
+    }
+    if (!byPath.has(entryPath)) byPath.set(entryPath, []);
+    byPath.get(entryPath).push({
+      sha: item.git_blob_sha,
+      requiresDeleted: requiresDeleted || null,
+    });
   }
   return byPath;
 }
@@ -587,13 +622,20 @@ export function checkAntiTampering({ projectRoot, baseRef = null, feature = 'rep
     }
     if (status === 'D' && isTestFileRelPath(relPath)) {
       const blobSha = getGitBlobSha(root, revision, relPath);
-      const allowedShas = approvedRetirements.get(relPath);
-      const isApproved = Boolean(blobSha && allowedShas && allowedShas.has(blobSha));
+      const entries = approvedRetirements.get(relPath) || [];
+      const isApproved = Boolean(
+        blobSha &&
+        entries.some(
+          (entry) =>
+            entry.sha === blobSha &&
+            (!entry.requiresDeleted || entry.requiresDeleted.every((reqPath) => !worktreeTargetExists(root, reqPath))),
+        ),
+      );
       if (!isApproved) {
         violations.push({
           code: 'UNAUTHORIZED_TEST_DELETION',
           path: relPath,
-          detail: `テストファイル (${relPath}) が sdd/approved-test-retirements.json の path+git_blob_sha 承認なしに削除されました (blob=${blobSha || 'unknown'})`,
+          detail: `テストファイル (${relPath}) が sdd/approved-test-retirements.json の承認条件（path+git_blob_sha および requires_deleted 対象の同時削除）を満たさずに削除されました (blob=${blobSha || 'unknown'})`,
         });
       }
     }

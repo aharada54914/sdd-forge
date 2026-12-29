@@ -218,7 +218,7 @@
     "plugins/sdd-quality-loop/scripts/cloud_verification.py": "b2488aa48d32716b270fd920fbf4b13f43cf19440e975b48721d91e38de62a68",
     "plugins/sdd-quality-loop/scripts/initialize-review-identity.py": "41635908f3fd6ae7151d1948475c99bf6775574472b71f81d587b65ce47f701b",
     "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py": "40fb8ec7238c7bf9b06c1894260c00698c39a963f9cef2f127e9c95554cb0e8a",
-    "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "0c0f75a2c14db6e345a1e02833ad17f0028d3b3e1a34f628c0991fd7456d1f06",
+    "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "e7f4f73f4db258337298ae08f56d57e65455746f579997334b119d32fd2b1b4b",
     "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "e5ea79c8603530352eecfe93955adc45db65bd2e8ca3c8bea90fcb6a82aed3a5",
     "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "7a4cc96c051b510d0b9a7e8d0ff8389bf80d5c821c292decd18e94b0e6eb3cee",
     "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs": "9777cfbd181110c08f523e667ccb88ea8b2bc38ec71ef86058a0fe94aa625f77",

@@ -576,9 +576,62 @@ describe('SSOT Unification v2.2 — Phase 4: Dynamic TIA, Safe Test Retirement &
       }
     }
 
-    // Verify check-spec-drift.mjs recognizes test_path entries (not only item.path)
+    // Verify check-spec-drift.mjs recognizes test_path entries AND enforces requires_deleted in checkAntiTampering
     const driftSrc = fs.readFileSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs'), 'utf8');
     assert.match(driftSrc, /item\?\.test_path\b/, 'check-spec-drift.mjs must read test_path from approved-test-retirements.json');
+  });
+
+  it('AC-010c: checkAntiTampering preserves requires_deleted conditions for test_path retirements', async () => {
+    const { checkAntiTampering } = await import('../plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-antitamper-reqdel-'));
+    try {
+      runGit(['init', '-b', 'main'], tmp);
+      runGit(['config', 'user.email', 'test@example.com'], tmp);
+      runGit(['config', 'user.name', 'Test'], tmp);
+      fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
+      fs.mkdirSync(path.join(tmp, 'tests'), { recursive: true });
+      fs.mkdirSync(path.join(tmp, 'sdd'), { recursive: true });
+
+      fs.writeFileSync(path.join(tmp, 'scripts/legacy.mjs'), 'export const legacy = true;\n', 'utf8');
+      fs.writeFileSync(path.join(tmp, 'tests/legacy.test.mjs'), 'export {};\n', 'utf8');
+      runGit(['add', '.'], tmp);
+      runGit(['commit', '-m', 'base'], tmp);
+      const legacySha = runGit(['rev-parse', 'HEAD:tests/legacy.test.mjs'], tmp);
+
+      fs.writeFileSync(
+        path.join(tmp, 'sdd/approved-test-retirements.json'),
+        JSON.stringify({
+          schema: 'sdd-approved-test-retirements/v1',
+          retirements: [
+            {
+              test_path: 'tests/legacy.test.mjs',
+              git_blob_sha: legacySha,
+              reason: 'Retire legacy module',
+              replaced_by_or_retired_feature: 'retired: scripts/legacy.mjs',
+              negative_parity_verified: true,
+              approved_by: '@maintainer',
+              requires_deleted: ['scripts/legacy.mjs'],
+            },
+          ],
+        }, null, 2) + '\n',
+        'utf8',
+      );
+      runGit(['add', '-A'], tmp);
+      runGit(['commit', '-m', 'register conditional retirement'], tmp);
+
+      // Deleting ONLY the test while scripts/legacy.mjs remains must be flagged as UNAUTHORIZED_TEST_DELETION
+      fs.unlinkSync(path.join(tmp, 'tests/legacy.test.mjs'));
+      const premature = checkAntiTampering({ projectRoot: tmp, baseRef: 'HEAD', feature: 'demo' });
+      assert.equal(premature.status, 'TAMPER_DETECTED');
+      assert.ok(premature.violations.some((v) => v.code === 'UNAUTHORIZED_TEST_DELETION' && v.path === 'tests/legacy.test.mjs'));
+
+      // Deleting scripts/legacy.mjs as well satisfies requires_deleted -> CLEAN
+      fs.unlinkSync(path.join(tmp, 'scripts/legacy.mjs'));
+      const clean = checkAntiTampering({ projectRoot: tmp, baseRef: 'HEAD', feature: 'demo' });
+      assert.equal(clean.status, 'CLEAN', JSON.stringify(clean.violations));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('AC-011: harvest-pitfalls --check passes on live repo and blocks unescalated 2x occurrences; docs markers are synced', () => {
