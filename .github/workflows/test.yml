@@ -2,7 +2,7 @@ name: Test (SDD Forge)
 
 on:
   push:
-    branches: [main, "feat/v2-*"]
+    branches: [main]
   pull_request:
     branches: [main, "cursor/**"]
   merge_group:

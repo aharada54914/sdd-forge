@@ -98,6 +98,13 @@ export function checkUbuntuCi(root = REPO_ROOT) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
 
+  for (const rel of ['.github/workflows/test.yml', '.github/workflows/sdd-guardrails.yml']) {
+    const text = fs.readFileSync(path.join(root, rel), 'utf8');
+    if (text.includes('feat/v2-')) {
+      errors.push(`${rel} still triggers on leftover feat/v2-* branches; edit ${rel}`);
+    }
+  }
+
   return { ok: errors.length === 0, errors, remaining };
 }
 
