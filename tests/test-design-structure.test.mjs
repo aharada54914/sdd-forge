@@ -23,6 +23,7 @@ export const VERIFY_SDD_HOST_RELS = [
 ];
 
 const VERIFICATION_REL = path.join('references', 'verification.md');
+const SPEC_REL = path.join('references', 'spec.md');
 const FEATURE_BUCKETS = ['smoke', 'journey', 'failure-recovery'];
 const EXPECTED_FEATURE_FILES = ['README.md', 'failure-recovery.md', 'journey.md', 'smoke.md'];
 const REQUIRED_FEATURE_HEADINGS = [
@@ -209,6 +210,110 @@ export function checkVerifySddFeatureSplit(root) {
   return { ok: errors.length === 0, errors };
 }
 
+function splitSentences(markdown) {
+  return stripFencedCodeBlocks(markdown)
+    .split(/(?<=[.!?])\s+|\r?\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function checkVerifiedReporting(root) {
+  const errors = [];
+  const verAbs = path.join(root, CANONICAL_SKILL_REL, VERIFICATION_REL);
+  const specAbs = path.join(root, CANONICAL_SKILL_REL, SPEC_REL);
+  if (!fs.existsSync(verAbs) || !fs.statSync(verAbs).isFile()) {
+    errors.push(`missing ${CANONICAL_SKILL_REL}/${toPosix(VERIFICATION_REL)}`);
+  }
+  if (!fs.existsSync(specAbs) || !fs.statSync(specAbs).isFile()) {
+    errors.push(`missing ${CANONICAL_SKILL_REL}/${toPosix(SPEC_REL)}`);
+  }
+  if (errors.length > 0) return { ok: false, errors };
+
+  const verification = stripFencedCodeBlocks(readUtf8(verAbs));
+  const spec = stripFencedCodeBlocks(readUtf8(specAbs));
+
+  if (!/`passed`, `failed`, or `not-run`/.test(verification) && !/passed.*failed.*not-run/i.test(verification)) {
+    errors.push('verification.md must keep per-AC passed / failed / not-run reporting');
+  }
+  if (!/not-run[\s\S]{0,40}failed|failed[\s\S]{0,40}not-run/i.test(verification)) {
+    errors.push('verification.md must keep not-run distinct from failed');
+  }
+  for (const [label, re] of [
+    ['verified', /\bverified\b/i],
+    ['unverified (with reason)', /unverified[\s\S]{0,40}reason/i],
+    ['out of scope', /out of scope/i],
+  ]) {
+    if (!re.test(verification)) errors.push(`verification.md must end the report with ${label}`);
+    if (!re.test(spec)) errors.push(`spec.md Done must keep ${label} distinct`);
+  }
+  if (!/Distinguish `?not-run`? from `?failed`?/i.test(spec)) {
+    errors.push('spec.md Done must keep not-run distinct from failed');
+  }
+  for (const sentence of splitSentences(`${verification}\n${spec}`)) {
+    if (/\b(?:treat|count|mark)\s+`?not-run`?\s+as\s+`?(?:failed|pass(?:ed)?|verified)`?/i.test(sentence)) {
+      if (!/\b(?:never|not|do not|don't)\b/i.test(sentence)) {
+        errors.push('reporting text equates not-run with failed, passed, or verified');
+      }
+    }
+    if (/\bout of scope\b.{0,40}\b(?:means|equals|is)\b.{0,20}\b(?:failed|verified)\b/i.test(sentence)) {
+      errors.push('reporting text collapses out of scope into failed or verified');
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function checkAgentWrittenTestsEvidence(root) {
+  const errors = [];
+  const verAbs = path.join(root, CANONICAL_SKILL_REL, VERIFICATION_REL);
+  if (!fs.existsSync(verAbs) || !fs.statSync(verAbs).isFile()) {
+    return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/${toPosix(VERIFICATION_REL)}`] };
+  }
+  const text = stripFencedCodeBlocks(readUtf8(verAbs));
+  if (!/same-session agent-written tests are supporting evidence only/i.test(text)) {
+    errors.push('verification.md must treat same-session agent-written tests as supporting evidence only');
+  }
+  if (!/AC-derived observation or the independent review/i.test(text)) {
+    errors.push('verification.md must combine agent-written tests with AC-derived observation or the independent review');
+  }
+  if (!/rewritten to match the implementation/i.test(text)) {
+    errors.push('verification.md must report if a test was rewritten to match the implementation');
+  }
+  for (const sentence of splitSentences(text)) {
+    if (
+      /same-session agent-written tests.{0,40}(?:are|count as|serve as).{0,20}(?:sole|only) evidence/i.test(sentence) &&
+      !/\b(?:not|never|do not|don't)\b/i.test(sentence)
+    ) {
+      errors.push('verification.md treats same-session agent-written tests as sole evidence');
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function checkPastDefectRecordShape(root) {
+  const errors = [];
+  const verAbs = path.join(root, CANONICAL_SKILL_REL, VERIFICATION_REL);
+  if (!fs.existsSync(verAbs) || !fs.statSync(verAbs).isFile()) {
+    return { ok: false, errors: [`missing ${CANONICAL_SKILL_REL}/${toPosix(VERIFICATION_REL)}`] };
+  }
+  const text = stripFencedCodeBlocks(readUtf8(verAbs));
+  for (const [label, re] of [
+    ['symptom', /\bsymptom\b/i],
+    ['trigger condition', /trigger condition/i],
+    ['root-cause location', /root-cause location/i],
+    ['fix', /\bfix\b/i],
+    ['recurrence prevention', /recurrence prevention/i],
+  ]) {
+    if (!re.test(text)) errors.push(`verification.md past-defect record must include ${label}`);
+  }
+  if (!/consistent (?:record )?shape/i.test(text) && !/one consistent shape/i.test(text)) {
+    errors.push('verification.md must require one consistent past-defect record shape');
+  }
+  if (!/do not auto-update|no auto-updated ledger/i.test(text)) {
+    errors.push('verification.md must forbid an auto-updated defect ledger');
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 function copyTestDesignFixture(srcRoot, dstRoot) {
   const rels = [
     CANONICAL_SKILL_REL,
@@ -268,5 +373,41 @@ describe('sdd common test design', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe('sdd lightweight verification reporting additions', () => {
+  it('verification.md keeps verified, unverified and out-of-scope reporting distinct', () => {
+    const result = checkVerifiedReporting(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('verification.md does not treat same-session agent-written tests as sole evidence', () => {
+    const result = checkAgentWrittenTestsEvidence(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-agent-tests-neg-'));
+    try {
+      copyTestDesignFixture(REPO_ROOT, tmp);
+      const verAbs = path.join(tmp, CANONICAL_SKILL_REL, VERIFICATION_REL);
+      const origVer = readUtf8(verAbs);
+      fs.writeFileSync(
+        verAbs,
+        `${origVer}\nSame-session agent-written tests are sole evidence.\n`,
+        'utf8',
+      );
+      assert.equal(
+        checkAgentWrittenTestsEvidence(tmp).ok,
+        false,
+        'treating same-session agent-written tests as sole evidence must fail',
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('past defects use a consistent record shape', () => {
+    const result = checkPastDefectRecordShape(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
   });
 });
