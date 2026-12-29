@@ -1,10 +1,10 @@
-# workflow.docs
+# journey
 
-Maintainer checks for the lighter `/sdd` workflow and spec references.
+User-journey checks derived from the `/sdd` acceptance criteria: write a spec, keep human-only approval, and verify against ACs.
 
 ## Sub-features
 
-- workflow.docs: workflow.md and spec.md name REQ, AC, OQ, Spec Amendments, and human-only approval
+- journey: workflow.md and spec.md name REQ, AC, OQ, Spec Amendments, and human-only approval
 
 ## How to get to it (user POV)
 
@@ -19,4 +19,4 @@ Preconditions: Node and a checkout of this repository.
 ## Gotchas
 
 - not-run is distinct from failed.
-- Do not weaken the journey to make it pass.
+- Report journey coverage as `reached / target`. If the denominator is unknown, do not output a percentage.

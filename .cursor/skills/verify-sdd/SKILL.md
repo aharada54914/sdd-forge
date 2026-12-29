@@ -21,8 +21,9 @@ Drive one mapped feature from `features/` using the repository checks. Prefer th
 
 | Scenario | Command |
 | --- | --- |
-| plugin.distribution | `node --test tests/sdd-distribution.test.mjs` |
-| workflow.docs | `node --test tests/sdd-workflow.test.mjs` |
+| smoke | `node --test tests/sdd-distribution.test.mjs` |
+| journey | `node --test tests/sdd-workflow.test.mjs` |
+| failure-recovery | `node --test tests/sdd-distribution.test.mjs tests/verification-skill-structure.test.mjs` |
 
 ## Evidence
 
@@ -38,5 +39,6 @@ No helper script ships with this skill. Invoke the commands in Drive directly.
 
 ## Features
 
-- [plugin.distribution](features/plugin.distribution.md)
-- [workflow.docs](features/workflow.docs.md)
+- [smoke](features/smoke.md)
+- [journey](features/journey.md)
+- [failure-recovery](features/failure-recovery.md)
