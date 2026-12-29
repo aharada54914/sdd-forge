@@ -2133,6 +2133,18 @@
         "contracts"
       ],
       "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement)."
+    },
+    {
+      "path": "tests/sdd-distribution.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "sdd-distribution"
+      ],
+      "scope": [
+        "plugin-distribution",
+        "skills"
+      ],
+      "reason": "PR 1: asserts the OS-independent /sdd Markdown plugin manifests share one name and version, SKILL.md frontmatter and reference links are valid, and the four host skill copies stay byte-for-byte identical to skills/sdd/."
     }
   ],
   "profiles": {

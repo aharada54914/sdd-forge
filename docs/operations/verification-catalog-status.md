@@ -6,7 +6,7 @@
 `.github/workflows/test.yml` にほとんど存在しません。カタログのリンクだけでは「CI で実行済み」と数えず、
 現行ジョブの手順がそのパスを実行している場合だけ「実行中」とします（#862）。
 
-現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `required-checks`
+現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-distribution`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `required-checks`
 
 ## カタログのジョブ名と現行ジョブ
 
@@ -19,6 +19,7 @@
 | `interrupted-recovery` | no | 2 | 0 | 2 | 0 |
 | `loops-routing` | no | 22 | 0 | 22 | 0 |
 | `posix-regression` | no | 57 | 1 | 56 | 0 |
+| `sdd-distribution` | yes | 1 | 1 | 0 | 0 |
 | `sql-contract` | no | 1 | 1 | 0 | 0 |
 | `sql-mysql` | no | 1 | 0 | 1 | 0 |
 | `sql-postgres` | no | 1 | 0 | 1 | 0 |

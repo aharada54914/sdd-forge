@@ -113,6 +113,23 @@ jobs:
         shell: bash
         run: bash -n install.sh && bash -n uninstall.sh
 
+  sdd-distribution:
+    name: sdd-distribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 26.13 LTS
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - name: Verify /sdd Markdown plugin distribution
+        run: node --test tests/sdd-distribution.test.mjs
+
   sdd-forge-mcp-v2:
     name: mcp-tests (sdd-forge-mcp)
     runs-on: ubuntu-latest
@@ -267,7 +284,7 @@ jobs:
   required-checks:
     name: required-checks
     runs-on: ubuntu-latest
-    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers]
+    needs: [ssot-sync-check, test-lifecycle-check, v2-guardrails, sdd-distribution, sdd-forge-mcp-v2, mcp-tests, cloud-and-ddd, installers]
     if: ${{ always() }}
     timeout-minutes: 5
     steps:

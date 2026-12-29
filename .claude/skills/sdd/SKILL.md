@@ -1,0 +1,33 @@
+---
+name: sdd
+description: Single-entry SDD workflow for /sdd. Use when specifying, implementing, or verifying a change. Replaces /sdd-bootstrap:bootstrap and /sdd-ship:ship.
+disable-model-invocation: true
+---
+
+# /sdd
+
+One Markdown skill for specification-driven development. Read the matching reference before acting.
+
+`/sdd` replaces `/sdd-bootstrap:bootstrap` and `/sdd-ship:ship`.
+
+## Read first
+
+1. [references/instructions.md](references/instructions.md) — project rules and host instruction files
+2. [references/hosts.md](references/hosts.md) — skill and rule paths on each host
+3. [references/workflow.md](references/workflow.md) — SDD flow
+4. [references/verification.md](references/verification.md) — how work is checked
+
+## Core rules
+
+- Only a human writes `Approval: Approved`. Never self-approve.
+- Keep REQ / AC / Done When traceability in the spec files.
+- Record spec changes under `## Spec Amendments`.
+- Record unresolved questions as `OQ-NNN`.
+- Use Markdown only: no hooks, no hash-sealing, and no OS-specific scripts.
+
+## Route
+
+- New or changed requirements → [references/workflow.md](references/workflow.md)
+- Checking completed work → [references/verification.md](references/verification.md)
+- Unsure which host path is active → [references/hosts.md](references/hosts.md)
+- Project or host instruction files → [references/instructions.md](references/instructions.md)
