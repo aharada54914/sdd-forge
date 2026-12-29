@@ -887,7 +887,7 @@ function syncRelease(ctx) {
   );
   if (!release) return;
   const { version, minNodeVersion, nodeCiVersion, requiredPaths, cloudEntryFiles } = release;
-  if (!/^\d+\.\d+\.\d+$/.test(String(version || '')) || !/^\d+\.\d+\.\d+$/.test(String(minNodeVersion || ''))) {
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(version || '')) || !/^\d+\.\d+\.\d+$/.test(String(minNodeVersion || ''))) {
     ctx.fatal('contracts/release-manifest.json', 'Invalid semver for version or minNodeVersion');
     return;
   }
@@ -962,7 +962,7 @@ function syncRelease(ctx) {
   const readmeAbs = path.join(ctx.root, 'README.md');
   if (fs.existsSync(readmeAbs)) {
     const readme = normLf(fs.readFileSync(readmeAbs, 'utf8'));
-    const nextReadme = readme.replace(/^v\d+\.\d+\.\d+(\s+—)/m, `v${version}$1`);
+    const nextReadme = readme.replace(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(\s+—)/m, `v${version}$1`);
     ctx.writeOrCheck('README.md', nextReadme, {
       source: 'contracts/release-manifest.json',
       target: 'release',

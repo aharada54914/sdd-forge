@@ -1,6 +1,6 @@
 # SDD Forge
 
-v2.3.0 — OS-independent `/sdd` Markdown plugin for specification-driven development. One skill replaces `/sdd-bootstrap:bootstrap` and `/sdd-ship:ship`.
+v3.0.0-alpha.1 — OS-independent `/sdd` Markdown plugin for specification-driven development. One skill replaces `/sdd-bootstrap:bootstrap` and `/sdd-ship:ship`.
 
 ## Quick start
 
