@@ -14,7 +14,7 @@ Failure and recovery checks for the `/sdd` plugin: manifest/copy drift, broken l
 
 Preconditions: Node and a checkout of this repository.
 
-- Run `node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs` and observe that every fail-closed fixture passes and cleans up its temp directory.
+- Run `node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs` and observe that every fail-closed fixture passes and cleans up its temp directory.
 
 ## Gotchas
 

@@ -11,6 +11,22 @@ Prove the claimed behavior against the real artifact. Distinguish `not-run` from
 
 When the same surface will be driven again, create or maintain a project verification skill with [verification-skill.md](verification-skill.md). For model checkers and provers, use [formal-verification.md](formal-verification.md).
 
+Language notes:
+
+- [TypeScript](languages/typescript.md)
+- [Web](languages/web.md)
+- [Python](languages/python.md)
+- [Go](languages/go.md)
+- [Rust](languages/rust.md)
+- [JVM](languages/jvm.md)
+- [.NET](languages/dotnet.md)
+- [PHP](languages/php.md)
+- [Ruby](languages/ruby.md)
+- [Swift](languages/swift.md)
+- [C / C++](languages/cpp.md)
+- [SQL](languages/sql.md)
+- [Scripts](languages/scripts.md)
+
 ## Layer selection
 
 Choose the layer by where a break hurts most. The same split applies to CLI, public API, library, and UI work.

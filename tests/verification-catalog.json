@@ -2184,6 +2184,19 @@
         "verification"
       ],
       "reason": "PR 4: asserts verification.md covers layer choice, reached/target journey coverage, exploratory candidates, and human-adopted history proposals, and that verify-sdd features split into smoke, journey, and failure-recovery on all host copies."
+    },
+    {
+      "path": "tests/test-design-langs.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "sdd-distribution"
+      ],
+      "scope": [
+        "plugin-distribution",
+        "skills",
+        "verification"
+      ],
+      "reason": "PR 5: asserts the 13 language notes exist under skills/sdd/references/languages/, each links to verification.md and contains inventory or a command, verification.md links to all 13, and all host copies stay identical."
     }
   ],
   "profiles": {
