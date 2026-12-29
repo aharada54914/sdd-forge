@@ -80,7 +80,7 @@ jobs:
             echo "CHANGELOG.md on main has no '## ${TAG} (' heading" >&2
             exit 1
           fi
-          SHIPPED="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("plugins/sdd-ship/.claude-plugin/plugin.json","utf8")).version)')"
+          SHIPPED="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("plugin.json","utf8")).version)')"
           if [ "$SHIPPED" != "$VERSION" ]; then
             echo "plugin manifests on main are at ${SHIPPED}, not ${VERSION}" >&2
             exit 1
