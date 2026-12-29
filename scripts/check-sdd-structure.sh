@@ -31,11 +31,9 @@ advisory_file() { [ -f "$root/$1" ] || echo "advisory: $1"; }
 advisory_dir() { [ -d "$root/$1" ] || echo "advisory: $1"; }
 
 required_file AGENTS.md
+required_file skills/sdd/SKILL.md
 required_dir specs
-required_dir reports/implementation
-required_dir reports/quality-gate
 required_dir docs/adr
-required_dir docs/review-tickets
 
 if [ "$feature_selected" -eq 1 ]; then
   if [ -L "$root/specs" ] || [ -L "$root/specs/$feature" ]; then

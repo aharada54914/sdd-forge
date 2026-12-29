@@ -98,6 +98,15 @@ export function checkUbuntuCi(root = REPO_ROOT) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
 
+  const structureRel = 'scripts/check-sdd-structure.sh';
+  const structure = fs.readFileSync(path.join(root, structureRel), 'utf8');
+  if (structure.includes('reports/quality-gate')) {
+    errors.push(`${structureRel} still requires retired reports/quality-gate; edit ${structureRel}`);
+  }
+  if (!structure.includes('skills/sdd/SKILL.md')) {
+    errors.push(`${structureRel} must require skills/sdd/SKILL.md`);
+  }
+
   return { ok: errors.length === 0, errors, remaining };
 }
 
