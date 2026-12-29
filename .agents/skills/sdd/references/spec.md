@@ -3,7 +3,7 @@
 Write the feature spec under `specs/<feature>/` as three Markdown files:
 
 - `requirements.md` — `REQ-NNN`, `AC-NNN`, `OQ-NNN`, and `## Spec Amendments`
-- `design.md` — chosen approach, rejected options, and `## Spec Amendments`
+- `design.md` — chosen approach, rejected options, optional `## Impact and Verification Scope`, and `## Spec Amendments`
 - `tasks.md` — tasks with `Approval: Draft` (changed to `Approval: Approved` only by a human), `Approved-Commit: <sha>`, `Done When` lines that cite AC IDs, and `## Spec Amendments`
 
 ## Requirements
@@ -26,9 +26,22 @@ Park unknowns as `OQ-NNN` with the affected requirement, owner, and whether it b
 - OQ-001 (REQ-001, blocks approval): Should export include hidden columns? Owner: product.
 ```
 
+## Impact and Verification Scope
+
+`design.md` may include an optional `## Impact and Verification Scope` heading. When present, name:
+
+- (a) what changes
+- (b) affected callers, users, and adjacent features
+- (c) existing tests and journeys to re-run
+- (d) what will NOT be checked this time
+
+This section is guidance for the pre-implementation check. It is not a new approval stage.
+
 ## Approval
 
 Record `Approval: Draft` in `tasks.md` per task (or in the spec header when a spec-wide approval scope is stated explicitly). Only a human writes `Approval: Approved`. An agent may draft the spec and write `Approval: Draft`, and must never write `Approval: Approved` or self-approve. Record `Approved-Commit: <sha>` at approval time so later diffs compare against a known revision.
+
+When a human writes `Approval: Approved` they MAY add one optional line saying what they checked and how (for example, ACs are observable, impact scope reviewed). Approval stays human-only.
 
 ## Spec Amendments
 
@@ -47,4 +60,4 @@ After approval, inspect later edits with `git diff <approved-commit> -- specs/<f
 
 ## Done
 
-Done is decided by looking at verification results for the ACs. Distinguish `not-run` from `failed`. A `not-run` AC is still open.
+Done is decided by looking at verification results for the ACs. Distinguish `not-run` from `failed`. A `not-run` AC is still open. Besides the per-AC `passed` / `failed` / `not-run` results, end the verification report with `verified`, `unverified` (with the reason), or `out of scope`. Keep those three outcomes distinct from each other and from the per-AC statuses.
