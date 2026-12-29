@@ -19,6 +19,8 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 3. [references/workflow.md](references/workflow.md) — SDD flow
 4. [references/spec.md](references/spec.md) — how to write the spec files
 5. [references/verification.md](references/verification.md) — how work is checked
+6. [references/verification-skill.md](references/verification-skill.md) — create or maintain a project verification skill
+7. [references/formal-verification.md](references/formal-verification.md) — create or maintain a formal verification skill
 
 ## Core rules
 
@@ -33,5 +35,7 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 
 - New or changed requirements → [references/workflow.md](references/workflow.md) and [references/spec.md](references/spec.md)
 - Checking completed work → [references/verification.md](references/verification.md)
+- Create or maintain a verification skill → [references/verification-skill.md](references/verification-skill.md)
+- Create or maintain a formal verification skill → [references/formal-verification.md](references/formal-verification.md)
 - Unsure which host path is active → [references/hosts.md](references/hosts.md)
 - Project or host instruction files → [references/instructions.md](references/instructions.md)
