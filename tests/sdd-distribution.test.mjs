@@ -4,6 +4,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  CANONICAL_SKILL_REL,
+  HOST_SKILL_RELS,
+  assertRegularFileOrDir,
+  checkSharedTestHelpers,
+  collectMarkdownLinks,
+  toPosix,
+  walkFiles,
+} from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -18,56 +27,12 @@ export const MANIFEST_RELS = [
   '.antigravity-plugin/plugin.json',
 ];
 
-export const CANONICAL_SKILL_REL = 'skills/sdd';
-
-export const HOST_SKILL_RELS = [
-  '.cursor/skills/sdd',
-  '.claude/skills/sdd',
-  '.agents/skills/sdd',
-  '.github/skills/sdd',
-];
-
-const IGNORED_ENTRIES = new Set(['.DS_Store']);
-
-function toPosix(relPath) {
-  return relPath.split(path.sep).join('/');
-}
+export { CANONICAL_SKILL_REL, HOST_SKILL_RELS, collectMarkdownLinks };
+export { stripFencedCodeBlocks } from './sdd-helpers.mjs';
 
 function readJson(absPath) {
   const text = fs.readFileSync(absPath, 'utf8');
   return JSON.parse(text);
-}
-
-function assertRegularFileOrDir(absPath, relLabel, errors) {
-  const stat = fs.lstatSync(absPath);
-  if (stat.isSymbolicLink()) {
-    errors.push(`${relLabel} must be a regular file or directory, not a symlink`);
-    return null;
-  }
-  return stat;
-}
-
-function walkFiles(absDir, relBase = '', errors = []) {
-  const out = [];
-  if (!fs.existsSync(absDir)) return out;
-  const dirStat = assertRegularFileOrDir(absDir, relBase || absDir, errors);
-  if (!dirStat || !dirStat.isDirectory()) return out;
-
-  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-    if (IGNORED_ENTRIES.has(entry.name)) continue;
-    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-    const abs = path.join(absDir, entry.name);
-    const stat = assertRegularFileOrDir(abs, rel, errors);
-    if (!stat) continue;
-    if (stat.isDirectory()) {
-      out.push(...walkFiles(abs, rel, errors));
-    } else if (stat.isFile()) {
-      out.push(rel);
-    } else {
-      errors.push(`${rel} must be a regular file`);
-    }
-  }
-  return out.sort();
 }
 
 function stripInlineComment(value) {
@@ -119,31 +84,6 @@ export function parseSkillFrontmatter(markdown) {
     fields[key] = value;
   }
   return fields;
-}
-
-export function stripFencedCodeBlocks(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const out = [];
-  let fence = null;
-  for (const line of lines) {
-    const m = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
-}
-
-export function collectMarkdownLinks(markdown) {
-  const links = [];
-  const body = stripFencedCodeBlocks(markdown);
-  for (const match of body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)) {
-    links.push(match[1].trim());
-  }
-  return links;
 }
 
 function validateDeclaredSkillsPath(root, rel, skillsField, errors) {
@@ -656,5 +596,10 @@ describe('sdd Markdown plugin distribution', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('requires remaining tests to import shared markdown and host helpers', () => {
+    const result = checkSharedTestHelpers(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
   });
 });

@@ -4,23 +4,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  CANONICAL_SKILL_REL,
+  HOST_SKILL_RELS,
+  VERIFY_SDD_HOST_RELS,
+  collectMarkdownLinks,
+  splitSentences,
+  stripFencedCodeBlocks,
+  toPosix,
+  walkFiles,
+} from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-export const CANONICAL_SKILL_REL = 'skills/sdd';
-export const HOST_SKILL_RELS = [
-  '.cursor/skills/sdd',
-  '.claude/skills/sdd',
-  '.agents/skills/sdd',
-  '.github/skills/sdd',
-];
-export const VERIFY_SDD_HOST_RELS = [
-  '.cursor/skills/verify-sdd',
-  '.claude/skills/verify-sdd',
-  '.agents/skills/verify-sdd',
-  '.github/skills/verify-sdd',
-];
+export { CANONICAL_SKILL_REL, HOST_SKILL_RELS, VERIFY_SDD_HOST_RELS };
 
 const VERIFICATION_REL = path.join('references', 'verification.md');
 const SPEC_REL = path.join('references', 'spec.md');
@@ -34,46 +32,8 @@ const REQUIRED_FEATURE_HEADINGS = [
 ];
 const IGNORED_ENTRIES = new Set(['.DS_Store']);
 
-function toPosix(relPath) {
-  return relPath.split(path.sep).join('/');
-}
-
 function readUtf8(absPath) {
   return fs.readFileSync(absPath, 'utf8');
-}
-
-function walkFiles(absDir, relBase = '') {
-  const out = [];
-  if (!fs.existsSync(absDir)) return out;
-  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
-    if (IGNORED_ENTRIES.has(entry.name)) continue;
-    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-    const abs = path.join(absDir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(abs, rel));
-    else out.push(rel);
-  }
-  return out.sort();
-}
-
-function stripFencedCodeBlocks(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const out = [];
-  let fence = null;
-  for (const line of lines) {
-    const m = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
-}
-
-function collectMarkdownLinks(markdown) {
-  const body = stripFencedCodeBlocks(markdown);
-  return [...body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)].map((m) => m[1].trim());
 }
 
 export function checkVerificationDesign(root) {
@@ -208,13 +168,6 @@ export function checkVerifySddFeatureSplit(root) {
   }
 
   return { ok: errors.length === 0, errors };
-}
-
-function splitSentences(markdown) {
-  return stripFencedCodeBlocks(markdown)
-    .split(/(?<=[.!?])\s+|\r?\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 export function checkVerifiedReporting(root) {

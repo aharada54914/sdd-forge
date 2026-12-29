@@ -4,17 +4,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  CANONICAL_SKILL_REL,
+  HOST_SKILL_RELS,
+  collectMarkdownLinks,
+  splitSentences,
+} from './sdd-helpers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-export const CANONICAL_SKILL_REL = 'skills/sdd';
-export const HOST_SKILL_RELS = [
-  '.cursor/skills/sdd',
-  '.claude/skills/sdd',
-  '.agents/skills/sdd',
-  '.github/skills/sdd',
-];
+export { CANONICAL_SKILL_REL, HOST_SKILL_RELS };
 
 const WORKFLOW_REL = path.join('references', 'workflow.md');
 const SPEC_REL = path.join('references', 'spec.md');
@@ -36,38 +36,6 @@ function readUtf8(absPath) {
 
 function skillFile(root, skillRel, innerRel) {
   return path.join(root, skillRel, innerRel);
-}
-
-function stripFencedCodeBlocks(markdown) {
-  const lines = markdown.split(/\r?\n/);
-  const out = [];
-  let fence = null;
-  for (const line of lines) {
-    const m = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (m) {
-      if (!fence) fence = m[1][0];
-      else if (m[1][0] === fence) fence = null;
-      continue;
-    }
-    if (!fence) out.push(line);
-  }
-  return out.join('\n');
-}
-
-function collectMarkdownLinks(markdown) {
-  const links = [];
-  const body = stripFencedCodeBlocks(markdown);
-  for (const match of body.matchAll(/\[[^\]]*]\(([^)]+)\)/g)) {
-    links.push(match[1].trim());
-  }
-  return links;
-}
-
-function splitSentences(markdown) {
-  return stripFencedCodeBlocks(markdown)
-    .split(/(?<=[.!?])\s+|\r?\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 export function mentionsAsRequirement(markdown, termPattern) {
