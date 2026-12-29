@@ -407,13 +407,121 @@ export function checkRootSkillsBoundary(root) {
   return { ok: errors.length === 0, errors };
 }
 
+const RETIRED_RUNTIME_PATHS = [
+  'install.sh',
+  'install.ps1',
+  'uninstall.sh',
+  'uninstall.ps1',
+  'install-payload.txt',
+  'mcp/sdd-forge-mcp',
+  'mcp/ci-mcp',
+  'mcp/local-env-mcp',
+  'plugins/sdd-bootstrap',
+  'plugins/sdd-ship',
+  'plugins/sdd-implementation',
+  'plugins/sdd-quality-loop',
+  'plugins/sdd-review-loop',
+  'plugins/sdd-domain',
+  'plugins/sdd-azure-cloud',
+  'plugins/sdd-aws-cloud',
+  'skills/adversarial-review',
+  'plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs',
+  'plugins/sdd-implementation/scripts/session-model-start.py',
+  'plugins/sdd-quality-loop/hooks.json',
+  'plugins/sdd-implementation/hooks.json',
+];
+
+const HOOK_CONFIG_GLOBS = [
+  'hooks.json',
+  'claude-hooks.json',
+  'codex-hooks.json',
+  'copilot-hooks.json',
+];
+
+const PLUGIN_RUNTIME_EXTENSIONS = new Set(['.mjs', '.js', '.cjs', '.ts', '.py', '.sh', '.ps1', '.psm1']);
+
+function walkExistingFiles(absDir, relBase = '') {
+  const out = [];
+  if (!fs.existsSync(absDir)) return out;
+  const stat = fs.lstatSync(absDir);
+  if (!stat.isDirectory()) return out;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+    const abs = path.join(absDir, entry.name);
+    if (entry.isDirectory()) out.push(...walkExistingFiles(abs, rel));
+    else if (entry.isFile()) out.push(rel);
+  }
+  return out;
+}
+
+export function checkRetiredRuntime(root) {
+  const errors = [];
+  for (const rel of RETIRED_RUNTIME_PATHS) {
+    if (fs.existsSync(path.join(root, rel))) {
+      errors.push(`retired runtime path still present: ${rel}`);
+    }
+  }
+
+  const searchRoots = [
+    '',
+    'plugins',
+    'mcp',
+    '.claude',
+    '.cursor',
+    '.agents',
+    '.github',
+    '.codex',
+  ];
+  for (const searchRoot of searchRoots) {
+    const abs = searchRoot ? path.join(root, searchRoot) : root;
+    if (!fs.existsSync(abs)) continue;
+    const files = searchRoot ? walkExistingFiles(abs, searchRoot) : fs.readdirSync(abs);
+    for (const rel of files) {
+      const base = path.basename(rel);
+      if (HOOK_CONFIG_GLOBS.includes(base) || /(^|\/)hooks\/.+\.json$/.test(rel.replaceAll('\\', '/'))) {
+        errors.push(`hooks config still present: ${rel}`);
+      }
+    }
+  }
+
+  for (const skillRel of [CANONICAL_SKILL_REL, ...HOST_SKILL_RELS]) {
+    const abs = path.join(root, skillRel);
+    if (!fs.existsSync(abs)) {
+      errors.push(`missing shipped skill directory: ${skillRel}`);
+      continue;
+    }
+    for (const rel of walkExistingFiles(abs, skillRel)) {
+      const ext = path.extname(rel).toLowerCase();
+      if (PLUGIN_RUNTIME_EXTENSIONS.has(ext)) {
+        errors.push(`shipped plugin is not Markdown-only: ${rel}`);
+      }
+    }
+  }
+
+  const skillMd = path.join(root, CANONICAL_SKILL_REL, 'SKILL.md');
+  if (fs.existsSync(skillMd)) {
+    const body = fs.readFileSync(skillMd, 'utf8');
+    for (const ref of ['references/domain.md', 'references/sql.md', 'references/cloud.md']) {
+      if (!body.includes(ref)) {
+        errors.push(`skills/sdd/SKILL.md must link ${ref}`);
+      }
+      if (!fs.existsSync(path.join(root, CANONICAL_SKILL_REL, ref))) {
+        errors.push(`missing kept knowledge file skills/sdd/${ref}`);
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
 export function checkDistribution(root) {
   const manifests = checkManifests(root);
   const skill = checkCanonicalSkill(root);
   const copies = checkHostCopies(root);
   const boundary = checkRootSkillsBoundary(root);
-  const errors = [...manifests.errors, ...skill.errors, ...copies.errors, ...boundary.errors];
-  return { ok: errors.length === 0, errors, manifests, skill, copies, boundary };
+  const retired = checkRetiredRuntime(root);
+  const errors = [...manifests.errors, ...skill.errors, ...copies.errors, ...boundary.errors, ...retired.errors];
+  return { ok: errors.length === 0, errors, manifests, skill, copies, boundary, retired };
 }
 
 function copyDistributionFixture(srcRoot, dstRoot) {
@@ -502,6 +610,49 @@ describe('sdd Markdown plugin distribution', () => {
       const symlinked = checkHostCopies(tmp);
       assert.equal(symlinked.ok, false);
       assert.match(symlinked.errors.join('\n'), /not a symlink/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('retires hooks, installers, MCP servers, and old plugins; ships a Markdown-only /sdd plugin', () => {
+    const result = checkRetiredRuntime(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('fails closed when a retired runtime path or non-Markdown plugin file reappears', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-dist-retired-'));
+    try {
+      copyDistributionFixture(REPO_ROOT, tmp);
+      fs.mkdirSync(path.join(tmp, 'skills/sdd/references'), { recursive: true });
+      for (const ref of ['domain.md', 'sql.md', 'cloud.md']) {
+        const dest = path.join(tmp, 'skills/sdd/references', ref);
+        if (!fs.existsSync(dest)) fs.writeFileSync(dest, `# ${ref}\n`, 'utf8');
+      }
+      const skillFile = path.join(tmp, 'skills/sdd/SKILL.md');
+      if (fs.existsSync(skillFile)) {
+        let body = fs.readFileSync(skillFile, 'utf8');
+        for (const ref of ['references/domain.md', 'references/sql.md', 'references/cloud.md']) {
+          if (!body.includes(ref)) body += `\n[${ref}](${ref})\n`;
+        }
+        fs.writeFileSync(skillFile, body, 'utf8');
+      }
+      fs.writeFileSync(path.join(tmp, 'install.sh'), '#!/bin/sh\n', 'utf8');
+      const withInstaller = checkRetiredRuntime(tmp);
+      assert.equal(withInstaller.ok, false, 'install.sh must fail the retired-runtime check');
+      assert.match(withInstaller.errors.join('\n'), /install\.sh/);
+
+      fs.unlinkSync(path.join(tmp, 'install.sh'));
+      fs.mkdirSync(path.join(tmp, 'mcp/sdd-forge-mcp'), { recursive: true });
+      const withMcp = checkRetiredRuntime(tmp);
+      assert.equal(withMcp.ok, false, 'MCP server directory must fail the retired-runtime check');
+      assert.match(withMcp.errors.join('\n'), /mcp\/sdd-forge-mcp/);
+
+      fs.rmSync(path.join(tmp, 'mcp'), { recursive: true, force: true });
+      fs.writeFileSync(path.join(tmp, 'skills/sdd/runtime.mjs'), 'export {}\n', 'utf8');
+      const withRuntime = checkRetiredRuntime(tmp);
+      assert.equal(withRuntime.ok, false, 'non-Markdown plugin file must fail');
+      assert.match(withRuntime.errors.join('\n'), /Markdown-only/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
