@@ -98,6 +98,35 @@ export function checkUbuntuCi(root = REPO_ROOT) {
     errors.push('no remaining tests/*.test.mjs suites found');
   }
 
+  const retiredNeedles = [
+    'plugins/sdd-',
+    'mcp/sdd-forge-mcp',
+    'mcp/ci-mcp',
+    'mcp/local-env-mcp',
+    'sdd-doctor.mjs',
+    'v2-soft-guard.test.mjs',
+    'bash -n install.sh',
+    'bash -n uninstall.sh',
+    'release-host-smoke.sh',
+  ];
+  const workflowDir = path.join(root, '.github/workflows');
+  for (const name of fs.readdirSync(workflowDir).filter((entry) => entry.endsWith('.yml')).sort()) {
+    const rel = `.github/workflows/${name}`;
+    const text = fs.readFileSync(path.join(workflowDir, name), 'utf8');
+    for (const needle of retiredNeedles) {
+      if (text.includes(needle)) {
+        errors.push(`${rel} still references retired runtime ${needle}`);
+      }
+    }
+  }
+
+  const tsconfig = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.json'), 'utf8'));
+  for (const entry of [...(tsconfig.include || []), ...(tsconfig.compilerOptions?.typeRoots || [])]) {
+    if (typeof entry === 'string' && (entry.includes('plugins/sdd-') || entry.includes('mcp/'))) {
+      errors.push(`tsconfig.json still includes retired runtime path ${entry}`);
+    }
+  }
+
   return { ok: errors.length === 0, errors, remaining };
 }
 
@@ -113,5 +142,14 @@ describe('sdd Ubuntu-first CI', () => {
     const testYml = readUtf8('.github/workflows/test.yml');
     assert.equal(/runs-on:\s*(macos-latest|windows-latest)/.test(testYml), false);
     assert.equal(testYml.includes('v2-soft-guard.test.mjs'), false);
+  });
+
+  it('fails closed when any workflow or tsconfig still names retired runtime paths', () => {
+    const result = checkUbuntuCi(REPO_ROOT);
+    assert.equal(
+      result.errors.some((error) => error.includes('still references retired runtime') || error.includes('retired runtime path')),
+      false,
+      result.errors.join('\n'),
+    );
   });
 });
