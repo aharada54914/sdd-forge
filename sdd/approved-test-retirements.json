@@ -454,7 +454,7 @@
     },
     {
       "test_path": "mcp/sdd-forge-mcp/tests/concept-proposal-advice.test.ts",
-      "git_blob_sha": "5e2be20f268128e9c993fd73e65fcdcb58f0ec25",
+      "git_blob_sha": "2283e2d230a6c37e070e71c7733d1fa892b96ef8",
       "reason": "Retired with v3 OS-independent /sdd migration: read-only MCP server mcp/sdd-forge-mcp removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: mcp/sdd-forge-mcp",
       "negative_parity_verified": true,
@@ -1421,7 +1421,7 @@
     },
     {
       "test_path": "tests/codex-versioned-cache.tests.py",
-      "git_blob_sha": "d8431f3e84c213e3fa7e9e1c7e5100ba7c9ec0da",
+      "git_blob_sha": "4c53e53203b43fbc8056807c8cf5fefe66e67fdf",
       "reason": "Retired with v3 OS-independent /sdd migration: exercises plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs, plugins/sdd-domain, install.sh removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs & plugins/sdd-domain (+more)",
       "negative_parity_verified": true,
@@ -1535,7 +1535,7 @@
     },
     {
       "test_path": "tests/concept-test.tests.py",
-      "git_blob_sha": "d99e9f2e51be4feaecdf314165293d2a05dfadb5",
+      "git_blob_sha": "84f2e50d9d624b7ff808acfd49340401b7a6b521",
       "reason": "Retired with v3 OS-independent /sdd migration: legacy sdd-domain plugin removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-domain",
       "negative_parity_verified": true,
@@ -4399,7 +4399,7 @@
     },
     {
       "test_path": "tests/v2-hooks-and-ci.test.mjs",
-      "git_blob_sha": "41fe3b4072262fc73a7d5be9f828ae605bc53ac6",
+      "git_blob_sha": "1da55373c9425d1932c9b8cc1ed5109a22a9a0d9",
       "reason": "Retired with v3 OS-independent /sdd migration: exercises plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs, plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs, plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs, plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs, mcp/sdd-forge-mcp/package.json, plugins/sdd-bootstrap, plugins/sdd-implementation, plugins/sdd-review-loop, plugins/sdd-ship, install.sh, install.ps1 removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs & plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs (+more)",
       "negative_parity_verified": true,
@@ -4420,7 +4420,7 @@
     },
     {
       "test_path": "tests/v2-mcp-server.test.mjs",
-      "git_blob_sha": "b5447c2f303929876f829872b2a50c01eae39430",
+      "git_blob_sha": "9e41fb92dbe85aab483039f7cee9e53f8bc5a5eb",
       "reason": "Retired with v3 OS-independent /sdd migration: exercises plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs, plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs, mcp/sdd-forge-mcp/package.json, mcp/local-env-mcp/package.json, mcp/ci-mcp/package.json, plugins/sdd-bootstrap, plugins/sdd-ship, install.sh removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs & plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs (+more)",
       "negative_parity_verified": true,
