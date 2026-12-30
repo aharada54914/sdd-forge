@@ -1143,7 +1143,6 @@ function Get-RequiredPaths {
         'plugins/sdd-quality-loop/scripts/v2/approval-hook.ts'
         'plugins/sdd-quality-loop/scripts/v2/record-approval.ts'
         'plugins/sdd-quality-loop/scripts/v2/render-approval-page.ts'
-        'plugins/sdd-quality-loop/config/approval.node.json'
         'plugins/sdd-quality-loop/scripts/v2/check-traceability.mjs'
         'plugins/sdd-quality-loop/scripts/v2/task-lock.mjs'
         'plugins/sdd-quality-loop/scripts/v2/factory-metrics.mjs'

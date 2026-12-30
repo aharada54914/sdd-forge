@@ -14,7 +14,8 @@
 3. 図は宣言データ（`specs/<feature>/approval/<T-NNN>.json`）で持つ。ページは仕様由来の文字をすべてエスケープし、仕様由来の HTML やスクリプトを実行しない。画像は機能ディレクトリ内の png / jpg / gif / webp に限る。
 4. 承認の1行は `SDD承認 <feature>/<task> rev:<8桁>`。全文がこの形の場合だけ受け付ける。
    - Claude: ボタンがコメントとして送る。Claude が `record-approval.ts` で記録して実装を始める。
-   - Codex と手貼り: `UserPromptSubmit` フック（`approval-hook.ts`）が記録する。
+   - Codex と手貼り: `UserPromptSubmit` フック（`approval-hook.ts`）が記録する。書き込みは、プロジェクトの `specs/` だけを許可した子プロセスで行う。
+   - 機能ディレクトリまでの経路にシンボリックリンクがあれば拒否する。
 5. rev は、対象タスクの節（`Approval` と `Status` の行を除く）、requirements / design / acceptance-tests、ページのデータ、画像の SHA-256 の先頭8桁。内容が変われば承認を取り直す。
 6. `tasks.md` は `Approval: Draft` を `Approval: Approved` に変えるだけで、手書き承認と同じバイト列にする（行を足すと仕様ドリフトやハッシュ照合が失敗する）。rev とコメント ID は `specs/<feature>/approval/<T-NNN>.record.json` に残す。正本は Markdown のままで、ページは承認の記録を持たない。
 7. ソフトガードは、シェルで承認欄を書き換える操作と、承認の1行を予約・送信・サブエージェント経由で会話へ戻す操作を拒否する。
@@ -32,5 +33,5 @@
 
 ## 確認状況
 
-- 確認済み: Node 26.15.1 と権限設定つきで入力フックが記録すること、生成ページが幅 360px で崩れないこと（ブラウザーは模擬の送信先）、claude.ai のページのボタンから送ったコメントが会話に届くこと。
+- 確認済み: Node 26.13.0 で、サブディレクトリからでも入力フックが記録すること、生成ページが幅 360px で崩れないこと（ブラウザーは模擬の送信先）、claude.ai のページのボタンから送ったコメントが会話に届くこと。
 - 未確認: Claude Code と Codex の実機でのフック動作、Codex の Sites 公開、Codex CLI だけで Sites を作れるか。

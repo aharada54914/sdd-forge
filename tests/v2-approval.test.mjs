@@ -100,6 +100,30 @@ describe('ADR-0057 tap-to-approve', () => {
     assert.match(tasksOf(scripted), /Approval: Approved/);
   });
 
+  it('records from a subdirectory, with the writer limited to the project specs', () => {
+    const root = createRepo();
+    const sub = path.join(root, 'src', 'deep');
+    fs.mkdirSync(sub, { recursive: true });
+    const res = spawnSync(process.execPath, [path.join(SCRIPTS, 'approval-hook.ts')], {
+      cwd: sub,
+      input: JSON.stringify({ prompt: lineFor(root), cwd: sub }),
+      encoding: 'utf8',
+    });
+    assert.match(res.stdout, /承認を記録しました/, res.stdout + res.stderr);
+    assert.match(tasksOf(root), /Approval: Approved/);
+  });
+
+  it('refuses symlinks, dangling ones included, and leaves the task Draft', { skip: process.platform === 'win32' }, () => {
+    const root = createRepo();
+    const outside = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-outside-')), 'x.json');
+    const request = parseApprovalLine(lineFor(root));
+    fs.mkdirSync(path.join(root, 'specs/demo/approval'));
+    fs.symlinkSync(outside, path.join(root, 'specs/demo/approval/T-001.record.json'));
+    assert.equal(applyApproval(root, request, 't').code, 'unsafe-path');
+    assert.equal(fs.existsSync(outside), false);
+    assert.match(tasksOf(root), /Approval: Draft/);
+  });
+
   it('guard denies shell rewrites of the approval field and relaying the line', () => {
     const root = createRepo();
     const decide = (tool_name, tool_input) =>

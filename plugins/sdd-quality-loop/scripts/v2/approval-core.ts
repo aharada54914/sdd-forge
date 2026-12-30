@@ -7,6 +7,7 @@ import { normalizeNewlines, sanitizeRelPath, sha256Text } from './v2-pure-lib.mj
 
 const FEATURE = '[A-Za-z0-9][A-Za-z0-9._-]*';
 const TASK = 'T-[0-9]+';
+const FEATURE_NAME_RE = new RegExp(`^${FEATURE}$`);
 const LINE_RE = new RegExp(`^SDD承認 (${FEATURE})/(${TASK}) rev:([0-9a-f]{8})$`);
 const SPEC_FILES = ['requirements.md', 'design.md', 'acceptance-tests.md'];
 const RECORD_FIELDS = /^(Approval|Status):/;
@@ -61,16 +62,22 @@ export function findProjectDir(startDir: string): string {
   }
 }
 
-/** Resolves a path under specs/<feature>/ and refuses anything that escapes it, symlinks included. */
+/**
+ * Resolves a path under specs/<feature>/. Any symbolic link on the way down is
+ * refused, dangling ones included, because a later write would follow it.
+ */
 export function resolveInFeature(root: string, feature: string, relPath: string): string {
   const safe = sanitizeRelPath(relPath);
-  if (safe === null) throw new Error(`Unsafe path: ${relPath}`);
-  const base = path.join(fs.realpathSync(root), 'specs', feature);
-  const target = path.join(base, safe);
-  if (fs.existsSync(target) && !fs.realpathSync(target).startsWith(base + path.sep)) {
-    throw new Error(`Path leaves the feature directory: ${relPath}`);
+  if (safe === null || !FEATURE_NAME_RE.test(feature)) throw new Error(`Unsafe path: ${feature}/${relPath}`);
+  const realRoot = fs.realpathSync(root);
+  let current = realRoot;
+  for (const part of ['specs', feature, ...safe.split('/')]) {
+    current = path.join(current, part);
+    if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      throw new Error(`Path goes through a symbolic link: ${feature}/${relPath}`);
+    }
   }
-  return target;
+  return path.join(realRoot, 'specs', feature, safe);
 }
 
 export function findTaskSection(content: string, taskId: string): TaskSection | null {
@@ -147,8 +154,10 @@ export function applyApproval(root: string, request: ApprovalRequest, thread: st
     return { ok: false, code: 'kill-switch', message: 'AGENT_STOP があるため記録しません。' };
   }
   let tasksPath: string;
+  let recordPath: string;
   try {
     tasksPath = resolveInFeature(root, feature, 'tasks.md');
+    recordPath = resolveInFeature(root, feature, approvalRecordRelPath(taskId));
   } catch (error) {
     return { ok: false, code: 'unsafe-path', message: String(error) };
   }
@@ -166,7 +175,13 @@ export function applyApproval(root: string, request: ApprovalRequest, thread: st
   if (offset === undefined || approvals.length !== 1 || current?.trimEnd() !== 'Approval: Draft') {
     return { ok: false, code: 'not-draft', message: `${taskId} は Approval: Draft ではありません。` };
   }
-  if (computeRev(root, feature, taskId) !== rev) {
+  let currentRev: string;
+  try {
+    currentRev = computeRev(root, feature, taskId);
+  } catch (error) {
+    return { ok: false, code: 'unsafe-path', message: String(error) };
+  }
+  if (currentRev !== rev) {
     return {
       ok: false,
       code: 'stale-rev',
@@ -178,7 +193,6 @@ export function applyApproval(root: string, request: ApprovalRequest, thread: st
   const lines = content.split('\n');
   // Byte-identical to a hand approval: hash-based checks on tasks.md must not notice a difference.
   lines[section.start + offset] = `Approval: Approved${eol}`;
-  const recordPath = resolveInFeature(root, feature, approvalRecordRelPath(taskId));
   const temp = `${tasksPath}.approval-tmp`;
   fs.writeFileSync(temp, lines.join('\n'), { flag: 'wx' });
   fs.renameSync(temp, tasksPath);
