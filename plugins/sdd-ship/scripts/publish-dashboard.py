@@ -359,7 +359,7 @@ def main():
         directory = os.environ.get('CREDENTIALS_DIRECTORY')
         if not directory:
             raise ValueError('missing-systemd-credentials')
-        credentials = json.loads((Path(directory) / 'sites-publisher').read_text())
+        credentials = json.loads((Path(directory) / 'sites-publisher').read_text(encoding='utf-8'))
     else:
         credentials = credentials_from_stdin()
     if not isinstance(credentials, dict) or not all(isinstance(credentials.get(k), str) and credentials[k] and '\n' not in credentials[k] and '\r' not in credentials[k] for k in ('serviceToken', 'publisherToken')):

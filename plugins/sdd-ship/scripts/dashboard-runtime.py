@@ -50,7 +50,7 @@ def connect(directory, stop=False, publication=None, route_override=None):
         return None
     if os.name == "posix" and path.stat().st_mode & 0o077:
         raise ValueError("runtime-file-not-private")
-    record = json.loads(path.read_text())
+    record = json.loads(path.read_text(encoding='utf-8'))
     port = record.get("port")
     token = record.get("token")
     if (

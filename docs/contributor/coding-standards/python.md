@@ -11,5 +11,5 @@ For each affected boundary, keep a hostile input, ordinary input and relevant pl
 <!-- BEGIN GENERATED:pitfalls-python -->
 | ID | Severity | Symptom | Good Pattern | Layer | Status | Source |
 |---|---|---|---|---|---|---|
-| `PIT-PY-001` | high | Using subprocess(..., shell=True) enables command injection and omitting encoding='utf-8' corrupts non-ASCII files on Windows | Pass argv arrays with shell=False and always specify encoding='utf-8' | `review-checklist` | `enforced-by-lint` | CS-002 |
+| `PIT-PY-001` | high | Using subprocess(..., shell=True) enables command injection and omitting encoding='utf-8' corrupts non-ASCII files on Windows | Pass argv arrays with shell=False and always specify encoding='utf-8' | `ci-test` | `enforced-by-lint` | CS-002 |
 <!-- END GENERATED:pitfalls-python -->
