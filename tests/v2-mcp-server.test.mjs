@@ -628,7 +628,7 @@ describe('ADR-0052: sdd-forge-mcp v2 (4-tool SSOT server, security boundaries & 
       readAdvice(repo, 'sdd-gate');
       fs.writeFileSync(json, JSON.stringify({ ...document, rationale: 'Health must only describe this service.' }));
       const { advice, dashboardRow } = readAdvice(repo, 'blocked');
-      assert.match(advice.command, /validate-concept-test\.sh .*--require-v2/);
+      assert.match(advice.command, /node .*validate-concept-test\.ts" --root \. --feature .* --require-v2/);
       assert.equal(dashboardRow.nextCommand, advice.command);
 
       const dir = path.join(repo, 'specs', feature);
@@ -657,7 +657,7 @@ describe('ADR-0052: sdd-forge-mcp v2 (4-tool SSOT server, security boundaries & 
       const { writeDecision } = writeConceptProposal(repo, 'REQUIRES_HUMAN_DECISION');
       writeDecision('defer-to-domain-update');
       const { advice, dashboardRow } = readAdvice(repo, 'blocked');
-      assert.match(advice.command, /validate-concept-test\.sh .*--require-v2/);
+      assert.match(advice.command, /node .*validate-concept-test\.ts" --root \. --feature .* --require-v2/);
       assert.equal(dashboardRow.nextCommand, advice.command);
       for (const rationale of [advice.rationale, dashboardRow.warnings.join(' ')]) {
         assert.match(rationale, /\bDEFER\b/);

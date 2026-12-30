@@ -132,6 +132,31 @@ class CodexVersionedCacheTests(concept_tests.ConceptTests):
         result = self.wrapper(self.installed['sdd-domain'])
         self.assertEqual((0, 'CONTINUE'), (result.returncode, result.stdout.strip()), result.stderr)
 
+    def test_installed_recovery_requires_a_real_decision_for_non_fits(self):
+        domain = self.installed['sdd-domain']
+        for proposal in ('FITS_EXISTING_CONCEPTS', 'NEW_CONCEPT_CANDIDATE'):
+            with self.subTest(proposal=proposal):
+                receipt = self.local_proposal(proposal)
+                self.write('specs/example/concept-test.approval.json', {})
+                blocked = self.wrapper(domain)
+                self.assertEqual(1, blocked.returncode)
+                self.assertIn('leftover specs/example/concept-test.approval.json', blocked.stderr)
+                (self.feature / 'concept-test.approval.json').unlink()
+                if proposal == 'NEW_CONCEPT_CANDIDATE':
+                    self.assertIn('--confirm', self.wrapper(domain).stderr)
+                    # The installed writer must reject piped input, never create a decision.
+                    result = subprocess.run(
+                        [sys.executable, str(domain / 'scripts/validate-concept-test.py'),
+                         '--root', str(self.root), '--feature', 'example', '--confirm'],
+                        input='proceed\n', env=self.env, text=True, capture_output=True, timeout=60)
+                    self.assertEqual(1, result.returncode)
+                    self.assertIn('interactive human-operated terminal', result.stderr)
+                    self.assertFalse(receipt.exists())
+                    self.local_confirmation('proceed')  # Existing isolated mock-terminal fixture.
+                result = self.wrapper(domain)
+                self.assertEqual((0, 'CONTINUE'), (result.returncode, result.stdout.strip()), result.stderr)
+                self.assertEqual('CONTINUE', self.gate(self.installed['sdd-quality-loop'])['status'])
+
     def test_versioned_cache_gate_continues(self):
         self.assertEqual('CONTINUE', self.gate(self.installed['sdd-quality-loop'])['status'])
 

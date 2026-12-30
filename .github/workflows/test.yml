@@ -160,6 +160,7 @@ jobs:
             dist-test/mcp/sdd-forge-mcp/tests/error-paths/*.test.js \
             dist-test/mcp/sdd-forge-mcp/tests/no-secrets/*.test.js \
             dist-test/mcp/sdd-forge-mcp/tests/root-immutable/*.test.js \
+            dist-test/mcp/sdd-forge-mcp/tests/concept-proposal-advice.test.js \
             dist-test/mcp/sdd-forge-mcp/tests/dashboard.test.js
 
   mcp-tests:

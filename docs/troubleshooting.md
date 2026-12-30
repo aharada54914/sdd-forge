@@ -167,18 +167,14 @@ Codex の `.codex-plugin` manifest、marketplace、agent TOML の配布経路は
 `VALIDATE_CONCEPT_TEST_RUNTIME_UNAVAILABLE` で止まる。`sdd-gate` は `checks.conceptTest` が `BLOCK` になり、
 `Concept Test runtime not found next to sdd-quality-loop` と表示する。
 
-**原因：** Codex はプラグインごと・版ごとのフォルダー（`<cache>/sdd-plugins/<plugin>/<version>/`）に導入します。
-`./install.sh --target Codex` も `codex plugin add` を使うため同じ配置になります。Concept Test は別プラグインと
-共通の `contracts/` を相対パスで読むため、この配置では見つかりません。DDD を使わない機能（`domain/` なし）は影響を受けません。
+Codex の版別キャッシュでは、`sdd-quality-loop` と同じ版の `sdd-domain` が必要です。検証器の欠落や版の不一致を確認し、同じ版を復旧してください。確認例は `tests/codex-versioned-cache.tests.py` にあります。
 
-**回避策：** DDD の機能では、Concept Test とゲートを sdd-forge のソース（`install.sh` に渡すリポジトリ）から直接実行します。
-```bash
-node "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.ts" --root <project> --feature <feature> --require-v2
-node <sdd-forge>/plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs --root <project> --feature <feature> --task <T-NNN>
-```
-`<sdd-forge>` は配布元のルートに置き換えます。旧承認ファイルが残っているときは、対象を確認して人が取り除き、再検証します。人の判断が必要な場合は、本人が別端末で `python3 "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.py" --root <project> --feature <feature> --confirm` を実行します。Python 3 がなければ停止してください。Node 版で再検証し、`CONTINUE` のときだけ品質ゲートを再実行します。
+以下は対象プロジェクトのルートでの手順です。`<sdd-forge>` は同じ版の配布元ルート、`<feature>` と `<T-NNN>` は対象の機能名とタスク番号に置き換えます。
 
-この配置は `tests/codex-versioned-cache.tests.py` が再現しており、修正されると想定失敗の 2 件が成功に変わります。
+1. 有効な v2 提案に旧承認ファイルが残っている場合は、人が対象の `specs/<feature>/concept-test.approval.json` を確認して取り除きます。
+2. `node "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.ts" --root . --feature <feature> --require-v2` で再検証します。
+3. 新しい概念などで人の判断が必要な場合は、本人が別端末で `python3 "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.py" --root . --feature <feature> --confirm` を実行し、手順2に戻ります。Python 3 がなければ停止します。保留・却下を上書きしません。
+4. `CONTINUE` の場合だけ `node "<sdd-forge>/plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs" --root . --feature <feature> --task <T-NNN>` で品質ゲートを再実行します。
 
 ### 三段階レビューが次の段階へ進まない
 
