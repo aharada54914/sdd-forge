@@ -6,7 +6,7 @@
 `.github/workflows/test.yml` にほとんど存在しません。カタログのリンクだけでは「CI で実行済み」と数えず、
 現行ジョブの手順がそのパスを実行している場合だけ「実行中」とします（#862）。
 
-現行ジョブ: `ubuntu-node-test`, `legacy-test-ubuntu`, `legacy-test-macos`, `legacy-test-windows`, `required-checks`
+現行ジョブ: `ubuntu-node-test`, `legacy-checks`
 
 ## カタログのジョブ名と現行ジョブ
 

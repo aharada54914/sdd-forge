@@ -1,0 +1,33 @@
+name: CI base policy
+
+# Only trusted base files are checked out. PR files stay Git objects.
+on:
+  pull_request_target:
+    branches: [main, "cursor/**"]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: CI base policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate the proposed tree without running its code
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          python3 -m venv "$RUNNER_TEMP/ci-tools"
+          "$RUNNER_TEMP/ci-tools/bin/pip" install --only-binary=:all: PyYAML==6.0.3
+          "$RUNNER_TEMP/ci-tools/bin/python" -I .github/scripts/ci-policy.py "$BASE_SHA" "$HEAD_SHA"

@@ -4,7 +4,9 @@
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": ["~DEFAULT_BRANCH"],
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
       "exclude": []
     }
   },
@@ -24,8 +26,15 @@
       "parameters": {
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
-          { "context": "ubuntu-node-test" },
-          { "context": "Lightweight git-diff check" }
+          {
+            "context": "ubuntu-node-test"
+          },
+          {
+            "context": "Lightweight git-diff check"
+          },
+          {
+            "context": "CI base policy"
+          }
         ]
       }
     },
@@ -36,11 +45,5 @@
       "type": "deletion"
     }
   ],
-  "bypass_actors": [
-    {
-      "actor_id": 5,
-      "actor_type": "RepositoryRole",
-      "bypass_mode": "always"
-    }
-  ]
+  "bypass_actors": []
 }
