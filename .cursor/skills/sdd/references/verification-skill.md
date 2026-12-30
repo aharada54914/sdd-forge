@@ -13,7 +13,9 @@ Find `verify` or `verify-*` skills by location and structure, not by a custom fo
 
 Keep a candidate when `SKILL.md` has `Launch` and `Drive` sections and a `features/` directory. Prefer an existing `verify/` when present. Treat byte-identical host copies as one logical skill rather than competing candidates. Never write a custom `sdd/skills/` folder. Never write a wrapper that only links elsewhere. Hosts discover the skill at the host-standard path.
 
-Several distinct candidates: ask which one. None: create one.
+Several distinct candidates: ask which one. None: create one only when authorized.
+For inspection alone, report the absence without creating or running anything.
+Apply the [shared discovery rules](project-verification.md) to all related files.
 
 ## Create
 
