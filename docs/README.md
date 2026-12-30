@@ -36,3 +36,7 @@ SDD Forge のドキュメント入口です。概要は [ルートの README](..
 | [contributor/workflow-detail.md](contributor/workflow-detail.md) | 現行フローの詳細 |
 | [contributor/skill-reference-detail.md](contributor/skill-reference-detail.md) | 採用時の注意 |
 | [CHANGELOG.md](../CHANGELOG.md) | 変更履歴 |
+
+## 変更の採否
+
+配布前の判断には[スキル変更の評価](operations/skill-evaluation.md)を使います。
