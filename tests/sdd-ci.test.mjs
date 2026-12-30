@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -150,6 +152,30 @@ describe('sdd Ubuntu-first CI', () => {
       '.event == "workflow_dispatch"', '[[ ! "$COUNT" =~ ^[1-9][0-9]*$ ]]']) {
       assert.ok(check.includes(marker), marker);
     }
+  });
+
+  it('requires GitHub identity before writing release provenance', (t) => {
+    const workflow = readUtf8('.github/workflows/release.yml');
+    const step = workflow.split('      - name: Record immutable build inputs')[1];
+    const script = step.match(/node - <<'EOF'\n([\s\S]+?)\n          EOF/)[1];
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-provenance-'));
+    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+    const output = path.join(cwd, 'release-provenance.json');
+    const run = (env) => spawnSync(process.execPath, ['-'], { input: script, cwd, env, encoding: 'utf8' });
+    const identity = { GITHUB_REPOSITORY_ID: '123', GITHUB_REPOSITORY_OWNER_ID: '456', RUNNER_ENVIRONMENT: 'github-hosted' };
+    const env = { ...process.env, ...identity, GITHUB_EVENT_NAME: 'release' };
+    for (const key of Object.keys(identity)) {
+      const incomplete = { ...env };
+      delete incomplete[key];
+      const result = run(incomplete);
+      assert.equal(result.status, 1, result.stderr);
+      assert.ok(result.stderr.includes(key), result.stderr);
+      assert.ok(!fs.existsSync(output));
+    }
+    const result = run(env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(fs.readFileSync(output, 'utf8')).buildDefinition.internalParameters.github,
+      { event_name: 'release', repository_id: '123', repository_owner_id: '456', runner_environment: 'github-hosted' });
   });
 
   it('runs remaining node:test suites on Ubuntu and publishes the new check names', () => {
