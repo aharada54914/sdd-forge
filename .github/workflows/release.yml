@@ -271,6 +271,9 @@ jobs:
           node - <<'EOF'
           import fs from 'node:fs';
           const env = process.env;
+          for (const key of ['GITHUB_REPOSITORY_ID', 'GITHUB_REPOSITORY_OWNER_ID', 'RUNNER_ENVIRONMENT']) {
+            if (!env[key]?.trim()) throw new Error('Missing provenance input: ' + key);
+          }
           const server = env.GITHUB_SERVER_URL;
           const repo = env.GITHUB_REPOSITORY;
           const wfRef = env.GITHUB_WORKFLOW_REF || '';

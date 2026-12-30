@@ -17,7 +17,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIMES = {'bash', 'powershell', 'python'}
+RUNTIMES = {'bash', 'powershell', 'python', 'node'}
 
 
 def unique_object(pairs):
@@ -118,6 +118,9 @@ def shard_suites(paths, count, weights):
 
 def runtime_command(runtime, powershell=None, host_args=None):
     host_args = host_args or []
+    if runtime == 'node':
+        executable = shutil.which('node')
+        return [executable, *host_args, '--test'] if executable else None
     if runtime == 'python':
         candidate = shutil.which('python3')
         current = Path(sys.executable)

@@ -18,17 +18,17 @@
 | `installers` | yes | 7 | 3 | 4 | 0 |
 | `interrupted-recovery` | no | 2 | 0 | 2 | 0 |
 | `loops-routing` | no | 22 | 0 | 22 | 0 |
-| `posix-regression` | no | 57 | 1 | 56 | 0 |
+| `posix-regression` | no | 56 | 1 | 55 | 0 |
 | `sdd-distribution` | yes | 1 | 1 | 0 | 0 |
 | `sql-contract` | no | 1 | 1 | 0 | 0 |
 | `sql-mysql` | no | 1 | 0 | 1 | 0 |
 | `sql-postgres` | no | 1 | 0 | 1 | 0 |
 | `sql-tsql` | no | 1 | 0 | 1 | 0 |
 | `test` | no | 44 | 3 | 41 | 0 |
+| `test-lifecycle-check` | yes | 3 | 3 | 0 | 0 |
 | `test-windows-heavy` | no | 17 | 0 | 17 | 0 |
-| `v2-guardrails` | yes | 8 | 8 | 0 | 0 |
-| `version-gates` | no | 35 | 0 | 35 | 0 |
-| `version-gates-windows-bump` | no | 1 | 0 | 1 | 0 |
+| `v2-guardrails` | yes | 10 | 10 | 0 | 0 |
+| `version-gates` | no | 33 | 0 | 33 | 0 |
 
 ## `posix-regression` に登録されたスイート
 
@@ -85,7 +85,6 @@
 | `tests/traceability-freeze-contract.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/unified-launch-order.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/unified-task-launch.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/verification-catalog.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-ci-plan.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-ci.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-impact.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |

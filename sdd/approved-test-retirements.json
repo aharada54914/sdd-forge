@@ -3078,7 +3078,7 @@
     },
     {
       "test_path": "tests/release-loop-gate.tests.ps1",
-      "git_blob_sha": "83db9f5d5ca80e5c5c2d1fd5d7554d61551accc6",
+      "git_blob_sha": "fb9b4119501f5e16493a8a5d7a5442a2a2059318",
       "reason": "Retired with v3 OS-independent /sdd migration: exercises plugins/sdd-quality-loop, plugins/sdd-review-loop removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-quality-loop & plugins/sdd-review-loop",
       "negative_parity_verified": true,
@@ -3090,7 +3090,7 @@
     },
     {
       "test_path": "tests/release-loop-gate.tests.sh",
-      "git_blob_sha": "1ea4abbf204e2669e56f4b8005b702a654bd2b39",
+      "git_blob_sha": "1bba991f15c46dc992cee888cf9fac987931d067",
       "reason": "Retired with v3 OS-independent /sdd migration: exercises plugins/sdd-quality-loop, plugins/sdd-review-loop removed in PR 6.",
       "replaced_by_or_retired_feature": "retired: plugins/sdd-quality-loop & plugins/sdd-review-loop",
       "negative_parity_verified": true,

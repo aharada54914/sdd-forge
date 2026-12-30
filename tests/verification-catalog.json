@@ -1361,7 +1361,7 @@
     {
       "path": "tests/context-signing-environment.tests.py",
       "runtime": "python",
-      "delegated_to": "tests/release-config-lock.tests.sh"
+      "excluded": "Legacy context signing fixture requires the retired context-approval.yml workflow."
     },
     {
       "path": "tests/release-host-smoke.sh",
@@ -1372,15 +1372,14 @@
       "path": "tests/release-loop-gate.tests.ps1",
       "runtime": "powershell",
       "ci_jobs": [
-        "version-gates"
+        "test-lifecycle-check"
       ]
     },
     {
       "path": "tests/release-loop-gate.tests.sh",
       "runtime": "bash",
       "ci_jobs": [
-        "version-gates",
-        "version-gates-windows-bump"
+        "test-lifecycle-check"
       ]
     },
     {
@@ -1745,7 +1744,7 @@
     {
       "path": "tests/structural-compatibility-live-refresh.tests.sh",
       "runtime": "bash",
-      "delegated_to": "tests/sdd-domain-multitarget-T-004.tests.py"
+      "excluded": "Parameterized live-refresh fixture helper requiring State; not a standalone default invocation."
     },
     {
       "path": "tests/structural-compatibility.tests.ps1",
@@ -1966,7 +1965,7 @@
       "runtime": "python",
       "delegated_to": "tests/ci-suite-wiring.tests.sh",
       "ci_jobs": [
-        "posix-regression"
+        "test-lifecycle-check"
       ]
     },
     {
@@ -2118,6 +2117,9 @@
     {
       "path": "tests/v2-explicit-state-machines.test.mjs",
       "runtime": "node",
+      "ci_jobs": [
+        "v2-guardrails"
+      ],
       "scope": [
         "plugins",
         "formal-verification",
@@ -2128,6 +2130,9 @@
     {
       "path": "tests/v2-workflow-state-core.test.mjs",
       "runtime": "node",
+      "ci_jobs": [
+        "v2-guardrails"
+      ],
       "scope": [
         "workflow-state",
         "contracts"

@@ -58,6 +58,12 @@ jobs:
           node scripts/check-ecosystem-impact.mjs --ci
           node scripts/harvest-pitfalls.mjs --check
 
+      - name: Verify release gates and local suite registration
+        run: |
+          python3 tests/verification-catalog.tests.py
+          bash tests/release-loop-gate.tests.sh
+          pwsh -NoProfile -File tests/release-loop-gate.tests.ps1
+
   v2-guardrails:
     name: test (${{ matrix.os }})
     strategy:

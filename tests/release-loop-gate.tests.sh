@@ -4,8 +4,7 @@
 # epic-159-pillar-b REQ-002).
 #
 #   TEST-007 (AC-007) — the new `loop-gate:` job's slice of the workflow
-#     text contains both the `tests/loop-consistency.tests.sh` and
-#     `tests/loop-inventory.tests.sh` invocation strings.
+#     text invokes v2 deterministic suites, doctor and structural checks.
 #   TEST-008 (AC-008) — the build job's (`release:`) slice contains a
 #     `needs: loop-gate` (or equivalent list form) entry, and neither that
 #     slice nor the `loop-gate:` job's slice contains `continue-on-error:
@@ -144,8 +143,15 @@ release_has_needs = bool(needs_scalar or needs_inline_list or needs_block_list)
 results = {
     "loop_gate_slice_found": bool(loop_gate_slice),
     "release_slice_found": bool(release_slice),
-    "loop_gate_has_consistency": "tests/loop-consistency.tests.sh" in loop_gate_slice,
-    "loop_gate_has_inventory": "tests/loop-inventory.tests.sh" in loop_gate_slice,
+    "loop_gate_has_suites": any(
+        {"tests/v2-sdd-core-flow.test.mjs", "tests/v2-hooks-and-ci.test.mjs",
+         "tests/v2-real-flows-e2e.test.mjs"}.issubset(line.split()[3:])
+        for line in loop_gate_slice.splitlines() if line.strip().startswith("run: node --test ")
+    ),
+    "loop_gate_has_health": {
+        "node plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs --root . --quiet-info",
+        "bash scripts/check-sdd-structure.sh",
+    }.issubset(line.strip() for line in loop_gate_slice.splitlines()),
     "release_has_needs": release_has_needs,
     "loop_gate_has_escape_hatch": has_escape_hatch(loop_gate_slice),
     "release_has_escape_hatch": has_escape_hatch(release_slice),
@@ -165,10 +171,10 @@ check_release_yml() {
 }
 
 # ---------------------------------------------------------------------------
-# TEST-007 (AC-007): loop-gate job slice contains both suite invocations
+# TEST-007 (AC-007): loop-gate job slice contains v2 suites and health checks
 # ---------------------------------------------------------------------------
 run_test_007() {
-  echo "=== TEST-007 (AC-007): loop-gate job slice contains both suite invocations ==="
+  echo "=== TEST-007 (AC-007): loop-gate job slice contains v2 suites and health checks ==="
   local output
   output="$(check_release_yml "$RELEASE_YML")"
 
@@ -179,16 +185,24 @@ run_test_007() {
     return
   fi
 
-  if grep -qF 'loop_gate_has_consistency=True' <<<"$output"; then
-    ok "TEST-007 (AC-007): loop-gate job slice invokes tests/loop-consistency.tests.sh"
+  if grep -qF 'loop_gate_has_suites=True' <<<"$output"; then
+    ok "TEST-007 (AC-007): loop-gate job slice invokes v2 deterministic suites"
   else
-    fail "TEST-007 (AC-007): loop-gate job slice does not invoke tests/loop-consistency.tests.sh"
+    fail "TEST-007 (AC-007): loop-gate job slice does not invoke v2 deterministic suites"
   fi
 
-  if grep -qF 'loop_gate_has_inventory=True' <<<"$output"; then
-    ok "TEST-007 (AC-007): loop-gate job slice invokes tests/loop-inventory.tests.sh"
+  if grep -qF 'loop_gate_has_health=True' <<<"$output"; then
+    ok "TEST-007 (AC-007): loop-gate job slice invokes doctor and structural checks"
   else
-    fail "TEST-007 (AC-007): loop-gate job slice does not invoke tests/loop-inventory.tests.sh"
+    fail "TEST-007 (AC-007): loop-gate job slice does not invoke doctor and structural checks"
+  fi
+
+  local fixture="$CHECKER_DIR/missing-suite.yml"
+  sed 's|tests/v2-hooks-and-ci.test.mjs||g' "$RELEASE_YML" > "$fixture"
+  if grep -qF 'loop_gate_has_suites=False' <<<"$(check_release_yml "$fixture")"; then
+    ok "TEST-007 (AC-007): missing v2-hooks-and-ci is detected"
+  else
+    fail "TEST-007 (AC-007): missing v2-hooks-and-ci was accepted"
   fi
 }
 
@@ -301,6 +315,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 workflow = Path(sys.argv[1])
 lines = workflow.read_text().splitlines()
@@ -340,7 +355,12 @@ for name in ('loop-gate', 'release'):
 # makes valid manifests appear stale; the actual loop checkout must retain history.
 assert '          fetch-depth: 0' in checkout('loop-gate').splitlines(), 'release source validation requires full history'
 assert 'needs: ci-green' in job('loop-gate')
-assert 'run: bash ./tests/validate-repository.sh' in job('loop-gate')
+suites = 'Run SDD Forge v2 deterministic release suites'
+health = 'Run sdd-doctor health check and POSIX installer checks'
+build = 'Build reproducible source tarball with Stage 1 Portable Compile Cache'
+sbom = 'Generate CycloneDX SBOM (zero-dependency TypeScript, ADR-0055)'
+assert body(suites).startswith('node --test ')
+assert 'bash -n install.sh && bash -n uninstall.sh' in body(health)
 assert 'contents: read' in job('loop-gate')
 assert 'id-token: write' not in job('loop-gate')
 assert 'sha: ${{ steps.source.outputs.sha }}' in job('ci-green')
@@ -361,6 +381,11 @@ for ref, accepted in (('refs/heads/main', True), ('refs/tags/v1', True), ('refs/
     assert (result.returncode == 0) == accepted, (ref, result.stderr)
 
 gate = body('Verify CI success for the release commit')
+publish = workflow.with_name('publish-release.yml').read_text()
+start = publish.index('          SHA="$TARGET"')
+end = publish.index('          # Release notes:', start)
+pre_tag = textwrap.dedent(publish[start:end])
+assert 'gh release' not in pre_tag and 'gh api' in pre_tag
 upload_stub = '''gh() {
   if [ "$1" = api ]; then
     case "$2" in
@@ -407,6 +432,13 @@ with tempfile.TemporaryDirectory() as temporary:
         values = {**env, **changes}
         source_sha = values['PEELED_SHA'] if values['FAKE_TYPE'] == 'tag' else values['FAKE_SHA']
         values.setdefault('FAKE_RUN_PAGES', run_pages([test_run(head_sha=source_sha)]))
+        if 'FAKE_RUN_PAGES' in changes or 'FAKE_API_ERROR' in changes:
+            before = invoke(stub + pre_tag, dict(values, TARGET=source_sha))
+            assert '--paginate' in log.read_text(), 'pre-tag check must paginate'
+            log.unlink()
+            after = invoke(stub + gate, values)
+            assert (before.returncode == 0) == (after.returncode == 0), (before.stderr, after.stderr)
+            return after
         return invoke(stub + gate, values)
     # PR API head_sha names the PR head, while checkout tests its synthetic merge.
     # Aggregate success must not admit that untested head as a release tree.
@@ -472,7 +504,7 @@ with tempfile.TemporaryDirectory() as temporary:
 with tempfile.TemporaryDirectory() as temporary:
     root = Path(temporary)
     (root / '.github/scripts').mkdir(parents=True)
-    shutil.copyfile(repo / '.github/scripts/generate-sbom.py', root / '.github/scripts/generate-sbom.py')
+    shutil.copyfile(repo / '.github/scripts/generate-sbom.ts', root / '.github/scripts/generate-sbom.ts')
     lock = root / 'mcp/example/package-lock.json'
     lock.parent.mkdir(parents=True)
     def write_lock(name):
@@ -483,12 +515,23 @@ with tempfile.TemporaryDirectory() as temporary:
     git('init', '-q')
     git('config', 'user.name', 'Release test')
     git('config', 'user.email', 'release-test@example.invalid')
-    (root / 'tests').mkdir()
-    scripts = ('validate-repository.sh', 'loop-consistency.tests.sh', 'loop-inventory.tests.sh', 'release-host-smoke.sh')
+    scripts = ['scripts/check-sdd-structure.sh', 'tests/release-host-smoke.sh']
     for name in scripts:
-        path = root / 'tests' / name
+        path = root / name
+        path.parent.mkdir(exist_ok=True)
         path.write_text('#!/usr/bin/env bash\nprintf "tagged ' + name + '\\n" >> "$RUNNER_TEMP/executed"\n')
         path.chmod(0o755)
+    for name in ('install.sh', 'uninstall.sh'):
+        (root / name).write_text('#!/usr/bin/env bash\n')
+    # Record the source selected by each real workflow command, including
+    # the warmup entry point inside the git archive. Node tests run in parallel.
+    modules = body(suites).split()[2:] + ['plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs',
+                                        'plugins/sdd-quality-loop/scripts/v2/compile-cache.mjs']
+    for name in modules:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("import { appendFileSync } from 'node:fs';\n"
+                        "appendFileSync(process.env.RUNNER_TEMP + '/executed', 'tagged " + name + "\\n');\n")
     write_lock('tagged-dependency')
     git('add', '.')
     git('commit', '-qm', 'tagged source')
@@ -496,8 +539,10 @@ with tempfile.TemporaryDirectory() as temporary:
     git('tag', 'v1')
     write_lock('dispatch-only-dependency')
     for name in scripts:
-        (root / 'tests' / name).write_text('#!/usr/bin/env bash\nexit 91\n')
-    (root / '.github/scripts/generate-sbom.py').write_text('raise SystemExit(92)\n')
+        (root / name).write_text('#!/usr/bin/env bash\nexit 91\n')
+    for name in modules:
+        (root / name).write_text('process.exit(91)\\n')
+    (root / '.github/scripts/generate-sbom.ts').write_text('process.exit(92)\n')
     git('add', '.')
     git('commit', '-qm', 'different dispatch source')
     dispatch = git('rev-parse', 'HEAD')
@@ -510,19 +555,19 @@ with tempfile.TemporaryDirectory() as temporary:
                RUNNER_ENVIRONMENT='github-hosted',
                GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_RUN_ID='123', GITHUB_RUN_ATTEMPT='2',
                RUNNER_TEMP=root.as_posix())
-    for step in ('Verify loop checkout', 'Build reproducible source tarball'):
+    for step in ('Verify loop checkout', build):
         result = invoke(body(step), env, root)
         assert result.returncode != 0, 'dispatch checkout was accepted: ' + step
     # The mutable tag now names another commit. Only the prior admitted SHA
     # may select the loops, optional smoke, archive and SBOM generator.
     git('tag', '-f', 'v1', dispatch)
     git('checkout', '-q', '--detach', tagged)
-    for step in ('Verify loop checkout', 'Validate release source', 'Test loop consistency suite', 'Test loop inventory suite',
-                 'Build reproducible source tarball', 'Release-only real host smoke',
-                 'Generate CycloneDX SBOM', 'Record immutable build inputs'):
+    for step in ('Verify loop checkout', suites, health,
+                 build, 'Release-only real host smoke',
+                 sbom, 'Record immutable build inputs'):
         result = invoke(body(step), env, root)
         assert result.returncode == 0, (step, result.stdout, result.stderr)
-    assert (root / 'executed').read_text().splitlines() == ['tagged ' + name for name in scripts]
+    assert sorted((root / 'executed').read_text().splitlines()) == sorted('tagged ' + name for name in scripts + modules)
     names = {entry['name'] for entry in json.loads((root / 'sdd-forge-sbom.cdx.json').read_text())['components']}
     assert names == {'tagged-dependency'}, names
     assert not list(root.glob('release-sbom.*')), 'source export scratch was not cleaned'
@@ -539,9 +584,10 @@ with tempfile.TemporaryDirectory() as temporary:
     assert predicate['runDetails']['builder']['id'] == 'https://github.com/owner/repo/.github/workflows/release.yml@refs/heads/main'
     assert predicate['runDetails']['metadata']['invocationId'].endswith('/runs/123/attempts/2')
     for required in ('GITHUB_REPOSITORY_ID', 'GITHUB_REPOSITORY_OWNER_ID', 'RUNNER_ENVIRONMENT'):
+        (root / 'release-provenance.json').unlink(missing_ok=True)
         incomplete = {key: value for key, value in env.items() if key != required}
         result = invoke(body('Record immutable build inputs'), incomplete, root)
-        assert result.returncode != 0, 'missing GitHub provenance identity accepted: ' + required
+        assert result.returncode != 0 and not (root / 'release-provenance.json').exists(), required
     release_env = {**env, 'GITHUB_EVENT_NAME': 'release', 'GITHUB_WORKFLOW_SHA': tagged,
                    'GITHUB_WORKFLOW_REF': 'owner/repo/.github/workflows/release.yml@refs/tags/v1'}
     result = invoke(body('Record immutable build inputs'), release_env, root)
@@ -568,14 +614,14 @@ with tempfile.TemporaryDirectory() as temporary:
     # therefore stops the dependent build, even with a previously admitted SHA.
     package = root / env['PKG']
     package.unlink()
-    (root / 'tests/validate-repository.sh').write_text('#!/usr/bin/env bash\nexit 93\n')
-    result = invoke(body('Validate release source') + '\n' + body('Build reproducible source tarball'), env, root)
+    (root / 'scripts/check-sdd-structure.sh').write_text('#!/usr/bin/env bash\nexit 93\n')
+    result = invoke(body(health) + '\n' + body(build), env, root)
     assert result.returncode == 93 and not package.exists(), 'source validation failure reached the release build'
     # A present corrupt lock remains an error, not zero dependency evidence.
     for invalid in ('{', '[]', '{"packages":[]}'):
         lock.write_text(invalid)
         output = root / 'invalid-sbom.json'
-        result = subprocess.run([sys.executable, str(root / '.github/scripts/generate-sbom.py'),
+        result = subprocess.run(['node', str(root / '.github/scripts/generate-sbom.ts'),
                                  '--source-root', str(root), '--output', str(output)],
                                 capture_output=True, timeout=10)
         assert result.returncode != 0 and not output.exists(), result.stderr

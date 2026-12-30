@@ -36,6 +36,16 @@ class CatalogTests(unittest.TestCase):
         path.write_text(json.dumps(self.catalog))
         return V.load_catalog(path, self.root)
 
+    def test_node_test_runner(self):
+        self.catalog['suites'][0]['runtime'] = 'node'
+        self.load()
+        with patch.object(shutil, 'which', return_value='/bin/node') as which:
+            self.assertEqual(V.runtime_command('node', host_args=['--no-warnings']),
+                             ['/bin/node', '--no-warnings', '--test'])
+            which.assert_called_once_with('node')
+        with patch.object(shutil, 'which', return_value=None):
+            self.assertIsNone(V.runtime_command('node'))
+
     def test_unknown_duplicate_and_missing_entries_fail(self):
         self.load()
         for mutate in (

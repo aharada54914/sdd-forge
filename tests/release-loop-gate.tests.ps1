@@ -89,10 +89,10 @@ function Test-ReleaseHasNeeds {
 }
 
 # ---------------------------------------------------------------------------
-# TEST-007 (AC-007): loop-gate job slice contains both suite invocations
+# TEST-007 (AC-007): loop-gate job slice contains v2 suites and health checks
 # ---------------------------------------------------------------------------
 function Test-007 {
-    Write-Output "=== TEST-007 (AC-007): loop-gate job slice contains both suite invocations ==="
+    Write-Output "=== TEST-007 (AC-007): loop-gate job slice contains v2 suites and health checks ==="
     $text = Get-Content -LiteralPath $releaseYml -Raw
     $loopGateSlice = Get-JobSlice -Text $text -JobName "loop-gate"
 
@@ -103,16 +103,20 @@ function Test-007 {
         return
     }
 
-    if ($loopGateSlice.Contains("tests/loop-consistency.tests.sh")) {
-        Ok "TEST-007 (AC-007): loop-gate job slice invokes tests/loop-consistency.tests.sh"
-    } else {
-        Fail "TEST-007 (AC-007): loop-gate job slice does not invoke tests/loop-consistency.tests.sh"
+    foreach ($suite in @('v2-sdd-core-flow', 'v2-hooks-and-ci', 'v2-real-flows-e2e')) {
+        if ($loopGateSlice -match "(?m)^\s*run: node --test .*?tests/$suite\.test\.mjs(\s|$)") {
+            Ok "TEST-007 (AC-007): loop-gate runs $suite"
+        } else {
+            Fail "TEST-007 (AC-007): missing release suite $suite"
+        }
     }
-
-    if ($loopGateSlice.Contains("tests/loop-inventory.tests.sh")) {
-        Ok "TEST-007 (AC-007): loop-gate job slice invokes tests/loop-inventory.tests.sh"
-    } else {
-        Fail "TEST-007 (AC-007): loop-gate job slice does not invoke tests/loop-inventory.tests.sh"
+    foreach ($command in @('node plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs --root . --quiet-info',
+                            'bash scripts/check-sdd-structure.sh')) {
+        if ($loopGateSlice -match ('(?m)^\s*' + [regex]::Escape($command) + '\s*$')) {
+            Ok "TEST-007 (AC-007): loop-gate runs $command"
+        } else {
+            Fail "TEST-007 (AC-007): missing release command $command"
+        }
     }
 }
 
