@@ -4,6 +4,9 @@ A test checks cases someone wrote. Formal verification checks every case in a st
 
 Empirical driving uses [verification-skill.md](verification-skill.md).
 
+Follow the [evidence rules](project-verification.md) for mapped targets,
+counterexamples, Lean proofs and missing tools.
+
 ## Locate
 
 Find a project skill that runs a model checker, a prover, or another verifier against named code. There is no required folder name, and do not use the `verify-` prefix reserved for empirical verification skills. Search the host skill folders in [hosts.md](hosts.md).

@@ -25,6 +25,10 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 9. [references/sql.md](references/sql.md) — SQL contracts and isolated verification
 10. [references/cloud.md](references/cloud.md) — Azure / AWS change guidance
 
+For shared work, project decisions or verification, read the
+[project verification agreement](references/project-verification.md).
+Keep AC-affecting open questions and amendments in the existing workflow.
+
 ## Core rules
 
 - Only a human writes `Approval: Approved`. Never self-approve.
