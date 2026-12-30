@@ -1,3 +1,4 @@
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,6 +28,7 @@ const CURRENT_DOCS = [
 ];
 
 const STALE_CURRENT_PATTERNS = [
+  [/validate-concept-test\.(?:sh|ps1|py|ts|\{)|concept-test\.(?:approval|decision)\.json/i, 'retired Concept Test procedure'],
   [/9つのプラグイン|9 plugins/i, 'current docs must not describe 9 plugins'],
   [/sdd-lite/, 'current docs must not present sdd-lite as a current plugin'],
   [/sdd-hook-guard/, 'current docs must not present sdd-hook-guard as current procedure'],
@@ -85,7 +87,7 @@ export function checkCurrentDocs(root = REPO_ROOT) {
     errors.push('CLAUDE.md must not exist');
   }
 
-  for (const rel of CURRENT_DOCS) {
+  for (const rel of [...CURRENT_DOCS, ...walkMarkdown(root, 'skills/sdd')]) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) {
       errors.push(`missing current doc ${rel}`);
@@ -119,6 +121,26 @@ describe('sdd current docs and relative links', () => {
   it('removes stale current-procedure docs and keeps CI as the verification source of truth', () => {
     const result = checkCurrentDocs(REPO_ROOT);
     assert.equal(result.ok, true, result.errors.join('\n'));
+  });
+
+  it('rejects retired Concept Test commands in current docs and skill references', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-help-'));
+    try {
+      for (const rel of CURRENT_DOCS) {
+        fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
+        fs.copyFileSync(path.join(REPO_ROOT, rel), path.join(tmp, rel));
+      }
+      const note = 'skills/sdd/references/domain.md';
+      fs.mkdirSync(path.dirname(path.join(tmp, note)), { recursive: true });
+      fs.writeFileSync(path.join(tmp, note), 'run validate-concept-test.sh --confirm');
+      fs.appendFileSync(path.join(tmp, 'README.md'), '\ndelete concept-test.approval.json');
+      const { errors } = checkCurrentDocs(tmp);
+      for (const rel of [note, 'README.md']) {
+        assert.ok(errors.some(error => error.startsWith(rel + ':') && error.includes('Concept Test')), rel);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it('fails closed when a current doc link is broken', () => {
