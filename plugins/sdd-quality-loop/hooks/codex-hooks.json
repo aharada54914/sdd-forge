@@ -12,6 +12,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"${CODEX_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}\"; node --disallow-code-generation-from-strings \"$root/scripts/v2/approval-hook.ts\"",
+            "command_windows": "node -e \"const p=require('path'),cp=require('child_process');const r=process.env.CODEX_PLUGIN_ROOT||process.env.CLAUDE_PLUGIN_ROOT||'';const res=cp.spawnSync(process.execPath,['--disallow-code-generation-from-strings',p.join(r,'scripts','v2','approval-hook.ts')],{stdio:'inherit'});process.exit(res.status??1);\""
+          }
+        ]
+      }
     ]
   }
 }

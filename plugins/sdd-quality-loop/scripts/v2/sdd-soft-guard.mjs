@@ -34,6 +34,7 @@ import {
   toPosixPath,
   isMainModule,
 } from './guardrails-lib.mjs';
+import { approvalFlowViolation } from './approval-guard.mjs';
 import { recordStartup } from './runtime-profile.mjs';
 
 const FILE_TOOLS = new Set([
@@ -516,6 +517,14 @@ export function evaluateHookPayload(rawPayload, options = {}) {
   const toolName = payload.tool_name.toLowerCase();
   const toolInput = payload.tool_input && typeof payload.tool_input === 'object' ? payload.tool_input : {};
   const effectiveCwd = payload.cwd || cwd;
+
+  const approvalViolation = approvalFlowViolation(toolName, toolInput, {
+    approval: APPROVAL_MSG,
+    domain: DOMAIN_APPROVAL_MSG,
+  });
+  if (approvalViolation) {
+    return { decision: 'deny', reason: approvalViolation, warning: null };
+  }
 
   // Fast path: non-file-mutating tools pass immediately without shell parsing.
   if (PASS_THROUGH_TOOLS.has(toolName)) {

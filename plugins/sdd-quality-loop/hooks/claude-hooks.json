@@ -24,6 +24,20 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "--disallow-code-generation-from-strings",
+              "${CLAUDE_PLUGIN_ROOT}/scripts/v2/approval-hook.ts"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

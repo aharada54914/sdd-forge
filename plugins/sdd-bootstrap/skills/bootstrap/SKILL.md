@@ -67,12 +67,12 @@ SessionStart フックが使えない場合も、現在のモデルを継承し�
    - `Risk: high` → `dual-parallel` モード（Reviewer A [仕様・AC] ＋ Reviewer B [設計・セキュリティ] の 2 視点並列 1 パス）。
    - `PASS` / `PASS_WITH_NOTES` → Step 3 へ。`NEEDS_FIX` → Blocker を提示し仕様修正後に再実行。
 3. **人間承認ゲート（Decision View 提示）**:
-   仕様修正が入った場合は再度 `check-traceability.mjs --feature "<feature>" --root "<repo-root>" --plan-batches --strict` の終了 0 を確認したうえで、`node "<installed-root>/plugins/sdd-quality-loop/scripts/v2/render-decision-view.mjs" --feature "<feature>" --root "<repo-root>" --require-traceability` で **Decision View（全体像＋元ファイル行番号付き `OQ-NNN` 事実/理由/人の問い＋採らなかった設計＋共通8観点×プロダクト観点の採否表）** を生成し、表示された REQ / AC / Task 件数が実ファイルと一致することを照合して人間へ提示して停止する。`Approval: Approved` は絶対に書き込まない。
+   仕様修正が入った場合は再度 `check-traceability.mjs --feature "<feature>" --root "<repo-root>" --plan-batches --strict` の終了 0 を確認したうえで、`node "<installed-root>/plugins/sdd-quality-loop/scripts/v2/render-decision-view.mjs" --feature "<feature>" --root "<repo-root>" --require-traceability` で **Decision View（全体像＋元ファイル行番号付き `OQ-NNN` 事実/理由/人の問い＋採らなかった設計＋共通8観点×プロダクト観点の採否表）** を生成し、表示された REQ / AC / Task 件数が実ファイルと一致することを照合して人間へ提示し、`references/approval-page.md` の手順で承認ページを出して停止する。`Approval: Approved` は自分の判断で書き込まない（人の承認の1行を `record-approval.ts` で記録する場合だけ）。
 
 ## Handoff
 
 完了時に以下を報告する:
 - 生成ファイル一覧（`specs/<feature>/{requirements,design,tasks}.md`）
 - `spec-check` 結果（実行時）と残る `Open Questions`
-- 次の人間操作: `specs/<feature>/tasks.md` の対象タスクを `Approval: Approved` へ変更
+- 次の人間操作: 承認ページのボタンを押す（または `specs/<feature>/tasks.md` の対象タスクを `Approval: Approved` へ変更）
 - 次のコマンド: `/sdd-ship:ship specs/<feature>/tasks.md`

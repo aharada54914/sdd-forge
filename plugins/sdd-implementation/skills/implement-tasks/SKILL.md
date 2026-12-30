@@ -38,7 +38,7 @@ Scope の読み方（`--plan-batches`）: `### Scope` の各箇条のバック�
 
 ## Boundaries
 
-- `Approval: Approved` は絶対に書き込まない（人間のみ）。
+- `Approval: Approved` は自分の判断で書き込まない（人の操作のみ。承認ページの1行が届いた場合は `record-approval.ts` で記録する: ADR-0057）。
 - `Status: Done` への遷移および `sdd-gate` の起動は行わない（呼び出し元 `ship` の責務）。
 - 承認済み仕様本文を無断で書き換えない（仕様変更が必要なら `Blocked` にして人間へ確認する）。
 - 明示指示がない限り commit / push / PR 作成は行わない。

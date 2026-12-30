@@ -2135,6 +2135,25 @@
       "reason": "Issue #995: verifies the ADR-0051 SDD Core workflow-state registry profile across bash and PowerShell twins (AC presence, Risk tier, Approval/Status lifecycle, and .spec-baseline.json drift enforcement)."
     },
     {
+      "path": "tests/v2-approval.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "v2-guardrails"
+      ],
+      "triggers": [
+        "plugins/sdd-quality-loop/scripts/v2/approval-*",
+        "plugins/sdd-quality-loop/scripts/v2/record-approval.ts",
+        "plugins/sdd-quality-loop/scripts/v2/render-approval-page.ts",
+        "plugins/sdd-quality-loop/scripts/v2/sdd-soft-guard.mjs",
+        "plugins/sdd-quality-loop/hooks/**"
+      ],
+      "scope": [
+        "plugins",
+        "approval"
+      ],
+      "reason": "ADR-0057 tap-to-approve: exact approval line, stale-rev and symlink refusal, hook permission boundary, escaped page rendering, and soft-guard denial of shell rewrites and relayed approval lines."
+    },
+    {
       "path": "tests/sdd-distribution.test.mjs",
       "runtime": "node",
       "ci_jobs": [
