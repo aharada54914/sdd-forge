@@ -46,7 +46,7 @@ user-invocable: false
 
 ## Boundaries
 
-- `Approval: Approved` は絶対に書き込まない（人間のみ）。
+- `Approval: Approved` は自分の判断で書き込まない（人の操作のみ。承認ページの1行が届いた場合は `record-approval.ts` で記録する: ADR-0057）。
 - `Status: Done` は絶対に書き込まない（`sdd-gate` のみ）。
 - 承認済み仕様本文をテスト通過のために無断で緩和・削除しない。
 - 明示指示がない限り commit / push / PR 作成は行わない。

@@ -277,3 +277,4 @@ must never rely on a bare legacy number.
 | 0054 | [Verification-First Guardrails, Self-Verification & Test Consolidation, and Agentic Factory Evolution](0054-verification-first-and-agentic-factory.md) | Accepted |
 | 0055 | [Node.js 26.13+・TypeScript 7.0・MCP SDK v2 統合ランタイム最適化](0055-node26-ts7-mcpv2-unified-runtime.md) | Accepted |
 | 0056 | [SSOT 統合・AI ピットフォール自動更新・動的テスト改廃アーキテクチャ](0056-ssot-unification-pitfalls-and-test-lifecycle.md) | Accepted |
+| 0057 | [人の承認を図解付きの承認ページで行う](0057-tap-to-approve.md) | Proposed |
