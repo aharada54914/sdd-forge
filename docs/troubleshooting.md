@@ -173,9 +173,11 @@ Codex の `.codex-plugin` manifest、marketplace、agent TOML の配布経路は
 
 **回避策：** DDD の機能では、Concept Test とゲートを sdd-forge のソース（`install.sh` に渡すリポジトリ）から直接実行します。
 ```bash
-sh <sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.sh --root <project> --feature <feature>
+node "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.ts" --root <project> --feature <feature> --require-v2
 node <sdd-forge>/plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs --root <project> --feature <feature> --task <T-NNN>
 ```
+`<sdd-forge>` は配布元のルートに置き換えます。旧承認ファイルが残っているときは、対象を確認して人が取り除き、再検証します。人の判断が必要な場合は、本人が別端末で `python3 "<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test.py" --root <project> --feature <feature> --confirm` を実行します。Python 3 がなければ停止してください。Node 版で再検証し、`CONTINUE` のときだけ品質ゲートを再実行します。
+
 この配置は `tests/codex-versioned-cache.tests.py` が再現しており、修正されると想定失敗の 2 件が成功に変わります。
 
 ### 三段階レビューが次の段階へ進まない

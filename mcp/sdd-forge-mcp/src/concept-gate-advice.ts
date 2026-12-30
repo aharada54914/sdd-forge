@@ -27,12 +27,21 @@ const V1_INDEX_NOTE = "The Git index still holds the v1 record";
 const LEFTOVER_APPROVAL = /^concept-test: BLOCK: leftover specs\/[^\s]+\/concept-test\.approval\.json from a retired v1 record/;
 const LEFTOVER_INDEX_NOTE = "The Git index still holds it";
 
+// Commands are guidance only. The operator substitutes the installation root.
+export function conceptCommands(feature: string) {
+  const script = '<sdd-forge>/plugins/sdd-domain/scripts/validate-concept-test';
+  return {
+    verify: `node "${script}.ts" --root . --feature ${feature} --require-v2`,
+    confirm: `python3 "${script}.py" --root . --feature ${feature} --confirm`,
+  };
+}
+
 /** Only v1 wrote concept-test.approval.json; a copy left behind stops every gate run. */
 export function leftoverApprovalAction(feature: string, observation: string): BlockedAction {
   const approval = `specs/${feature}/concept-test.approval.json`;
   return {
     phase: "blocked", command: `human: delete the leftover ${approval}`,
-    rationale: `${observation} ${approval} は廃止された concept-test/v1 の承認ファイルです。削除してください。Concept Test の記録がある場合は、削除後に配布版の validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。記録がない場合は、削除後にそのまま品質ゲートを再実行してください。`,
+    rationale: `${observation} ${approval} は廃止された concept-test/v1 の承認ファイルです。削除してください。Concept Test の記録がある場合は、削除後に配布版の ${conceptCommands(feature).verify} で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。記録がない場合は、削除後にそのまま品質ゲートを再実行してください。`,
   };
 }
 
@@ -42,7 +51,7 @@ export function retiredV1Action(feature: string, observation: string): BlockedAc
   return {
     phase: "blocked", command: `human: recreate the Concept Test proposal for ${feature} as concept-test/v2`,
     // A leftover approval stops every v2 run, so it is deleted before recreating.
-    rationale: `${observation} concept-test/v1 の記録は廃止されました。まず残った ${prefix}.approval.json を削除し、その後 Concept Test をもう一度実行して concept-test/v2 の提案として作り直してください。domain/ のないプロジェクトでは Concept Test を実行しないため、v1 の ${prefix}.md・${prefix}.json・${prefix}.approval.json を削除してください。作り直した後は配布版の validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。domain/ のないプロジェクトでは、削除後に品質ゲートを再実行してください。`,
+    rationale: `${observation} concept-test/v1 の記録は廃止されました。まず残った ${prefix}.approval.json を削除し、その後 Concept Test をもう一度実行して concept-test/v2 の提案として作り直してください。domain/ のないプロジェクトでは Concept Test を実行しないため、v1 の ${prefix}.md・${prefix}.json・${prefix}.approval.json を削除してください。作り直した後は配布版の ${conceptCommands(feature).verify} で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。domain/ のないプロジェクトでは、削除後に品質ゲートを再実行してください。`,
   };
 }
 
@@ -54,7 +63,7 @@ export function conceptStopAction(feature: string, status: Stop, source: string,
       const approval = `specs/${feature}/concept-test.approval.json`;
       return {
         phase: "blocked", command: `human: stage the removal of ${approval} from the Git index`,
-        rationale: `${observation} ${approval} は廃止された concept-test/v1 の承認ファイルで、作業ツリーにはなく Git のインデックスだけに残っています。このファイルをインデックスから外し、削除をステージしてください。Concept Test の記録がある場合は、その後に配布版の validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。記録がない場合は、そのまま品質ゲートを再実行してください。`,
+        rationale: `${observation} ${approval} は廃止された concept-test/v1 の承認ファイルで、作業ツリーにはなく Git のインデックスだけに残っています。このファイルをインデックスから外し、削除をステージしてください。Concept Test の記録がある場合は、その後に配布版の ${conceptCommands(feature).verify} で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。記録がない場合は、そのまま品質ゲートを再実行してください。`,
       };
     }
     return leftoverApprovalAction(feature, observation);
@@ -67,8 +76,8 @@ export function conceptStopAction(feature: string, status: Stop, source: string,
     return action;
   }
   if (status === "DEFER") return {
-    phase: "blocked", command: `human: run the installed validate-concept-test.sh --root . --feature ${feature} --require-v2`,
-    rationale: `${observation} まず配布版の検証器（PowerShell は .ps1）で現在の入力を確認してください。現在も DEFER でモデルが未更新なら /sdd-domain:domain-model update を実行し、レビュー・本人の承認・契約の発行を経て提案を更新してください。更新済みなら発行済みの契約から提案を作り直してください。`,
+    phase: "blocked", command: `human: ${conceptCommands(feature).verify}`,
+    rationale: `${observation} まず配布版のNode 検証器で現在の入力を確認してください。現在も DEFER でモデルが未更新なら /sdd-domain:domain-model update を実行し、レビュー・本人の承認・契約の発行を経て提案を更新してください。更新済みなら発行済みの契約から提案を作り直してください。`,
   };
   if (status === "REJECT") return {
     phase: "blocked", command: `human: stop work on the rejected proposal for ${feature}`,
@@ -82,20 +91,20 @@ export function conceptStopAction(feature: string, status: Stop, source: string,
       missingShellScript.test(diagnostic) || missingPowerShellScript.test(diagnostic))) {
     return {
       phase: "blocked", command: `human: restore the installed Concept Test runtime for ${feature}`,
-      rationale: `${observation} 配布された検証器と依存ファイルの配置を確認し、動作する配布版を復旧してください。現在の版別パッケージで復旧できなければ、${source} の診断を添えて配布元に報告し、作業は停止したままにしてください。復旧後に validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。`,
+      rationale: `${observation} 配布された検証器と依存ファイルの配置を確認し、動作する配布版を復旧してください。現在の版別パッケージで復旧できなければ、${source} の診断を添えて配布元に報告し、作業は停止したままにしてください。復旧後に ${conceptCommands(feature).verify} で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。`,
     };
   }
 
   let recovery = "checks.conceptTest.error の診断に沿って、検証器の配置・入力・提案・判断記録を確認してください。";
   if (diagnostic === "concept-test: BLOCK: run --confirm in a separate human-operated terminal") {
-    recovery = "この実行時点で人の判断が必要でした。対象と提案を確認し、本人が端末で配布版の検証器に --confirm を指定して判断してください。";
+    recovery = `この実行時点で人の判断が必要でした。対象と提案を確認し、本人が別端末で ${conceptCommands(feature).confirm} を実行して判断してください。`;
   } else if (diagnostic === "concept-test: BLOCK: domain model must be approved" ||
              diagnostic === "concept-test: BLOCK: approved context map must be pinned") {
     recovery = "モデルのレビュー、本人の承認、対応する契約の発行を確認し、その版で提案を更新してください。";
   }
   return {
     phase: "blocked", command: `human: inspect checks.conceptTest.error in ${source}`,
-    rationale: `${observation} ${recovery} 対象プロジェクトで配布版の validate-concept-test.sh（PowerShell は .ps1）を --root . --feature ${feature} --require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。`,
+    rationale: `${observation} ${recovery} 対象プロジェクトで配布版の ${conceptCommands(feature).verify} で再検証し、CONTINUE を確認後に品質ゲートを再実行してください。`,
   };
 }
 

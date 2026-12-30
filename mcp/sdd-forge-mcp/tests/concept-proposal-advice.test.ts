@@ -73,7 +73,7 @@ for (const classification of ["NEW_CONCEPT_CANDIDATE", "RESPONSIBILITY_CONFLICT"
       const action = advice?.action;
       assert.equal(advice?.decision, undefined);
       assert.equal(action?.phase, "blocked");
-      assert.match(action.command, /--feature orders --confirm/);
+      assert.match(action.command, /python3 .*validate-concept-test\.py" --root \. --feature orders --confirm/);
     }
   });
 }
@@ -183,6 +183,8 @@ test("a v2 proposal combined with an old approval is advised to delete the appro
     // The validator stops on the leftover file before anything else, so say so.
     const action = f.advise()?.action;
     assert.equal(action?.command, "human: delete the leftover specs/orders/concept-test.approval.json", classification);
+    assert.match(action?.rationale ?? "", /node .*validate-concept-test\.ts" --root \. --feature orders --require-v2/);
+    assert.doesNotMatch(action?.rationale ?? "", /\.sh|\.ps1/);
     assert.match(action?.rationale ?? "", /--require-v2 で再検証し、CONTINUE を確認後に品質ゲートを再実行/);
   }
 });

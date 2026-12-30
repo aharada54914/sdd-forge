@@ -486,6 +486,14 @@ class ConceptTests(unittest.TestCase):
                 self.assertIn('leftover specs/example/concept-test.approval.json', result.stderr)
                 self.assertIn('delete it', result.stderr)
                 (self.feature / 'concept-test.approval.json').unlink()
+                verify = ['node', str(SCRIPT.with_suffix('.ts')), '--require-v2']
+                if proposal == 'FITS_EXISTING_CONCEPTS':
+                    self.assertEqual('CONTINUE\n', self.gate(wrapper=verify).stdout)
+                else:
+                    self.assertIn('--confirm', self.gate(1, wrapper=verify).stderr)
+                    for answer, code in [('defer-to-domain-update', 2), ('rejected', 3), ('proceed', 0)]:
+                        outcome, _ = self.local_confirmation(answer)
+                        self.assertEqual(outcome + '\n', self.gate(code, wrapper=verify).stdout)
 
     def test_fits_and_dispatchers(self):
         self.local_proposal('FITS_EXISTING_CONCEPTS')

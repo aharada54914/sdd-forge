@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { conceptStopAction, leftoverApprovalAction, recordedConceptStop, retiredV1Action } from "./concept-gate-advice.js";
+import { conceptCommands, conceptStopAction, leftoverApprovalAction, recordedConceptStop, retiredV1Action } from "./concept-gate-advice.js";
 import { isJsonObject, type JsonObject } from "./parsers/json-object.js";
 import { guardedRead, resolveGuarded } from "./path-guard.js";
 import type { SddRoot } from "./root.js";
@@ -39,10 +39,10 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
   const decisionPath = `${prefix}.decision.json`;
   const seedPath = `${prefix}-seed.md`;
   const resume = `human: resume the original /sdd-bootstrap:bootstrap conversation for ${feature}`;
-  const validate = `validate-concept-test.sh --root . --feature ${feature} --require-v2`;
+  const { verify: validate, confirm } = conceptCommands(feature);
   const inspect = (source: string, reason: string) => blocked(
-    `human: run the installed ${validate}`,
-    `${reason} 対象は ${source} です。プロジェクトで配布版の検証器（PowerShell は .ps1）を実行し、診断に沿って提案と証跡を確認してください。`,
+    `human: ${validate}`,
+    `${reason} 対象は ${source} です。プロジェクトで配布版のNode 検証器を実行し、診断に沿って提案と証跡を確認してください。`,
   );
 
   // A gate execution records neither proposal hash. Verify again when its recorded
@@ -52,8 +52,8 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
       // A recorded v1 retirement is stale once the record was migrated to v2.
       if (stopped.status === "BLOCK" && !stopped.missingDecision && !stopped.retiredV1) return undefined;
       return blocked(
-        `human: run the installed ${validate}`,
-        `${stopped.path} の前回判定は ${stopped.status} です。現在の提案・判断を配布版の検証器（PowerShell は .ps1）で再検証し、CONTINUE なら品質ゲートを再実行してください。`,
+        `human: ${validate}`,
+        `${stopped.path} の前回判定は ${stopped.status} です。現在の提案・判断を配布版のNode 検証器で再検証し、CONTINUE なら品質ゲートを再実行してください。`,
       );
     }
     if (!inBootstrap) return undefined;
@@ -61,7 +61,7 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
       action: {
         phase: "bootstrap",
         command: resume,
-        rationale: `配布版の ${validate}（PowerShell は .ps1）で CONTINUE を確認したら、${feature} の元のbootstrap対話を再開してください。起動し直す場合は元のモード・入力元・対象featureを指定し、${seedPath} の要件原文を引き継いでください。`,
+        rationale: `配布版の ${validate}で CONTINUE を確認したら、${feature} の元のbootstrap対話を再開してください。起動し直す場合は元のモード・入力元・対象featureを指定し、${seedPath} の要件原文を引き継いでください。`,
       },
     };
   }
@@ -128,8 +128,8 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
 
   if (noDecision) {
     return blocked(
-      `human: run the installed validate-concept-test.sh --root . --feature ${feature} --confirm`,
-      `${jsonPath} はNon-FITS提案で、${decisionPath} はまだありません。本人が別端末で配布版の検証器（PowerShell は .ps1）を実行し、提示された対象・根拠・区別を確認して判断してください。検証器が提案の不備を報告した場合は先に修復してください。`,
+      `human: ${confirm}`,
+      `${jsonPath} はNon-FITS提案で、${decisionPath} はまだありません。本人が別端末で Python 3 版を実行し、提示された対象・根拠・区別を確認して判断してください。検証器が提案の不備を報告した場合は先に修復してください。`,
     );
   }
   if (!receipt.ok) return inspect(decisionPath, "判断記録を読み取れません。");
@@ -139,7 +139,7 @@ export function conceptProposalAdvice(root: SddRoot, feature: string, inBootstra
   }
   if (decision.proposal_json_sha256 !== createHash("sha256").update(json.data.contents).digest("hex") ||
       decision.proposal_md_sha256 !== createHash("sha256").update(markdown.data.contents).digest("hex")) {
-    return inspect(decisionPath, "記録されたSHA-256が現在の提案と一致しません。更新した提案を確認し、必要に応じて本人が別端末で --confirm を実行してください。");
+    return inspect(decisionPath, `記録されたSHA-256が現在の提案と一致しません。更新した提案を確認し、必要に応じて本人が別端末で ${confirm} を実行してください。`);
   }
   switch (decision.decision) {
     case "defer-to-domain-update": return { action: conceptStopAction(feature, "DEFER", decisionPath), decision: "DEFER" };

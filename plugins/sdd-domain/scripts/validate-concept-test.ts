@@ -416,10 +416,8 @@ function main(): number {
     return 1;
   }
   if (confirm) {
-    if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      process.stderr.write('concept-test: BLOCK: confirmation requires an interactive human-operated terminal\n');
-      return 1;
-    }
+    process.stderr.write('concept-test: BLOCK: interactive confirmation requires a human-operated terminal and the Python 3 validator (validate-concept-test.py --confirm)\n');
+    return 1;
   }
   try {
     const outcome = validateConceptTest(root, feature, requireV2);
