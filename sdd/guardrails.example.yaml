@@ -25,6 +25,12 @@ limits:
   max_auto_fix_rounds: 2 # Escalate unresolved items as OQ-NNN for human decision after N rounds
 
 # --- Optional v2.2 Verification-First Extensions (ADR-0054, default OFF) ---
+# FormalVerification: Required on a task always requires actual PASS evidence.
+# In strict mode, supplying formal inputs, a configured risk tier or a state
+# diagram also makes the check required. Include project-relative files in
+# mapping.json sources. Required checks rerun even when --base is unchanged.
+# In the execution report, checks.formalGate.passed means the checker passed.
+# A skipped or advisory check can be unverified while the overall gate passes.
 # formal_verification:
 #   enabled: false
 #   mode: shadow # off | shadow | warn | strict

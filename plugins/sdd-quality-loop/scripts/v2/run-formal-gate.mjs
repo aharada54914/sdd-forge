@@ -26,6 +26,7 @@ import { randomUUID } from 'node:crypto';
 import {
   VALID_FORMAL_ADAPTERS,
   assertValidFeatureName,
+  createFsReadonlyIo,
   isMainModule,
   validateGuardrailsFile,
   VALID_GATE_MODES,
@@ -209,6 +210,7 @@ function defaultExecRunner(cmdSpec) {
       ...cmdSpec.options,
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: cmdSpec.options.timeout,
+      killSignal: 'SIGKILL',
       maxBuffer: 8 * 1024 * 1024,
     });
     return { status: 0, stdout: String(stdout || ''), stderr: '' };
@@ -409,6 +411,7 @@ export function runFormalGate({
   round = 0,
   runId = null,
   baseRef = null,
+  requireSources = false,
 }) {
   const root = resolveExplicitOrAutoRoot(projectRoot);
   const settings = validateGuardrailsFile(root);
@@ -425,6 +428,7 @@ export function runFormalGate({
   if (mode === 'off') return finish('SKIPPED', 0, { reason: 'mode=off' });
   if (!Number.isSafeInteger(round) || round < 0) return finish('TOOL_ERROR', 2, { errors: ['Invalid repair round'] });
   if (feature) assertValidFeatureName(feature);
+  if (!tlaPath) return finish('TOOL_ERROR', 2, { errors: ['Missing TLA+ model'] });
   const model = path.resolve(root, tlaPath);
   const stem = model.slice(0, -path.extname(model).length);
   const resolve = (file, fallback) =>
@@ -433,10 +437,32 @@ export function runFormalGate({
   const negative = resolve(negativeCfgPath, stem + '.negative.cfg');
   const mapping = resolve(mappingPath, path.join(path.dirname(model), 'mapping.json'));
   const trace = resolve(tracePath);
+  if (feature && requireSources) {
+    const io = createFsReadonlyIo(root);
+    for (const file of [model, cfg, negative, mapping, trace].filter(Boolean)) {
+      const rel = io.canonicalRelPath(path.relative(root, file).split(path.sep).join('/'));
+      if (!rel || (rel.startsWith('specs/') && !rel.startsWith('specs/' + feature + '/')))
+        return finish('FAIL', failed, { errors: ['Missing or mismatched formal input for feature ' + feature] });
+    }
+  }
   const structure = validateTlaModelStructure({ tlaPath: model, cfgPath: cfg, mappingPath: mapping });
-  const contract = structure.mapping?.models?.[structure.moduleName] || structure.mapping;
+  const { mapping: definitions, moduleName } = structure;
+  const contract = definitions?.models ? definitions.models[moduleName] : definitions;
   Object.assign(report, { moduleName: structure.moduleName, structure, trace: null, checker: null });
   if (!structure.ok) return finish('FAIL', failed);
+  const sources = [];
+  if (baseRef || requireSources || trace || ['high', 'critical'].includes(risk)) {
+    const io = createFsReadonlyIo(root);
+    if (!Array.isArray(contract?.sources) || !contract.sources.length ||
+        (contract.source && !contract.sources.includes(contract.source)))
+      return finish('FAIL', failed, { errors: ['mapping.json must list implementation sources for ' + structure.moduleName] });
+    for (const source of contract.sources) {
+      const relative = io.canonicalRelPath(source);
+      if (!relative || !fs.statSync(path.join(root, relative), { throwIfNoEntry: false })?.isFile())
+        return finish('FAIL', failed, { errors: ['Invalid or missing file in mapping.json sources: ' + JSON.stringify(source)] });
+      sources.push(path.join(root, relative));
+    }
+  }
   expectedViolatedInvariant ||= contract?.expected_violated_invariant || null;
   if (['high', 'critical'].includes(risk) && (!trace || !contract?.trace || adapter === 'none'))
     return finish('FAIL', 1, { errors: ['High-risk checking needs a supported implementation trace projection'] });
@@ -449,7 +475,7 @@ export function runFormalGate({
       negative,
       mapping,
       trace,
-      ...(contract?.sources || []).map((s) => path.resolve(root, s)),
+      ...sources,
       path.join(root, 'sdd', 'guardrails.yaml'),
       path.join(root, 'sdd', 'guardrails.json'),
     ])
