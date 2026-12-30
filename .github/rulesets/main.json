@@ -27,13 +27,16 @@
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           {
-            "context": "ubuntu-node-test"
+            "context": "ubuntu-node-test",
+            "integration_id": 15368
           },
           {
-            "context": "Lightweight git-diff check"
+            "context": "Lightweight git-diff check",
+            "integration_id": 15368
           },
           {
-            "context": "CI base policy"
+            "context": "CI base policy",
+            "integration_id": 15368
           }
         ]
       }

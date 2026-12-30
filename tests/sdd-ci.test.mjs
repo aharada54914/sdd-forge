@@ -63,7 +63,9 @@ export function checkUbuntuCi(root = REPO_ROOT) {
   const required = ruleset.rules?.find((rule) => rule.type === 'required_status_checks');
   if (required?.parameters?.strict_required_status_checks_policy !== true) errors.push('latest base required');
   if (ruleset.bypass_actors?.length) errors.push('CI template cannot bypass checks');
-  const contexts = (required?.parameters?.required_status_checks || []).map((item) => item.context);
+  const checks = required?.parameters?.required_status_checks || [];
+  if (checks.some(check => check.integration_id !== 15368)) errors.push('expected GitHub Actions as check source');
+  const contexts = checks.map(item => item.context);
   for (const name of NEW_REQUIRED_CHECKS) {
     if (!contexts.includes(name)) {
       errors.push(`.github/rulesets/main.json must require ${name}`);

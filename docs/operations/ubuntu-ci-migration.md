@@ -31,3 +31,12 @@ The read-only `pull_request_target` job checks out the event's base revision, fe
 2. Keep live checks during bootstrap. Independently inspect the initial policy PR because its base cannot yet run the new workflow. After it lands on the trusted branch, verify all current and proposed checks on a new PR. Confirm `CI base policy` is reported on the expected PR revision. Do not require it until attribution has been proven. Test disabled commands and missing suites on a disposable branch.
 3. Only with administrator approval, require `ubuntu-node-test`, `Lightweight git-diff check` and `CI base policy` from the expected integration before removing old names. Retain strict updates, human review and history protection. Check a second PR after the base advances. Confirm the integrated tree matches the tested candidate. Stop distribution if it differs.
 4. If a signal is missing, stop the transition. Keep or restore the last working jobs and required names through the normal authorized process. Never merge through a bypass. Retire compatibility jobs only after a separately reviewed policy update and a successful cutover.
+
+The template pins integration 15368 (GitHub Actions on github.com). A
+`pull_request_target` run uses the base revision. Success there alone does
+not prove that GitHub attaches its check to the candidate. Before any live
+cutover, look up the check runs on the exact candidate SHA and inspect the
+workflow identity, application ID, run link and conclusion. If only the
+base has this check, keep the current protections and do not apply this
+template. Investigate a separately approved candidate reporting mechanism
+before reconsidering the switch.
