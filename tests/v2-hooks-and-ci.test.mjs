@@ -10,6 +10,27 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 describe('Phase 3-4: 4-host hooks, legacy removal, CI workflow, and installer', () => {
+  it('requires identical source-exact CI evidence before tag creation and before release', () => {
+    const read = name => fs.readFileSync(path.join(REPO_ROOT, '.github/workflows', name), 'utf8');
+    const publish = read('publish-release.yml');
+    const gate = workflow => {
+      const block = workflow.match(/COUNT="\$\(gh api [\s\S]*?\n          if \[\[ ! [^\n]+/);
+      assert.ok(block, 'missing source-exact CI check');
+      return block[0];
+    };
+    const check = gate(read('release.yml'));
+    assert.equal(gate(publish), check);
+    assert.ok(publish.includes('SHA="$TARGET"\n          ' + check));
+    assert.ok(publish.indexOf(check) < publish.indexOf('gh api --method POST'));
+    assert.match(publish.slice(publish.indexOf(check), publish.indexOf('gh api --method POST')), /\n            exit 1\n          fi/);
+    for (const marker of ['--paginate', '.head_sha == $sha', '.path == ".github/workflows/test.yml"',
+      '.status == "completed"', '.conclusion == "success"', '.repository.full_name == $repo',
+      '.head_repository.full_name == $repo', '.event == "push" and .head_branch == "main"',
+      '.event == "workflow_dispatch"', '[[ ! "$COUNT" =~ ^[1-9][0-9]*$ ]]']) {
+      assert.ok(check.includes(marker), marker);
+    }
+  });
+
   it('all 4 host hook manifests parse as valid JSON and wire to v2/sdd-soft-guard.mjs', () => {
     const claude = JSON.parse(
       fs.readFileSync(path.join(REPO_ROOT, 'plugins/sdd-quality-loop/hooks/claude-hooks.json'), 'utf8'),
@@ -197,11 +218,6 @@ describe('Phase 3-4: 4-host hooks, legacy removal, CI workflow, and installer', 
     assert.match(wf, /git\/ref\/tags\/\$\{TAG\}/, 'exact-match tag lookup');
     assert.match(wf, /HTTP 404/, 'only a 404 means the tag is absent');
     assert.match(wf, /already exists; refusing to move it/);
-    assert.match(wf, /workflows\/test\.yml\/runs\?head_sha=\$\{TARGET\}&status=success/, 'publish only after CI passed on the commit');
-    // Count only runs release.yml would accept: the exact commit, tested by a
-    // push to main or a manual dispatch, never a PR run's synthetic merge.
-    assert.match(wf, /select\(\.head_sha == \\"\$\{TARGET\}\\" and \.conclusion == \\"success\\" and \(\(\.event == \\"push\\" and \.head_branch == \\"main\\"\) or \.event == \\"workflow_dispatch\\"\)\)/);
-    assert.match(wf, /\[\[ ! "\$GREEN" =~ \^\[0-9\]\+\$ \]\]/, 'the green count is a number before it is compared');
     assert.match(wf, /--method POST "repos\/\$\{GITHUB_REPOSITORY\}\/git\/refs"/, 'atomic tag creation');
     assert.match(wf, /gh release create "\$TAG" [^\n]*--verify-tag/);
     assert.match(wf, /gh workflow run release\.yml/, 'release.yml still runs every release gate');
