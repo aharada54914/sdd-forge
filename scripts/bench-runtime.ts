@@ -187,8 +187,14 @@ export async function runRuntimeBenchmark(iterations = 3): Promise<RuntimeBenchR
 }
 
 const isDirectMain =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  Boolean(process.argv[1]) &&
+  (() => {
+    try {
+      return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+      return false;
+    }
+  })();
 
 if (isDirectMain) {
   const argv = process.argv.slice(2);

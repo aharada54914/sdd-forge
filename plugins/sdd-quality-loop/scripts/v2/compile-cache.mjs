@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainModule } from './guardrails-lib.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(__dirname, '../../../..');
@@ -139,11 +140,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-const isDirectMain =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-
-if (isDirectMain) {
+if (isMainModule(import.meta.url, 'compile-cache.mjs')) {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.inspect && !opts.warmup) {
     const info = inspectCompileCache(opts.cacheDir || path.join(opts.root, '.sdd-compile-cache'));

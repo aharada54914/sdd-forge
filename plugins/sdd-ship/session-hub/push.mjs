@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { randomUUID, createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { resolve, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { apiClient } from './api.mjs';
@@ -125,7 +126,14 @@ export async function deliverOne(config) {
   }
   return true;
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+const isDirectMain = Boolean(process.argv[1]) && (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(resolve(process.argv[1]))).href;
+  } catch {
+    return false;
+  }
+})();
+if (isDirectMain) {
   try {
     let raw='';for await(const chunk of process.stdin){raw+=chunk;if(raw.length>8192)throw new DeliveryError('config-too-large');}
     const config=JSON.parse(raw);let stopping=false;

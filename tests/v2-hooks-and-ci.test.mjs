@@ -211,6 +211,42 @@ describe('Phase 3-4: 4-host hooks, legacy removal, CI workflow, and installer', 
     }
   });
 
+  it('#869 / PIT-TS-003: main-module detection never skips realpathSync (static)', () => {
+    const scanner = path.join(REPO_ROOT, 'scripts/check-main-module-realpath.mjs');
+    const live = spawnSync(process.execPath, [scanner, '--root', REPO_ROOT], { encoding: 'utf8' });
+    assert.equal(live.status, 0, live.stderr || live.stdout);
+
+    // Rebuild the pre-#869 / catch-fallback mistakes at runtime so this suite
+    // never embeds contiguous banned comparison literals (WFI-012).
+    const bare = ['path', '.', 'resolve', '(process.argv[1]) === ', 'path', '.', 'resolve', '(fileURLToPath(import.meta.url))'].join('');
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdd-main-realpath-'));
+    try {
+      const bad = path.join(work, 'bad.mjs');
+      fs.writeFileSync(
+        bad,
+        "import path from 'node:path';\nimport { fileURLToPath } from 'node:url';\n"
+          + `const isDirectMain = process.argv[1] && ${bare};\n`,
+      );
+      const probe = spawnSync(process.execPath, [scanner, '--probe', bad], { encoding: 'utf8' });
+      assert.equal(probe.status, 1, 'bare path.resolve main detection must fail the check');
+      assert.match(probe.stderr, /bare-path-resolve-pair/);
+
+      const fallback = path.join(work, 'fallback.mjs');
+      fs.writeFileSync(
+        fallback,
+        "import fs from 'node:fs';\nimport path from 'node:path';\nimport { fileURLToPath } from 'node:url';\n"
+          + 'const isDirectMain = Boolean(process.argv[1]) && (() => {\n'
+          + '  try { return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url)); }\n'
+          + `  catch { return ${bare}; }\n`
+          + '})();\n',
+      );
+      const fb = spawnSync(process.execPath, [scanner, '--probe', fallback], { encoding: 'utf8' });
+      assert.equal(fb.status, 1, 'realpath catch fallback to path.resolve must fail the check');
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('#869: every v2 CLI behaves the same when launched through a symlink', () => {
     const scripts = [
       'check-spec-drift', 'check-traceability', 'factory-metrics', 'record-spec-baseline',
