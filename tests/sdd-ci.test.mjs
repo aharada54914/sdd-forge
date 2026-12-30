@@ -131,6 +131,27 @@ export function checkUbuntuCi(root = REPO_ROOT) {
 }
 
 describe('sdd Ubuntu-first CI', () => {
+  it('requires identical source-exact CI evidence before tag creation and before release', () => {
+    const read = name => fs.readFileSync(path.join(REPO_ROOT, '.github/workflows', name), 'utf8');
+    const publish = read('publish-release.yml');
+    const gate = workflow => {
+      const block = workflow.match(/COUNT="\$\(gh api [\s\S]*?\n          if \[\[ ! [^\n]+/);
+      assert.ok(block, 'missing source-exact CI check');
+      return block[0];
+    };
+    const check = gate(read('release.yml'));
+    assert.equal(gate(publish), check);
+    assert.ok(publish.includes('SHA="$TARGET"\n          ' + check));
+    assert.ok(publish.indexOf(check) < publish.indexOf('gh api --method POST'));
+    assert.match(publish.slice(publish.indexOf(check), publish.indexOf('gh api --method POST')), /\n            exit 1\n          fi/);
+    for (const marker of ['--paginate', '.head_sha == $sha', '.path == ".github/workflows/test.yml"',
+      '.status == "completed"', '.conclusion == "success"', '.repository.full_name == $repo',
+      '.head_repository.full_name == $repo', '.event == "push" and .head_branch == "main"',
+      '.event == "workflow_dispatch"', '[[ ! "$COUNT" =~ ^[1-9][0-9]*$ ]]']) {
+      assert.ok(check.includes(marker), marker);
+    }
+  });
+
   it('runs remaining node:test suites on Ubuntu and publishes the new check names', () => {
     const result = checkUbuntuCi(REPO_ROOT);
     assert.equal(result.ok, true, result.errors.join('\n'));
