@@ -40,6 +40,7 @@ import { mergeOpenQuestions, parseOpenQuestions } from './render-decision-view.m
 import { profilePhase, recordStartup } from './runtime-profile.mjs';
 import { openScanCache } from './scan-cache.mjs';
 import { runAgentLint } from './run-agent-lint.mjs';
+import { discoverStateMachines, requiresFormalCheck } from './discover-state-machines.mjs';
 import { runFormalGate } from './run-formal-gate.mjs';
 import { runSecurityGate } from './run-security-gate.mjs';
 import { acquireLock, releaseLock } from './task-lock.mjs';
@@ -254,6 +255,7 @@ export function parseTaskBlock(tasksContent, taskId) {
     // Same tiering as the planner and MCP: legacy `critical` is `high` (#824).
     risk: normalizeRiskTier(riskMatch ? riskMatch[1] : '', 'standard'),
     scopePaths: extractScopePaths(block),
+    formalRequired: requiresFormalCheck(block),
   };
 }
 
@@ -1349,7 +1351,8 @@ export function runSddGate({
     throw new Error(`Tasks file specs/${feature}/tasks.md is not a regular file`);
   }
 
-  const taskState = parseTaskBlock(fs.readFileSync(tasksPath, 'utf8'), taskId);
+  const tasks = fs.readFileSync(tasksPath, 'utf8');
+  const taskState = parseTaskBlock(tasks, taskId);
   if (!taskState) {
     throw new Error(`Task ${taskId} not found in specs/${feature}/tasks.md`);
   }
@@ -1457,9 +1460,15 @@ export function runSddGate({
       if (failFast && !securityGate.passed) failFastStoppedAt = 'securityGate';
     }
 
-    let formalGate = { skipped: true, passed: true, status: 'SKIPPED' };
+    const fv = config.formal_verification;
+    const strictFormal = fv.enabled && fv.mode === 'strict';
+    const required = taskState.formalRequired || (strictFormal && Boolean(
+      formalTla || formalCfg || formalTrace || fv.trigger_tiers.some(tier => tier.toLowerCase() === taskState.risk) ||
+      discoverStateMachines({ projectRoot: root, feature }).signals.some((s) => s.signal === 'state_diagram')
+    ));
+    let formal = { status: 'SKIPPED', reason: failFastStoppedAt ? 'fail-fast' : 'No formal model supplied' };
     if (formalTla && !failFastStoppedAt) {
-      const fReport = runFormalGate({
+      formal = runFormalGate({
         projectRoot: root,
         tlaPath: formalTla,
         cfgPath: formalCfg,
@@ -1467,11 +1476,19 @@ export function runSddGate({
         round: formalRound,
         risk: taskState.risk,
         feature,
-        baseRef,
+        requireSources: required,
+        // A required gate needs evidence from this run, even when the inputs are unchanged.
+        baseRef: required ? null : baseRef,
       });
-      formalGate = { skipped: fReport.status === 'SKIPPED', passed: fReport.exitCode === 0, ...fReport };
-      if (failFast && !formalGate.passed) failFastStoppedAt = 'formalGate';
     }
+    const formalGate = {
+      ...formal,
+      required,
+      skipped: formal.status === 'SKIPPED',
+      passed: formal.status === 'PASS' && formal.exitCode === 0,
+    };
+    const formalBlocked = required && !formalGate.passed;
+    if (failFast && !failFastStoppedAt && formalBlocked) failFastStoppedAt = 'formalGate';
 
     const scanCache = openScanCache(root);
     let placeholders;
@@ -1546,7 +1563,7 @@ export function runSddGate({
       writeScope.passed &&
       agentLint.passed &&
       securityGate.passed &&
-      formalGate.passed &&
+      !formalBlocked &&
       placeholders.passed &&
       nonFunctionalSensors.passed &&
       openQuestions.passed &&
@@ -1564,6 +1581,9 @@ export function runSddGate({
     };
     coverage.complete = coverage.commandsRun > 0 && coverage.specDriftChecked && coverage.sensorsChecked;
     const warnings = [];
+    if (!formalGate.passed && (required || (formalTla && fv.enabled))) {
+      warnings.push('FORMAL_' + formalGate.status + (required ? ': required check not satisfied.' : ': advisory only.'));
+    }
     if (coverage.commandsRun === 0 && mode !== 'rebuild') {
       warnings.push('NO_VERIFICATION_COMMANDS: no --cmd was run; this PASS does not cover tests, build or lint.');
     }

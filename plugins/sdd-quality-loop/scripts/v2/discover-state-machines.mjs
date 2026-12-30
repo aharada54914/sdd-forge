@@ -23,6 +23,10 @@ import {
 } from './guardrails-lib.mjs';
 import { parseTasksSummary } from './v2-readonly-core.mjs';
 
+export function requiresFormalCheck(block) {
+  return /^[ \t]*(?:[-*+][ \t]*)?(?:\*\*)?FormalVerification:(?:\*\*)?[ \t]*`?Required`?\b/im.test(block);
+}
+
 const SIGNAL_PATTERNS = [
   { id: 'state_diagram', re: /\bstateDiagram(?:-v2)?\b/i, label: 'Mermaid stateDiagram' },
   {
@@ -70,9 +74,7 @@ export function discoverStateMachines({ feature, projectRoot = null }) {
   const tasks = parseTasksSummary(tasksRaw);
   const triggeredTasks = [];
   for (const t of tasks) {
-    const explicitRequired = /^[ \t]*(?:[-*+][ \t]*)?(?:\*\*)?FormalVerification:(?:\*\*)?[ \t]*`?Required`?\b/im.test(
-      t.block,
-    );
+    const explicitRequired = requiresFormalCheck(t.block);
     const tierTriggered = triggerTiers.has(String(t.risk || '').toLowerCase());
     if (explicitRequired || tierTriggered) {
       triggeredTasks.push({

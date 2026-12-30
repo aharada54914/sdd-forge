@@ -120,7 +120,9 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
     const { result } = runSddGate({ projectRoot, feature: 'demo', taskId: 'T-001',
       formalTla: 'unused.tla', changedFiles: [], commands: [], skipDrift: true, skipSensors: true });
     const formalGate = result.checks.formalGate;
-    assert.deepEqual([formalGate.status, formalGate.skipped, formalGate.passed], ['SKIPPED', true, true]);
+    assert.deepEqual([formalGate.status, formalGate.skipped, formalGate.passed], ['SKIPPED', true, false]);
+    assert.equal(formalGate.required, false);
+    assert.equal(result.verdict, 'PASS');
   });
 
   it('AC-003: discovers formal verification triggers from Risk: high and state-machine signals', () => {
@@ -185,18 +187,7 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
     const negCfg = path.join(dir, 'Reservation.negative.cfg');
     fs.writeFileSync(negCfg, 'SPECIFICATION Spec\nCONSTANT UseLock = FALSE\nINVARIANT OneAccepted\n', 'utf8');
 
-    const validTrace = path.join(dir, 'valid.ndjson');
-    fs.writeFileSync(
-      validTrace,
-      [
-        JSON.stringify({ step: 0, action: 'Init', state: { accepted: [] } }),
-        JSON.stringify({ step: 1, action: 'Acquire', actor: 1, state: { accepted: [] } }),
-        JSON.stringify({ step: 2, action: 'Check', actor: 1, state: { accepted: [] } }),
-        JSON.stringify({ step: 3, action: 'Publish', actor: 1, state: { accepted: [1] } }),
-        JSON.stringify({ step: 4, action: 'Release', actor: 1, state: { accepted: [1] } }),
-      ].join('\n'),
-      'utf8',
-    );
+    const validTrace = writeReservationTrace(dir);
 
     const calls = [];
     const mockRunner = (cmd) => {
@@ -244,6 +235,7 @@ describe('ADR-0054 T-005 (AC-003..AC-006): State Machine Discovery & Checker-Agn
     const project = path.join(dir, 'project');
     const fixture = 'tests/fixtures/project-skills/formal-review-reservation';
     fs.cpSync(path.join(REPO_ROOT, fixture), path.join(project, fixture), { recursive: true });
+    copyReservationSource(project);
     const badRes = runFormalGate({
       projectRoot: project,
       tlaPath: 'tests/fixtures/project-skills/formal-review-reservation/Reservation.tla',
@@ -449,12 +441,149 @@ it('scan finds related compound branches and graph validation fails on unreachab
   assert.deepEqual(graph.unreachable, ['Lost']);
 });
 
-it('skips an unchanged model and mapped sources only; fails timed-out checks and persists an OQ in the decision view', (t) => {
+function writeReservationTrace(dir) {
+  const validTrace = path.join(dir, 'valid.ndjson');
+  fs.writeFileSync(
+    validTrace,
+    [
+      JSON.stringify({ step: 0, action: 'Init', state: { accepted: [] } }),
+      JSON.stringify({ step: 1, action: 'Acquire', actor: 1, state: { accepted: [] } }),
+      JSON.stringify({ step: 2, action: 'Check', actor: 1, state: { accepted: [] } }),
+      JSON.stringify({ step: 3, action: 'Publish', actor: 1, state: { accepted: [1] } }),
+      JSON.stringify({ step: 4, action: 'Release', actor: 1, state: { accepted: [1] } }),
+    ].join('\n'),
+    'utf8',
+  );
+  return validTrace;
+}
+
+function copyReservationSource(root) {
+  const { source } = JSON.parse(fs.readFileSync(path.join(path.dirname(reservation), 'mapping.json')));
+  fs.cpSync(path.join(REPO_ROOT, source), path.join(root, source));
+}
+
+function formalProject(t) {
   const root = sandbox(t);
+  const directory = path.join(root, 'specs/demo/formal');
+  fs.cpSync(path.dirname(reservation), directory, { recursive: true });
+  const file = path.join(directory, 'mapping.json');
+  const mapping = JSON.parse(fs.readFileSync(file));
+  copyReservationSource(root);
+  fs.mkdirSync(path.join(root, 'sdd'));
+  return { root, file, mapping, tlaPath: 'specs/demo/formal/Reservation.tla' };
+}
+
+function runTask({ root, tlaPath }, { mode = 'strict', adapter = 'tlc', risk = 'standard', required = false,
+  formalTla = tlaPath, enabled = true, jar, timeout_sec, failFast = true, heading = '## T-001 Reserve' } = {}) {
+  fs.writeFileSync(path.join(root, 'sdd/guardrails.json'), JSON.stringify({
+    formal_verification: { enabled, mode, timeout_sec, checker: { adapter, adapter_options: { tlc: { jar } } } },
+  }));
+  fs.writeFileSync(path.join(root, 'specs/demo/tasks.md'), [
+    heading, 'Approval: Approved', 'Status: Implementation Complete', 'Risk: ' + risk,
+    required ? 'FormalVerification: Required' : '', '## T-002 Unrelated', 'FormalVerification: Required',
+  ].join('\n'));
+  const { result } = runSddGate({ projectRoot: root, feature: 'demo', taskId: 'T-001', formalTla,
+    commands: [], changedFiles: [], skipDrift: true, skipSensors: true, failFast });
+  return result;
+}
+
+it('reports observation separately from acceptance and applies the current task requirement only', (t) => {
+  const project = formalProject(t);
+  for (const [adapter, formalTla, status] of [
+    ['lean4', project.tlaPath, 'NOT_IMPLEMENTED'],
+    ['none', project.tlaPath, 'SKIPPED'],
+    ['tlc', 'missing.tla', 'FAIL'],
+  ]) {
+    for (const required of [false, true]) {
+      const result = runTask(project, { mode: 'shadow', adapter, formalTla, required });
+      const check = result.checks.formalGate;
+      assert.deepEqual([check.status, check.exitCode, check.passed, check.required], [status, 0, false, required]);
+      assert.equal(result.verdict, required ? 'FAIL' : 'PASS');
+      assert.equal(result.failFastStoppedAt, required ? 'formalGate' : undefined);
+    }
+  }
+  assert.equal(runTask(project, { formalTla: null }).verdict, 'PASS');
+  assert.equal(runTask(project, { adapter: 'none', failFast: false }).verdict, 'FAIL');
+  for (const options of [
+    { required: true, formalTla: null }, { required: true, enabled: false },
+    { risk: 'high', formalTla: null }, { adapter: 'none' }, { jar: 'unavailable.jar' },
+  ]) {
+    const result = runTask(project, options);
+    assert.equal(result.checks.formalGate.passed, false);
+    assert.equal(result.verdict, 'FAIL');
+    assert.equal(result.failFastStoppedAt, 'formalGate');
+  }
+});
+
+it('uses the approved task block even for mixed-case IDs and large task files', t => {
+  const project = formalProject(t);
+  for (const heading of ['## t-001 Reserve', 'x'.repeat(8 * 1024 * 1024) + '\n## T-001 Reserve']) {
+    const result = runTask(project, { heading, mode: 'shadow', required: true, formalTla: null });
+    assert.equal(result.checks.formalGate.required, true);
+    assert.equal(result.verdict, 'FAIL');
+  }
+  const risky = runTask(project, { heading: '## t-001 Reserve', risk: 'high', formalTla: null });
+  assert.equal(risky.verdict, 'FAIL');
+});
+
+it('rejects a different feature model without changing advisory skip reasons', t => {
+  const project = formalProject(t);
+  const folder = path.dirname(project.file);
+  fs.cpSync(folder, path.join(project.root, 'specs/other/formal'), { recursive: true });
+  const other = runTask(project, { required: true, formalTla: 'specs/other/formal/Reservation.tla' });
+  assert.equal(other.verdict, 'FAIL');
+  assert.match(other.checks.formalGate.errors[0], /feature/);
+  fs.unlinkSync(project.file);
+  for (const [adapter, status] of [['none', 'SKIPPED'], ['lean4', 'NOT_IMPLEMENTED']]) {
+    const result = runTask(project, { mode: 'shadow', adapter });
+    assert.equal(result.checks.formalGate.status, status);
+    assert.equal(result.checks.formalGate.passed, false);
+  }
+});
+
+it('rejects missing or stale implementation mappings before unchanged input detection', (t) => {
+  const { root, file, mapping, tlaPath } = formalProject(t);
+  fs.unlinkSync(path.join(root, mapping.source));
+  for (const sources of [undefined, [], 'impl.js', [null], ['specs/demo/formal/Reservation.tla'], [mapping.source]]) {
+    fs.writeFileSync(file, JSON.stringify({ ...mapping, sources }));
+    for (const options of [{ baseRef: 'HEAD' }, { tracePath: 'trace.ndjson' }]) {
+      const result = runFormalGate({ projectRoot: root, tlaPath, mode: 'strict', ...options });
+      assert.equal(result.status, 'FAIL');
+      assert.match(result.errors.join(' '), /sources/);
+    }
+    assert.equal(runTask({ root, tlaPath }).verdict, 'FAIL');
+  }
+});
+
+it('bounds a stalled checker and keeps its result inconclusive', { skip: process.platform === 'win32' }, (t) => {
+  const project = formalProject(t);
+  const java = path.join(project.root, 'java');
+  fs.writeFileSync(java, '#!/usr/bin/env node\nprocess.on("SIGTERM", () => {}); setTimeout(() => {}, 5000);', { mode: 0o755 });
+  const original = process.env.PATH;
+  try {
+    process.env.PATH = project.root + path.delimiter + original;
+    const result = runTask(project, { jar: java, timeout_sec: 1 });
+    assert.equal(result.checks.formalGate.checker.baseline.timedOut, true);
+    assert.match(result.checks.formalGate.errors[0], /timeout/);
+    assert.equal(result.verdict, 'FAIL');
+  } finally {
+    process.env.PATH = original;
+  }
+});
+
+it('the integrated gate accepts a completed TLC check',
+  { skip: process.env.TLA2TOOLS_JAR ? false : 'requires pinned TLA2TOOLS_JAR' }, (t) => {
+    const project = formalProject(t);
+    const passed = runTask(project, { required: true });
+    assert.equal(passed.checks.formalGate.status, 'PASS');
+    assert.equal(passed.checks.formalGate.passed, true);
+    assert.equal(passed.verdict, 'PASS');
+  });
+
+it('skips an unchanged model and mapped sources only; fails timed-out checks and persists an OQ in the decision view', (t) => {
+  const { root } = formalProject(t);
   const feature = 'demo';
   const spec = path.join(root, 'specs', feature);
-  fs.mkdirSync(spec, { recursive: true });
-  fs.cpSync(path.dirname(reservation), path.join(spec, 'formal'), { recursive: true });
   fs.writeFileSync(path.join(spec, 'requirements.md'), '# Requirements\n');
   const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
   git('init', '-q');
@@ -496,10 +625,10 @@ it('skips an unchanged model and mapped sources only; fails timed-out checks and
 it('explains the failed checker phase in the decision view and trace result',
   { skip: process.env.TLA2TOOLS_JAR ? false : 'requires pinned TLA2TOOLS_JAR' }, (t) => {
     const projectRoot = sandbox(t);
+    copyReservationSource(projectRoot);
     const feature = 'diagnostics';
     fs.mkdirSync(path.join(projectRoot, 'specs', feature), { recursive: true });
-    const original = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const original = writeReservationTrace(projectRoot);
     const options = { projectRoot, feature, round: 99, mode: 'strict', tlaPath: reservation, runId: 'checker-diagnostics' };
     const good = runFormalGate({ ...options, tracePath: original });
     assert.equal(good.status, 'PASS');
@@ -595,10 +724,10 @@ it(
   (t) => {
     const projectRoot = sandbox(t);
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
+    copyReservationSource(projectRoot);
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = writeReservationTrace(projectRoot);
     const run = (source) => {
       fs.writeFileSync(model, source);
       return runFormalGate({ projectRoot, tlaPath: model, mode: 'strict', tracePath });
@@ -673,10 +802,10 @@ it(
   (t) => {
     const projectRoot = sandbox(t);
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
+    copyReservationSource(projectRoot);
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = writeReservationTrace(projectRoot);
     const cases = [
       ...['\n', '\r\n', '\t', '\f', '\u00a0'].map((gap) =>
         ['separator ' + JSON.stringify(gap), '----' + gap + 'MODULE Pretend ----\nUnclosed " in prose\n' + original, true]),
@@ -731,11 +860,11 @@ it(
   (t) => {
     const projectRoot = sandbox(t);
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
+    copyReservationSource(projectRoot);
     const model = path.join(projectRoot, 'Reservation.tla');
     const original = fs.readFileSync(model, 'utf8');
     const real = 'Spec == Init /\\ [][Next]_vars';
-    const tracePath = path.join(REPO_ROOT, 'specs/verification-first-factory/verification/T-005',
-      'a7fc37b5-0595-468c-b9ca-547038838162/reservation-observed.ndjson');
+    const tracePath = writeReservationTrace(projectRoot);
     function nativeBaseline() {
       const metadata = fs.mkdtempSync(path.join(projectRoot, 'native-states-'));
       return spawnSync('java', ['-cp', process.env.TLA2TOOLS_JAR, 'tlc2.TLC',
@@ -795,6 +924,7 @@ it(
     const projectRoot = sandbox(t);
     const model = path.join(projectRoot, 'Reservation.tla');
     fs.cpSync(path.dirname(reservation), projectRoot, { recursive: true });
+    copyReservationSource(projectRoot);
     fs.writeFileSync(
       model,
       fs
@@ -933,7 +1063,7 @@ function captureLock(projectRoot) {
   return steps;
 }
 
-function captureGate(projectRoot, tamper = false) {
+function captureGate(projectRoot, { tamper = false, missingFormal = false } = {}) {
   const feature = 'demo',
     taskId = 'T-001',
     spec = path.join(projectRoot, 'specs', feature);
@@ -946,7 +1076,8 @@ function captureGate(projectRoot, tamper = false) {
   function observe(action, approval, status) {
     fs.writeFileSync(
       path.join(spec, 'tasks.md'),
-      `## T-001 Exercise gate\nApproval: ${approval}\nStatus: ${status}\nRisk: low\n`,
+      `## T-001 Exercise gate\nApproval: ${approval}\nStatus: ${status}\nRisk: low\n` +
+        (missingFormal ? 'FormalVerification: Required\n' : ''),
     );
     const { result } = runSddGate({ ...args, skipDrift: true });
     const pre = result.checks.taskPrecondition;
@@ -982,7 +1113,8 @@ function captureGate(projectRoot, tamper = false) {
   }
   const { outputPath } = runSddGate({ ...args, enableAntiTamper: tamper, baseRef: tamper ? 'HEAD' : null });
   const { verdict, checks } = JSON.parse(fs.readFileSync(outputPath));
-  assert.equal(verdict, tamper ? 'FAIL' : 'PASS', JSON.stringify(checks));
+  assert.equal(verdict, tamper || missingFormal ? 'FAIL' : 'PASS', JSON.stringify(checks));
+  if (missingFormal) assert.equal(checks.formalGate.passed, false);
   let oq = false;
   if (tamper) {
     assert.equal(checks.antiTamper.status, 'TAMPER_DETECTED');
@@ -1036,13 +1168,19 @@ it(
       }
       return report;
     }
+    const mapping = JSON.parse(fs.readFileSync(path.join(formal, 'mapping.json')));
+    for (const model of ['TaskLock', 'GateLifecycle']) {
+      for (const source of mapping.models[model].sources)
+        fs.cpSync(path.join(REPO_ROOT, source), path.join(projectRoot, source));
+    }
     const cases = [
       // The POSIX reservation pilot captures and replays the real ledger operations.
       [reservation, 'OneAccepted'],
       [path.join(formal, 'TaskLock.tla'), 'SingleOwner', captureLock(projectRoot)],
       [path.join(formal, 'TaskLockMutation.tla'), 'OneWriter'],
       [path.join(formal, 'GateLifecycle.tla'), 'DoneRequiresGatePass', captureGate(projectRoot)],
-      [path.join(formal, 'GateLifecycle.tla'), 'DoneRequiresGatePass', captureGate(sandbox(t), true)],
+      [path.join(formal, 'GateLifecycle.tla'), 'DoneRequiresGatePass', captureGate(sandbox(t), { tamper: true })],
+      [path.join(formal, 'GateLifecycle.tla'), 'DoneRequiresGatePass', captureGate(sandbox(t), { missingFormal: true })],
     ];
     for (const [model, invariant, events] of cases) {
       const tracePath = events ? path.join(projectRoot, path.basename(model) + '.ndjson') : null;
