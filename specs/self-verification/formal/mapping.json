@@ -221,7 +221,7 @@
     "plugins/sdd-quality-loop/scripts/issue-live-host-nonce.py": "40fb8ec7238c7bf9b06c1894260c00698c39a963f9cef2f127e9c95554cb0e8a",
     "plugins/sdd-quality-loop/scripts/v2/check-spec-drift.mjs": "e7f4f73f4db258337298ae08f56d57e65455746f579997334b119d32fd2b1b4b",
     "plugins/sdd-quality-loop/scripts/v2/discover-state-machines.mjs": "98159d1b1b2e5b47aa0c57a0c084e9289e95a164faa65b3c4ded5e6114b0bf16",
-    "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "1c287f67a53ddc35969160a080a03a364c4cec15a18badb9811453c281cb4cfe",
+    "plugins/sdd-quality-loop/scripts/v2/run-formal-gate.mjs": "f2fe3ba9f8b7523800332ea6b6e580de51ccfa139d642c5120e6b3ad3402a6e7",
     "plugins/sdd-quality-loop/scripts/v2/run-sdd-gate.mjs": "b766bd878fcc635793f0ff908d0f08ca757b7934175241a6d67f6467aab5ae8d",
     "plugins/sdd-quality-loop/scripts/v2/task-lock.mjs": "9777cfbd181110c08f523e667ccb88ea8b2bc38ec71ef86058a0fe94aa625f77",
     "plugins/sdd-quality-loop/scripts/v2/v2-pure-lib.mjs": "70174fa132161b514f5201341f0f94a59c29039a84d49f8b7bb9c1a21de32bcd",

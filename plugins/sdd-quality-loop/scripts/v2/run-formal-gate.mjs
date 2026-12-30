@@ -440,7 +440,7 @@ export function runFormalGate({
   if (feature && requireSources) {
     const io = createFsReadonlyIo(root);
     for (const file of [model, cfg, negative, mapping, trace].filter(Boolean)) {
-      const rel = io.canonicalRelPath(path.relative(root, file));
+      const rel = io.canonicalRelPath(path.relative(root, file).split(path.sep).join('/'));
       if (!rel || (rel.startsWith('specs/') && !rel.startsWith('specs/' + feature + '/')))
         return finish('FAIL', failed, { errors: ['Missing or mismatched formal input for feature ' + feature] });
     }
