@@ -2150,6 +2150,19 @@
         "skills"
       ],
       "reason": "PR 1: asserts the OS-independent /sdd Markdown plugin manifests share one name and version, SKILL.md frontmatter and reference links are valid, and the four host skill copies stay byte-for-byte identical to skills/sdd/."
+    },
+    {
+      "path": "tests/sdd-workflow.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "sdd-distribution"
+      ],
+      "scope": [
+        "plugin-distribution",
+        "skills",
+        "workflow"
+      ],
+      "reason": "PR 2: asserts the lighter /sdd workflow and spec references exist, name REQ/AC/OQ, Spec Amendments, human-only Approval: Approved, not-run versus failed, and a single independent review, and do not require hooks, locks, or hash-sealing."
     }
   ],
   "profiles": {

@@ -19,7 +19,7 @@
 | `interrupted-recovery` | no | 2 | 0 | 2 | 0 |
 | `loops-routing` | no | 22 | 0 | 22 | 0 |
 | `posix-regression` | no | 56 | 1 | 55 | 0 |
-| `sdd-distribution` | yes | 1 | 1 | 0 | 0 |
+| `sdd-distribution` | yes | 2 | 2 | 0 | 0 |
 | `sql-contract` | no | 1 | 1 | 0 | 0 |
 | `sql-mysql` | no | 1 | 0 | 1 | 0 |
 | `sql-postgres` | no | 1 | 0 | 1 | 0 |
