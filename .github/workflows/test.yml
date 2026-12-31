@@ -134,7 +134,7 @@ jobs:
           node-version: "26.13.0"
 
       - name: Verify /sdd Markdown plugin distribution
-        run: node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs
+        run: node --test tests/sdd-distribution.test.mjs tests/sdd-workflow.test.mjs tests/verification-skill-structure.test.mjs tests/test-design-structure.test.mjs tests/test-design-langs.test.mjs
 
   sdd-forge-mcp-v2:
     name: mcp-tests (sdd-forge-mcp)
