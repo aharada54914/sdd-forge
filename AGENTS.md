@@ -17,7 +17,9 @@ This repository ships a Markdown plugin. It has no hooks, locks, factory metrics
 ## Domain pointers
 
 - Skill entry: `skills/sdd/SKILL.md`
-- Domain / SQL / cloud notes: `skills/sdd/references/domain.md`, `sql.md`, `cloud.md`
+- Domain notes: `skills/sdd/references/domain.md`
+- SQL notes: `skills/sdd/references/sql.md`
+- Cloud notes: `skills/sdd/references/cloud.md`
 - Coding conventions: `docs/coding-conventions.md`
 - Test retirement ledger: `sdd/approved-test-retirements.json`
 - History: `specs/`, `reports/`, `docs/adr/`

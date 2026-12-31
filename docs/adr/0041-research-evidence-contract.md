@@ -16,4 +16,4 @@ retrieval, original comparison, human judgment and gate outcomes are separate.
 Validation alone does not establish source truth, legal permission or gate PASS.
 Acquisition, review integration, stale analysis and graph queries remain separate
 from this passive validator. Their implemented owners and usage are documented
-in the [research workflow](../../plugins/sdd-bootstrap/references/research-workflow.md). This proposed decision does not grant task approval.
+in the research workflow. This proposed decision does not grant task approval.

@@ -336,10 +336,10 @@ The two layers work together: the hook guard catches direct attempts to set appr
 
 ## References
 
-- **SDD Hook Guard** (implementation): [`plugins/sdd-quality-loop/scripts/sdd-hook-guard.py`](../plugins/sdd-quality-loop/scripts/sdd-hook-guard.py)
+- **SDD Hook Guard** (implementation): `plugins/sdd-quality-loop/scripts/sdd-hook-guard.py`
 - **sdd-investigator role** (TOML + developer_instructions): [`.codex/agents/sdd-investigator.toml`](../.codex/agents/sdd-investigator.toml)
 - **sdd-evaluator role** (TOML + developer_instructions): [`.codex/agents/sdd-evaluator.toml`](../.codex/agents/sdd-evaluator.toml)
-- **Sudo Mode Policy** (approval guard bypass rules): [`plugins/sdd-quality-loop/references/sudo-mode-policy.md`](../plugins/sdd-quality-loop/references/sudo-mode-policy.md)
+- **Sudo Mode Policy** (approval guard bypass rules): `plugins/sdd-quality-loop/references/sudo-mode-policy.md`
 
 ### Registered GPT-6 route
 
