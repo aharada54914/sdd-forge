@@ -150,62 +150,62 @@
     {
       "path": "tests/sdd-domain/absence-regression.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/artifact-set.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/check-domain-conformance.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/contract-schema.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/contract-v2-schema.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/cross-model-gate.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/domain-review-loop.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/domain-sync.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/drift-metrics.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/reverse-seed.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/template-language.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/sdd-domain/update-mode.Tests.ps1",
       "runtime": "powershell",
-      "delegated_to": "tests/sdd-domain.tests.ps1"
+      "excluded": "Legacy Pester fixture for the retired v2 domain plugin. Its tests/sdd-domain.tests.ps1 runner was removed in v3."
     },
     {
       "path": "tests/self-improvement-guard.tests.sh",
