@@ -12,81 +12,21 @@
 
 | カタログのジョブ名 | 現行に存在 | 登録数 | 実行中 | CI 外 | 廃止 |
 |---|---|---|---|---|---|
-| `cloud-and-ddd` | yes | 4 | 4 | 0 | 0 |
-| `cloud-native` | no | 6 | 4 | 2 | 0 |
 | `coding-standards` | no | 2 | 0 | 2 | 0 |
-| `installers` | yes | 7 | 3 | 4 | 0 |
-| `interrupted-recovery` | no | 2 | 0 | 2 | 0 |
-| `loops-routing` | no | 22 | 0 | 22 | 0 |
-| `posix-regression` | no | 56 | 1 | 55 | 0 |
+| `posix-regression` | no | 7 | 1 | 6 | 0 |
 | `sdd-distribution` | yes | 5 | 5 | 0 | 0 |
-| `sql-contract` | no | 1 | 1 | 0 | 0 |
-| `sql-mysql` | no | 1 | 0 | 1 | 0 |
-| `sql-postgres` | no | 1 | 0 | 1 | 0 |
-| `sql-tsql` | no | 1 | 0 | 1 | 0 |
-| `test` | no | 44 | 3 | 41 | 0 |
-| `test-lifecycle-check` | yes | 3 | 3 | 0 | 0 |
-| `test-windows-heavy` | no | 17 | 0 | 17 | 0 |
-| `v2-guardrails` | yes | 10 | 10 | 0 | 0 |
-| `version-gates` | no | 33 | 0 | 33 | 0 |
+| `test` | no | 3 | 0 | 3 | 0 |
+| `v2-guardrails` | yes | 2 | 2 | 0 | 0 |
+| `version-gates` | no | 2 | 0 | 2 | 0 |
 
 ## `posix-regression` に登録されたスイート
 
 | スイート | 状態 | 実行している現行ジョブ |
 |---|---|---|
-| `tests/codex-mcp-config.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/guard-stop-inspection.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/mcp-diagnostics-sharing.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/python-input-boundaries.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/benchmark-gates.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/factory-workflow.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/run-measurement.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/run-measurement-integration.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/project-evidence-collector.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/project-skill-lifecycle.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/project-skill-profiles.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/project-skill-observation.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/research-owner-integration.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/research-discovery.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/research-consumers.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/research-acquire.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/research-evidence.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/golden-eval.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/project-skill-formal.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/concept-review-continuity.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/concept-test.tests.py` | 実行中 | `cloud-and-ddd` |
-| `tests/current-byte-capture.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/design-sync-standing-consent.tests.ps1` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/design-sync-standing-consent.tests.sh` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/design-system-contract.tests.ps1` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/design-system-contract.tests.sh` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/deterministic-lane-selfcheck.tests.sh` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/fixed-review-inputs.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/codex-review-launcher.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/session-models.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/model-discovery.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/fixed-review-launch.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/fixed-review-precheck-bash.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/fixed-review-precheck-ps.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/fixed-review-state.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/issue311-scratch-isolation.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/review-implementation-binding.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/model-policy-launch.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/model-policy-installed.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/quality-nontty-transport.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/required-checks-posix.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/review-conditional-inputs.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/sdd-domain.tests.ps1` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/shared-launch-build.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/spec-review-verify-inputs.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/supplemental-delivery-declaration.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/t001-evaluation-preparation.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/task-structured-output.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/traceability-freeze-contract.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/unified-launch-order.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/unified-task-launch.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
+| `tests/verification-catalog.tests.py` | 実行中 | `test-lifecycle-check` |
 | `tests/verification-ci-plan.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-ci.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-impact.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/workflow-conditional-inputs.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/workflow-scenarios/workflow-scenarios.tests.sh` | CI 外（ファイルあり・現行ジョブは実行しない） | — |

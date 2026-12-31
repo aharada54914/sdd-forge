@@ -612,7 +612,7 @@ proceeded. No such refactoring is planned or in progress.
 ## Auto-Generated Plugin & Schema Inventory (ADR-0056)
 
 <!-- BEGIN GENERATED:plugin-contracts-summary -->
-Shipped plugins (8): `sdd-aws-cloud`, `sdd-azure-cloud`, `sdd-bootstrap`, `sdd-domain`, `sdd-implementation`, `sdd-quality-loop`, `sdd-review-loop`, `sdd-ship`
+Shipped plugins (1): `sdd-forge`
 
 Root contract schemas (69): auto-discovered from `contracts/*.schema.json`.
 <!-- END GENERATED:plugin-contracts-summary -->
