@@ -19,6 +19,8 @@ Copy or install this repository as a plugin, then invoke `/sdd`.
 
 There is no installer script, hook config, lock file, hash baseline, evidence signature, or MCP server.
 
+If a decision affects the work, `/sdd` can suggest one Decision Forge skill already visible to the host. For example, `project-goals` can help define a missing acceptance threshold. You choose whether to invoke it. Routine fixes and projects without that skill need no extra step. Human approval and verification still apply.
+
 ## Migration from v2
 
 | Old entry | New entry |

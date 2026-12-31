@@ -34,6 +34,21 @@ This skill has no dependency on hooks, locks, factory metrics, hash baselines, o
 - Distinguish not-run from failed. Done is decided by looking at verification results.
 - Use Markdown only: no hooks, no hash-sealing, and no OS-specific scripts.
 
+## Optional decision advice
+
+Only when an unresolved decision affects the work and the host already lists
+the relevant Decision Forge skill, briefly offer **one** by its displayed name
+and say what it would help decide:
+
+- `design-principles` for competing priorities with no agreed precedence.
+- `project-goals` for undefined success measures or acceptance thresholds.
+- `empirical-research` for a disputed claim needing evidence or a fair comparison.
+
+Skip this for routine fixes, settled questions, opt-outs, or missing or unknown
+availability. Never probe, install, load or invoke a skill to make this offer.
+Leave invocation to the user. Continue the normal workflow without waiting for
+a reply. Advice cannot change requirements, grant approval or replace verification.
+
 ## Route
 
 - New or changed requirements → [references/workflow.md](references/workflow.md) and [references/spec.md](references/spec.md)
