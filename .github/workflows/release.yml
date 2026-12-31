@@ -16,11 +16,6 @@ on:
         description: "Tag to package (e.g. v0.9.0). Defaults to the current ref."
         required: false
         type: string
-      run_host_smoke:
-        description: "Run actual authenticated Codex/Claude/Copilot registration smoke."
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -135,15 +130,12 @@ jobs:
         env:
           RELEASE_SHA: ${{ needs.ci-green.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
-      - name: Run SDD Forge v2 deterministic release suites
+      - name: Run remaining OS-independent node:test suites
         shell: bash
-        run: node --test tests/v2-soft-guard.test.mjs tests/v2-spec-drift.test.mjs tests/v2-sdd-core-flow.test.mjs tests/v2-hooks-and-ci.test.mjs tests/v2-real-flows-e2e.test.mjs tests/v2-sdd-doctor.test.mjs tests/v2-software-factory.test.mjs tests/v2-prompts-and-delegation.test.mjs tests/v2-mcp-server.test.mjs tests/v2-antigravity-and-factory.test.mjs tests/node26-ts7-optimization.test.mjs
-      - name: Run sdd-doctor health check and POSIX installer checks
+        run: node --test tests/*.test.mjs
+      - name: Run repository structure check
         shell: bash
-        run: |
-          node plugins/sdd-quality-loop/scripts/v2/sdd-doctor.mjs --root . --quiet-info
-          bash scripts/check-sdd-structure.sh
-          bash -n install.sh && bash -n uninstall.sh
+        run: bash scripts/check-sdd-structure.sh
       - name: Verify release tag matches all plugin manifests and CHANGELOG
         shell: bash
         env:
@@ -164,21 +156,15 @@ jobs:
           const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
           assert.match(changelog, new RegExp(`^## v${expected.replace(/\./g, '\\.')}( |$)`, 'm'), `CHANGELOG.md must contain ## v${expected}`);
 
-          for (const entry of fs.readdirSync('plugins', { withFileTypes: true })) {
-            if (!entry.isDirectory()) continue;
-            const candidates = [
-              path.join('plugins', entry.name, '.antigravity-plugin/plugin.json'),
-              path.join('plugins', entry.name, '.claude-plugin/plugin.json'),
-              path.join('plugins', entry.name, '.codex-plugin/plugin.json'),
-              path.join('plugins', entry.name, '.plugin/plugin.json'),
-              path.join('plugins', entry.name, 'gemini-extension.json'),
-              path.join('plugins', entry.name, 'gemini/gemini-extension.json'),
-            ];
-            for (const rel of candidates) {
-              if (!fs.existsSync(rel)) continue;
-              const data = JSON.parse(fs.readFileSync(rel, 'utf8'));
-              assert.equal(data.version, expected, `${rel} version mismatch: ${data.version} != ${expected}`);
-            }
+          for (const rel of [
+            'plugin.json',
+            '.cursor-plugin/plugin.json',
+            '.claude-plugin/plugin.json',
+            '.codex-plugin/plugin.json',
+            '.antigravity-plugin/plugin.json',
+          ]) {
+            const data = JSON.parse(fs.readFileSync(rel, 'utf8'));
+            assert.equal(data.version, expected, `${rel} version mismatch: ${data.version} != ${expected}`);
           }
           for (const rel of ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']) {
             const data = JSON.parse(fs.readFileSync(rel, 'utf8'));
@@ -188,12 +174,6 @@ jobs:
               }
             }
           }
-          const mcpPkg = JSON.parse(fs.readFileSync('mcp/sdd-forge-mcp/package.json', 'utf8'));
-          assert.equal(mcpPkg.version, expected, `mcp/sdd-forge-mcp/package.json version mismatch: ${mcpPkg.version} != ${expected}`);
-          const mcpServerSrc = fs.readFileSync('mcp/sdd-forge-mcp/src/server.ts', 'utf8');
-          assert.match(mcpServerSrc, new RegExp(`version:\\s*"${expected.replace(/\./g, '\\.')}"`), `mcp/sdd-forge-mcp/src/server.ts must declare version ${expected}`);
-          const mcpBundle = fs.readFileSync('mcp/sdd-forge-mcp/dist/index.js', 'utf8');
-          assert.match(mcpBundle, new RegExp(`version:\\s*"${expected.replace(/\./g, '\\.')}"`), `mcp/sdd-forge-mcp/dist/index.js must be rebuilt for version ${expected}`);
           console.log(`Release version consistency verified for ${tag}.`);
           EOF
 
@@ -219,7 +199,7 @@ jobs:
         with:
           node-version: "26.13.0"
 
-      - name: Build reproducible source tarball with Stage 1 Portable Compile Cache
+      - name: Build reproducible source tarball
         run: |
           set -euo pipefail
           # All consumers use the immutable commit admitted by ci-green. A tag
@@ -231,20 +211,10 @@ jobs:
           stage_dir=$(mktemp -d "$RUNNER_TEMP/release-stage.XXXXXX")
           trap 'rm -rf -- "$stage_dir"' EXIT
           git archive --format=tar --prefix="sdd-forge-${TAG}/" "$RELEASE_SHA" | tar -xf - -C "$stage_dir"
-          NODE_COMPILE_CACHE_PORTABLE=1 node "$stage_dir/sdd-forge-${TAG}/plugins/sdd-quality-loop/scripts/v2/compile-cache.mjs" \
-            --warmup \
-            --root "$stage_dir/sdd-forge-${TAG}" \
-            --cache-dir "$stage_dir/sdd-forge-${TAG}/.sdd-compile-cache"
           SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$RELEASE_SHA")"
           tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
             -czf "$PKG" -C "$stage_dir" "sdd-forge-${TAG}"
-          echo "Built $PKG ($(du -h "$PKG" | cut -f1)) from ${RELEASE_SHA} (with Stage 1 portable compile cache)"
-
-      - name: Release-only real host smoke
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_host_smoke }}
-        env:
-          SDD_RELEASE_HOST_SMOKE: "1"
-        run: ./tests/release-host-smoke.sh
+          echo "Built $PKG ($(du -h "$PKG" | cut -f1)) from ${RELEASE_SHA}"
 
       - name: Generate CycloneDX SBOM (zero-dependency TypeScript, ADR-0055)
         run: |

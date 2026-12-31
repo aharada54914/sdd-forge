@@ -1,82 +1,19 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "sdd-plugins",
-  "description": "Three-stage specification, implementation, and quality plugins.",
+  "name": "sdd-forge",
+  "description": "OS-independent single-entry /sdd Markdown plugin.",
   "owner": {
     "name": "Harada"
   },
   "metadata": {
-    "description": "Prepare approved specifications, implement one task, then independently verify it."
+    "description": "Specify, implement, and verify a change with one /sdd skill."
   },
   "plugins": [
     {
-      "name": "sdd-bootstrap",
-      "source": "./plugins/sdd-bootstrap",
-      "description": "Prepare implementation-ready specifications and tasks.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-ship",
-      "source": "./plugins/sdd-ship",
-      "description": "Implement approved SDD tasks through the quality gate to Done — the second of the two-command workflow.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-implementation",
-      "source": "./plugins/sdd-implementation",
-      "description": "[internal] Implement one approved task and prepare a quality-gate handoff. Use /sdd-ship:ship for the standard workflow.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-quality-loop",
-      "source": "./plugins/sdd-quality-loop",
-      "description": "Lightweight soft guardrails, Spec Drift detection, and unified sdd-gate verification.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-review-loop",
-      "source": "./plugins/sdd-review-loop",
-      "description": "[internal] Independent implementation and task decomposition reviews used by sdd-bootstrap.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-domain",
-      "source": "./plugins/sdd-domain",
-      "description": "Domain-Driven Design upstream lane producing a human-approved domain model ahead of sdd-forge Phase 1.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-azure-cloud",
-      "source": "./plugins/sdd-azure-cloud",
-      "description": "Explicit opt-in Azure orchestration: local planning and validation, protected CI execution, and read-only verification.",
-      "version": "2.3.0",
-      "author": {
-        "name": "Harada"
-      }
-    },
-    {
-      "name": "sdd-aws-cloud",
-      "source": "./plugins/sdd-aws-cloud",
-      "description": "Explicit opt-in AWS orchestration: local planning and validation, protected CI execution, and read-only verification.",
-      "version": "2.3.0",
+      "name": "sdd-forge",
+      "source": "./",
+      "description": "OS-independent single-entry /sdd Markdown plugin for specification-driven development.",
+      "version": "3.0.0-alpha.1",
       "author": {
         "name": "Harada"
       }

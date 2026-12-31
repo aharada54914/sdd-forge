@@ -270,7 +270,7 @@ Copilot CLI で 1 本しかなくても**機能は落ちていません**。`sdd
 
 守る対象は**強制の仕組みそのもの**です。エージェントが自らの操作を制限するコードを書き換えられたら、他のすべてのガードが意味を失います。
 
-正準リストは [`plugins/sdd-quality-loop/references/guard-invariants.json`](../../plugins/sdd-quality-loop/references/guard-invariants.json) の `protected_gate_suffixes`（80 エントリ）と `protected_gate_plugin_json_suffixes`（3 エントリ）で、ここから `generate-guard-invariants.py` が sh / ps1 / js / py の 4 実装へ同じ定数を生成します（`scripts/generated/`）。含まれるものの例:
+正準リストは `plugins/sdd-quality-loop/references/guard-invariants.json` の `protected_gate_suffixes`（80 エントリ）と `protected_gate_plugin_json_suffixes`（3 エントリ）で、ここから `generate-guard-invariants.py` が sh / ps1 / js / py の 4 実装へ同じ定数を生成します（`scripts/generated/`）。含まれるものの例:
 
 - `.github/workflows/test.yml`（CI 定義そのもの）
 - `contracts/capability-registry.json` / `contracts/capability-registry.schema.json` と、その `plugins/sdd-quality-loop/contracts/` 側のベンダーコピー
@@ -313,7 +313,7 @@ Copilot CLI で 1 本しかなくても**機能は落ちていません**。`sdd
 
 3 契約とも、レビュアーごとの `allowed_input_manifest`（読んだ全ファイルの path + sha256）を持ちます。一方 **ラウンド間の連鎖を検証する `prior_round_contract_sha256` を持つのは impl / task 契約だけで、spec 契約は持ちません** — `spec-review-contract.template.json` にフィールド自体が無く、`reports/spec-review/` 配下の既存 97 件すべてに存在しません。
 
-**凍結後に変更してよいのは status / approval 行だけです。** その正準定義は [`plugins/sdd-quality-loop/scripts/check-workflow-state.sh`](../../plugins/sdd-quality-loop/scripts/check-workflow-state.sh) の `normalized_hash()`（188〜206 行付近）で、ステージごとに次のフィールドだけを既定値へ書き戻してからハッシュを取ります。
+**凍結後に変更してよいのは status / approval 行だけです。** その正準定義は `plugins/sdd-quality-loop/scripts/check-workflow-state.sh` の `normalized_hash()`（188〜206 行付近）で、ステージごとに次のフィールドだけを既定値へ書き戻してからハッシュを取ります。
 
 | stage | 正規化されるフィールド |
 |---|---|
