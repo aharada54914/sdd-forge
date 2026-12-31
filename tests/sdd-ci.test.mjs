@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+export const NEW_REQUIRED_CHECKS = [
+  'ubuntu-node-test',
+  'Lightweight git-diff check',
+];
+
+export const LEGACY_REQUIRED_CHECKS = [
+  'test (ubuntu-latest)',
+  'test (macos-latest)',
+  'test (windows-latest)',
+  'required-checks',
+  'Lightweight Guardrails & Spec Drift Check',
+];
+
+function readUtf8(rel) {
+  return fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+}
+
+function remainingNodeTests() {
+  return fs
+    .readdirSync(path.join(REPO_ROOT, 'tests'))
+    .filter((name) => name.endsWith('.test.mjs'))
+    .map((name) => `tests/${name}`)
+    .sort();
+}
+
+export function checkUbuntuCi(root = REPO_ROOT) {
+  const errors = [];
+  const testYml = fs.readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8');
+  const guardYml = fs.readFileSync(path.join(root, '.github/workflows/sdd-guardrails.yml'), 'utf8');
+  const ruleset = JSON.parse(fs.readFileSync(path.join(root, '.github/rulesets/main.json'), 'utf8'));
+
+  if (!/runs-on:\s*ubuntu-latest/.test(testYml)) {
+    errors.push('test.yml must run on ubuntu-latest');
+  }
+  if (/runs-on:\s*(macos-latest|windows-latest)/.test(testYml)) {
+    errors.push('test.yml must not use macos-latest or windows-latest runners');
+  }
+  if (!/node --test tests\/\*\.test\.mjs/.test(testYml)) {
+    errors.push('test.yml must run node --test tests/*.test.mjs');
+  }
+  if (!/name:\s*ubuntu-node-test/.test(testYml)) {
+    errors.push('test.yml must publish the ubuntu-node-test check');
+  }
+  for (const legacy of ['test (ubuntu-latest)', 'test (macos-latest)', 'test (windows-latest)', 'required-checks']) {
+    if (!testYml.includes(`name: ${legacy}`)) {
+      errors.push(`test.yml must keep reporting legacy required check ${legacy} until the owner swaps GitHub rules`);
+    }
+  }
+  for (const banned of [
+    'mcp/sdd-forge-mcp',
+    'plugins/sdd-quality-loop',
+    'install.sh',
+    'v2-soft-guard.test.mjs',
+    'sdd-doctor.mjs',
+  ]) {
+    if (testYml.includes(banned)) {
+      errors.push(`test.yml still references retired runtime ${banned}`);
+    }
+  }
+
+  if (/check-spec-drift|sdd-doctor|v2-soft-guard|plugins\/sdd-quality-loop|\.spec-baseline\.json/.test(guardYml)) {
+    errors.push('sdd-guardrails.yml still runs the heavy Spec Drift / v2 guardrail suite');
+  }
+  if (!/name:\s*Lightweight git-diff check/.test(guardYml)) {
+    errors.push('sdd-guardrails.yml must publish the Lightweight git-diff check');
+  }
+  if (!guardYml.includes('name: Lightweight Guardrails & Spec Drift Check')) {
+    errors.push('sdd-guardrails.yml must keep reporting the legacy Spec Drift check name until the owner swaps GitHub rules');
+  }
+  if (!/git diff --check/.test(guardYml)) {
+    errors.push('sdd-guardrails.yml must run a light git diff --check');
+  }
+
+  const required = ruleset.rules?.find((rule) => rule.type === 'required_status_checks');
+  const contexts = (required?.parameters?.required_status_checks || []).map((item) => item.context);
+  for (const name of NEW_REQUIRED_CHECKS) {
+    if (!contexts.includes(name)) {
+      errors.push(`.github/rulesets/main.json must require ${name}`);
+    }
+  }
+  for (const name of LEGACY_REQUIRED_CHECKS) {
+    if (contexts.includes(name)) {
+      errors.push(`.github/rulesets/main.json still requires legacy check ${name}`);
+    }
+  }
+
+  const remaining = remainingNodeTests();
+  if (remaining.length === 0) {
+    errors.push('no remaining tests/*.test.mjs suites found');
+  }
+
+  return { ok: errors.length === 0, errors, remaining };
+}
+
+describe('sdd Ubuntu-first CI', () => {
+  it('runs remaining node:test suites on Ubuntu and publishes the new check names', () => {
+    const result = checkUbuntuCi(REPO_ROOT);
+    assert.equal(result.ok, true, result.errors.join('\n'));
+    assert.ok(result.remaining.includes('tests/sdd-distribution.test.mjs'));
+    assert.ok(result.remaining.includes('tests/sdd-ci.test.mjs'));
+  });
+
+  it('fails closed when the workflow still uses the v2 matrix or Spec Drift job', () => {
+    const testYml = readUtf8('.github/workflows/test.yml');
+    assert.equal(/runs-on:\s*(macos-latest|windows-latest)/.test(testYml), false);
+    assert.equal(testYml.includes('v2-soft-guard.test.mjs'), false);
+  });
+});

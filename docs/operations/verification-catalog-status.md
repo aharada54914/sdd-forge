@@ -6,17 +6,17 @@
 `.github/workflows/test.yml` にほとんど存在しません。カタログのリンクだけでは「CI で実行済み」と数えず、
 現行ジョブの手順がそのパスを実行している場合だけ「実行中」とします（#862）。
 
-現行ジョブ: `ssot-sync-check`, `test-lifecycle-check`, `v2-guardrails`, `sdd-distribution`, `sdd-forge-mcp-v2`, `mcp-tests`, `cloud-and-ddd`, `installers`, `required-checks`
+現行ジョブ: `ubuntu-node-test`, `legacy-test-ubuntu`, `legacy-test-macos`, `legacy-test-windows`, `required-checks`
 
 ## カタログのジョブ名と現行ジョブ
 
 | カタログのジョブ名 | 現行に存在 | 登録数 | 実行中 | CI 外 | 廃止 |
 |---|---|---|---|---|---|
 | `coding-standards` | no | 2 | 0 | 2 | 0 |
-| `posix-regression` | no | 7 | 1 | 6 | 0 |
-| `sdd-distribution` | yes | 5 | 5 | 0 | 0 |
+| `posix-regression` | no | 7 | 0 | 7 | 0 |
+| `sdd-distribution` | no | 5 | 0 | 5 | 0 |
 | `test` | no | 3 | 0 | 3 | 0 |
-| `v2-guardrails` | yes | 2 | 2 | 0 | 0 |
+| `v2-guardrails` | no | 2 | 0 | 2 | 0 |
 | `version-gates` | no | 2 | 0 | 2 | 0 |
 
 ## `posix-regression` に登録されたスイート
@@ -26,7 +26,7 @@
 | `tests/golden-eval.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/deterministic-lane-selfcheck.tests.sh` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/required-checks-posix.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
-| `tests/verification-catalog.tests.py` | 実行中 | `test-lifecycle-check` |
+| `tests/verification-catalog.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-ci-plan.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-ci.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
 | `tests/verification-impact.tests.py` | CI 外（ファイルあり・現行ジョブは実行しない） | — |
