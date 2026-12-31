@@ -2163,6 +2163,19 @@
         "workflow"
       ],
       "reason": "PR 2: asserts the lighter /sdd workflow and spec references exist, name REQ/AC/OQ, Spec Amendments, human-only Approval: Approved, not-run versus failed, and a single independent review, and do not require hooks, locks, or hash-sealing."
+    },
+    {
+      "path": "tests/verification-skill-structure.test.mjs",
+      "runtime": "node",
+      "ci_jobs": [
+        "sdd-distribution"
+      ],
+      "scope": [
+        "plugin-distribution",
+        "skills",
+        "verification"
+      ],
+      "reason": "PR 3: asserts verification-skill.md and formal-verification.md exist, verify-sdd is identical at the four host skill paths, required Launch/Doctor/Drive/Evidence/Cleanup/Helpers sections and a non-empty features/ map are present, and DRAFT remains unless an evidence record exists."
     }
   ],
   "profiles": {
